@@ -1,4 +1,4 @@
-"""Discourse & structural cadence rules (DISC001, DISC003, DISC004)."""
+"""Discourse & structural cadence rules (DISC001, DISC003, DISC004, DISC005)."""
 
 from __future__ import annotations
 
@@ -13,11 +13,21 @@ _SIGNPOST_RE = re.compile(
     r"\b(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|finally|moreover|furthermore|"
     r"however|nevertheless|meanwhile|consequently|therefore|additionally|specifically|"
     r"in\s+addition|in\s+contrast|in\s+summary|on\s+the\s+other\s+hand|for\s+example|"
-    r"as\s+a\s+result|for\s+this\s+reason|to\s+clarify|in\s+the\s+meantime|overall)\b",
+    r"as\s+a\s+result|for\s+this\s+reason|to\s+clarify|in\s+the\s+meantime|overall|"
+    r"accordingly|hence|thus|subsequently|otherwise|instead)\b",
     re.IGNORECASE,
 )
 
-_BOLD_LEAD_BULLET_RE = re.compile(r"^\*\*[^*\n]{2,50}\*\*\s*[:\-—]")
+_OPENING_SIGNPOST_RE = re.compile(
+    r"^(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|finally|moreover|furthermore|"
+    r"however|nevertheless|meanwhile|consequently|therefore|additionally|specifically|"
+    r"in\s+addition|in\s+contrast|in\s+summary|on\s+the\s+other\s+hand|for\s+example|"
+    r"as\s+a\s+result|for\s+this\s+reason|to\s+clarify|in\s+the\s+meantime|overall|"
+    r"accordingly|hence|thus|subsequently|otherwise|instead|next|then|earlier|afterward)\b",
+    re.IGNORECASE,
+)
+
+_BOLD_LEAD_BULLET_RE = re.compile(r"^\*\*[^*\n]{2,50}?(?:[:\-–—]\*\*|\*\*\s*[:\-–—])")
 
 
 class DISC001ImperativeWallRule(Rule):
@@ -33,7 +43,7 @@ class DISC001ImperativeWallRule(Rule):
         ),
         linguistic_basis="Philippine English interpersonal discourse framing (Gonzalez; Bautista).",
         agent_directive=(
-            "Add a brief 1-sentence contextual or courteous framing lead-in before issuing imperative steps."
+            "Before issuing imperative steps, please add a brief one-sentence contextual or courteous framing lead-in."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=(
@@ -48,7 +58,7 @@ class DISC001ImperativeWallRule(Rule):
         non_heading_sents = [
             s
             for s in doc.sentences
-            if doc.blocks[s.block_index].kind != "heading"
+            if doc.blocks[s.block_index].kind not in {"heading", "table_row"}
         ]
         if len(non_heading_sents) < 2:
             return []
@@ -84,7 +94,7 @@ class DISC003SignpostingRule(Rule):
         ),
         linguistic_basis="Interactive metadiscourse and conjunction norms in ICE-PHI and Philippine English research prose.",
         agent_directive=(
-            "Add explicit logical transitions between paragraphs to clarify sequence, contrast, or causality."
+            "Please add explicit logical transitions between paragraphs to clarify sequence, contrast, or causality."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
@@ -134,7 +144,7 @@ class DISC004BulletBloatRule(Rule):
         ),
         linguistic_basis="Structural AI-slop taxonomy (lists-as-responses) vs. synthesized prose.",
         agent_directive=(
-            "Synthesize consecutive bullet points into tighter grouped prose or reduce the list to key points."
+            "Kindly synthesize consecutive bullet points into tighter grouped prose or reduce the list to essential points."
         ),
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
@@ -183,8 +193,96 @@ class DISC004BulletBloatRule(Rule):
         return diagnostics
 
 
+class DISC005ParatacticFlatnessRule(Rule):
+    metadata = RuleMetadata(
+        code="DISC005",
+        family=RuleFamily.DISC,
+        title="Clipped Paratactic Sentence Flatness",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags runs of 3+ consecutive short, single-clause sentences lacking explicit "
+            "subordination or logical transitions."
+        ),
+        rationale=(
+            "Empirical 2026 style studies and ICE-PHI comparisons show that educated Philippine English "
+            "relies on explicit conjunctive transitions and subordinate clause integration rather than "
+            "clipped, unlinked micro-sentences."
+        ),
+        linguistic_basis="Inter-sentence cohesion and clause integration in ICE-PHI vs. clipped LLM prose.",
+        agent_directive=(
+            "Please combine consecutive clipped sentences through explicit subordination (`because`, `while`, `so that`) "
+            "or link them with clear transitions (`however`, `in addition`, `consequently`)."
+        ),
+        evidence_tier=EvidenceTier.CORPUS_NORM,
+        citations=(
+            "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
+            "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+        ),
+        examples_bad=("The check ran cleanly. It updated the log. The report is ready.",),
+        examples_good=("After the check ran cleanly and updated the log, the report is now ready.",),
+    )
+
+    def _is_clipped_sentence(self, sent, max_words: int = 12) -> bool:
+        return (
+            sent.word_count <= max_words
+            and len(sent.clauses) == 1
+            and not sent.is_question
+            and not _OPENING_SIGNPOST_RE.match(sent.text)
+        )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        diagnostics: list[Diagnostic] = []
+
+        # 1. Intra-paragraph clipped runs (3+ short unlinked sentences)
+        for block in doc.blocks:
+            if block.kind != "paragraph" or len(block.sentences) < 3:
+                continue
+            run: list = []
+            for sent in [*block.sentences, None]:
+                if sent is not None and self._is_clipped_sentence(sent, max_words=12):
+                    run.append(sent)
+                else:
+                    if len(run) >= 3:
+                        diagnostics.append(self._emit(doc, severity, run))
+                    run = []
+
+        # 2. Inter-paragraph micro-paragraph stacks (4+ consecutive 1-sentence short paragraphs)
+        para_run: list = []
+        for block in [*doc.blocks, None]:
+            is_micro_para = (
+                block is not None
+                and block.kind == "paragraph"
+                and len(block.sentences) == 1
+                and self._is_clipped_sentence(block.sentences[0], max_words=14)
+            )
+            if is_micro_para and block is not None:
+                para_run.append(block.sentences[0])
+            else:
+                if len(para_run) >= 4:
+                    diagnostics.append(self._emit(doc, severity, para_run))
+                para_run = []
+
+        return diagnostics
+
+    def _emit(self, doc: ProseDocument, severity: Severity, run: list) -> Diagnostic:
+        return self.make_diagnostic(
+            doc=doc,
+            severity=severity,
+            start=run[0].start,
+            end=run[-1].end,
+            message=(
+                f"Clipped paratactic sequence of {len(run)} consecutive unlinked short sentences "
+                "lacks subordination or transition markers."
+            ),
+            matched_text=doc.raw_text[run[0].start : run[-1].end],
+            suggestions=("Combine related sentences with subordination or add explicit PhEng transitions.",),
+        )
+
+
 RULES: tuple[Rule, ...] = (
     DISC001ImperativeWallRule(),
     DISC003SignpostingRule(),
     DISC004BulletBloatRule(),
+    DISC005ParatacticFlatnessRule(),
 )

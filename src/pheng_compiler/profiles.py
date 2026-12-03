@@ -72,6 +72,7 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         severity_overrides={
             **_NON_ACADEMIC_OVERRIDES,
             "DISC001": None,
+            "DISC005": None,
             "PRAG003": None,
             "PRAG004": None,
             "LEX002": None,
@@ -110,12 +111,36 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
             "DISC003": Severity.WARNING,
             "LEX004": Severity.ERROR,
             "LEX003": Severity.WARNING,
+            "ACAD001": Severity.ERROR,
             "ACAD002": Severity.ERROR,
             "ACAD003": Severity.WARNING,
+            "ACAD004": Severity.ERROR,
         },
         max_imperative_ratio=0.20,
         min_sentence_len_for_anchor=24,
         max_bullet_streak=3,
+    ),
+    ProfileName.TERSE: ProfileConfig(
+        name=ProfileName.TERSE,
+        description=(
+            "Terse Standard PhEng for presentation slides, UI microcopy, notices, "
+            "and graphics labels without paragraph-length prose requirements."
+        ),
+        severity_overrides={
+            **_NON_ACADEMIC_OVERRIDES,
+            "AI004": None,
+            "DISC001": None,
+            "DISC003": None,
+            "DISC004": None,
+            "DISC005": None,
+            "PRAG003": None,
+            "PRAG004": None,
+            "TENSE001": None,
+            "TENSE005": None,
+        },
+        max_imperative_ratio=1.0,
+        min_sentence_len_for_anchor=40,
+        max_bullet_streak=20,
     ),
 }
 

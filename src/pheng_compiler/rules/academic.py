@@ -8,6 +8,7 @@ from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMeta
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
+from pheng_compiler.syntax import ALL_AUX, COMMON_BASE_VERBS
 
 _OVER_BOOSTER_MAP: dict[str, tuple[str, ...]] = {
     "proves beyond doubt": ("strongly suggests", "indicates", "provides evidence that"),
@@ -17,6 +18,17 @@ _OVER_BOOSTER_MAP: dict[str, tuple[str, ...]] = {
     "conclusively proves": ("indicates", "provides compelling evidence that"),
     "100% confirms": ("is consistent with", "strongly supports"),
     "without any doubt proves": ("strongly suggests", "appears to confirm"),
+    "proves that": ("suggests that", "indicates that", "provides evidence that"),
+    "undeniably": ("notably", "strongly"),
+    "indisputably": ("notably", "widely"),
+    "irrefutably": ("strongly", "substantially"),
+    "unquestionably": ("notably", "largely"),
+    "without exception": ("in nearly all cases", "consistently"),
+    "always guarantees": ("tends to support", "generally promotes"),
+    "completely eliminates": ("substantially reduces", "largely mitigates"),
+    "improves all": ("improves many", "appears to improve"),
+    "applies to all": ("applies broadly to", "is observed across"),
+    "works for every": ("performs effectively across", "supports most"),
 }
 _OVER_BOOSTER_PATTERNS = compile_phrase_patterns(_OVER_BOOSTER_MAP)
 
@@ -30,6 +42,9 @@ _INFORMAL_ACADEMIC_MAP: dict[str, tuple[str, ...]] = {
     "stuff": ("material", "items", "factors", "data"),
     "things like that": ("similar factors", "related phenomena"),
     "huge": ("substantial", "marked", "considerable"),
+    "hype": ("unverified claims", "speculative expectations"),
+    "cheat very effectively": ("gain substantial speedups", "exploit precomputed shortcuts"),
+    "effectively cheat": ("gain substantial speedups", "exploit precomputed shortcuts"),
 }
 _INFORMAL_ACADEMIC_PATTERNS = compile_phrase_patterns(_INFORMAL_ACADEMIC_MAP)
 
@@ -40,11 +55,44 @@ _LOCAL_THESIS_LEXICOGRAMMAR_MAP: dict[str, tuple[str, ...]] = {
 }
 _LOCAL_THESIS_PATTERNS = compile_phrase_patterns(_LOCAL_THESIS_LEXICOGRAMMAR_MAP)
 
+_MANDATIVE_HEAD_VERBS = (
+    r"(?:recommends?|recommended|suggests?|suggested|proposes?|proposed|"
+    r"requires?|required|insists?|insisted|urges?|urged|advises?|advised|"
+    r"requests?|requested|demands?|demanded)"
+)
+
 _MANDATIVE_SHOULD_RE = re.compile(
-    r"\b(?:recommend|suggest|propose|require|insist|urge|advise)(?:s|ed)?\s+that\s+"
+    rf"\b{_MANDATIVE_HEAD_VERBS}\s+that\s+"
     r"[^.!?\n]{1,60}?\bshould\s+([A-Za-z]+)\b",
     re.IGNORECASE,
 )
+
+_MANDATIVE_CLAUSE_RE = re.compile(
+    rf"\b{_MANDATIVE_HEAD_VERBS}\s+that\s+"
+    r"([^.!?\n,;]{3,70})",
+    re.IGNORECASE,
+)
+_WORD_SPAN_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
+_SINGULAR_MODIFIER_SKIP = frozenset({"not", "never", "always", "promptly", "immediately", "also"})
+_INDICATIVE_BE_HAVE = {"is": "be", "was": "be", "has": "have", "does": "do"}
+
+
+def _indicative_stem(word_lower: str) -> str | None:
+    if word_lower in _INDICATIVE_BE_HAVE:
+        return _INDICATIVE_BE_HAVE[word_lower]
+    if len(word_lower) <= 3 or not word_lower.endswith("s"):
+        return None
+    if word_lower.endswith(("ss", "us", "is", "ous", "ics")):
+        return None
+    if word_lower.endswith("ies") and len(word_lower) > 4:
+        cand = word_lower[:-3] + "y"
+        if cand in COMMON_BASE_VERBS:
+            return cand
+    if word_lower.endswith("es") and word_lower[:-2] in COMMON_BASE_VERBS:
+        return word_lower[:-2]
+    if word_lower[:-1] in COMMON_BASE_VERBS:
+        return word_lower[:-1]
+    return None
 
 
 class ACAD001OverBoosterRule(Rule):
@@ -61,8 +109,8 @@ class ACAD001OverBoosterRule(Rule):
         ),
         linguistic_basis="Interactional metadiscourse (hedges vs. boosters) in Philippine academic papers.",
         agent_directive=(
-            "Replace the dogmatic certainty booster with calibrated academic hedging such as "
-            "'suggests', 'indicates', 'appears to', or 'provides evidence that'."
+            "Kindly replace the dogmatic certainty booster with calibrated academic hedging such as "
+            "`suggests`, `indicates`, `appears to`, or `provides evidence that`."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=(
@@ -96,7 +144,7 @@ class ACAD002InformalityLeakageRule(Rule):
         ),
         linguistic_basis="Informality features in Philippine English theses vs. ICE-PHI learned writing.",
         agent_directive=(
-            "Replace the informal expression or exclamation mark with precise academic vocabulary "
+            "Please replace the informal expression or exclamation mark with precise academic vocabulary "
             "and neutral declarative punctuation."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
@@ -116,7 +164,7 @@ class ACAD002InformalityLeakageRule(Rule):
             message_template="Informal expression '{matched}' weakens academic/thesis register.",
         )
         for sent in doc.sentences:
-            if doc.blocks[sent.block_index].kind == "heading":
+            if doc.blocks[sent.block_index].kind in {"heading", "table_row"}:
                 continue
             if "!" in sent.text:
                 excl_idx = sent.text.find("!")
@@ -152,8 +200,8 @@ class ACAD003LocalizedThesisLexicogrammarRule(Rule):
         ),
         linguistic_basis="Philippine local thesis conventions vs. international journal copyediting norms.",
         agent_directive=(
-            "For international peer-reviewed publication, replace localized 'wherein' with 'in which' "
-            "or 'where', and replace 'the researcher(s)' with 'this study' or 'we'."
+            "For international peer-reviewed manuscripts, please revise local `wherein` to `in which` "
+            "or `where`, and adjust `the researcher(s)` to `this study` or `we`."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
@@ -180,18 +228,21 @@ class ACAD004MandativeSubjunctiveRule(Rule):
     metadata = RuleMetadata(
         code="ACAD004",
         family=RuleFamily.ACAD,
-        title="British Mandative 'should' Drift in Academic Recommendations",
+        title="Non-Subjunctive Mandative Drift in Academic Recommendations",
         default_severity=Severity.WARNING,
-        summary="Prefers American-aligned bare mandative subjunctive over British 'should' in recommendations.",
+        summary=(
+            "Enforces the American-aligned bare mandative subjunctive over British 'should' "
+            "or 3rd-person indicative '-s' verbs in recommendation clauses."
+        ),
         rationale=(
             "ICE-PHI corpus findings confirm that educated Philippine English aligns with American "
-            "English mandative subjunctive ('recommended that the unit adopt...') rather than British "
-            "periphrastic 'should' ('recommended that the unit should adopt...')."
+            "English bare mandative subjunctive ('recommended that the unit adopt...') rather than British "
+            "periphrastic 'should' or indicative inflections ('recommended that each student submits')."
         ),
         linguistic_basis="ICE-PHI modal and mandative subjunctive distribution.",
         agent_directive=(
-            "Omit 'should' inside the mandative 'that'-clause and use the bare subjunctive verb "
-            "(e.g., 'recommended that the institution implement...')."
+            "Inside recommendation `that`-clauses, please use the bare mandative subjunctive "
+            "(e.g., `recommended that the institution implement...` or `...that each student submit...`)."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
@@ -199,15 +250,18 @@ class ACAD004MandativeSubjunctiveRule(Rule):
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
             "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",
         ),
-        examples_bad=("The committee recommended that the university should revise the rubric.",),
-        examples_good=("The committee recommended that the university revise the rubric.",),
+        examples_bad=("The committee recommended that each student should submit or submits the rubric.",),
+        examples_good=("The committee recommended that each student submit the rubric.",),
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
         diagnostics: list[Diagnostic] = []
+        matched_spans: list[tuple[int, int]] = []
+
         for match in _MANDATIVE_SHOULD_RE.finditer(doc.masked_text):
             matched = doc.raw_text[match.start() : match.end()]
             verb = match.group(1)
+            matched_spans.append((match.start(), match.end()))
             diagnostics.append(
                 self.make_diagnostic(
                     doc=doc,
@@ -221,6 +275,55 @@ class ACAD004MandativeSubjunctiveRule(Rule):
                     suggestions=(f"Use the bare mandative subjunctive ('...that X {verb}...').",),
                 )
             )
+
+        for match in _MANDATIVE_CLAUSE_RE.finditer(doc.masked_text):
+            c_start, c_end = match.start(1), match.end(1)
+            if any(not (match.end() <= s or match.start() >= e) for s, e in matched_spans):
+                continue
+            clause_slice = doc.masked_text[c_start:c_end]
+            words = list(_WORD_SPAN_RE.finditer(clause_slice))
+            if len(words) < 2:
+                continue
+            for idx, w_match in enumerate(words):
+                if idx == 0 and w_match.group(0).lower() not in {"it", "he", "she", "this", "that"}:
+                    continue
+                if idx > 4:
+                    break
+                w_low = w_match.group(0).lower()
+                if w_low in _SINGULAR_MODIFIER_SKIP or w_low in ALL_AUX and w_low not in _INDICATIVE_BE_HAVE:
+                    if w_low not in _INDICATIVE_BE_HAVE and w_low != "not":
+                        break
+                    continue
+                if w_low == "to":
+                    break
+                stem = _indicative_stem(w_low)
+                if stem is None:
+                    continue
+                # Guard against plural nouns (e.g., "that the results indicate"):
+                # skip if the immediately following word is already a bare verb or auxiliary.
+                if idx + 1 < len(words):
+                    nxt_low = words[idx + 1].group(0).lower()
+                    if nxt_low in COMMON_BASE_VERBS or nxt_low in ALL_AUX:
+                        continue
+                abs_start = c_start + w_match.start()
+                abs_end = c_start + w_match.end()
+                matched_word = doc.raw_text[abs_start:abs_end]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_start,
+                        end=abs_end,
+                        message=(
+                            f"Indicative verb '{matched_word}' in mandative 'that'-clause; "
+                            f"use bare subjunctive '{stem}'."
+                        ),
+                        matched_text=matched_word,
+                        suggestions=(stem,),
+                    )
+                )
+                break
+
         return diagnostics
 
 

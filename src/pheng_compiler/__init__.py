@@ -12,6 +12,7 @@ from pheng_compiler.models import (
     Severity,
     Span,
 )
+from pheng_compiler.rejuicer import RegisterBrief, get_register_brief
 
 __all__ = [
     "CompileResult",
@@ -19,12 +20,14 @@ __all__ = [
     "EvidenceTier",
     "PhengCompiler",
     "ProfileName",
+    "RegisterBrief",
     "RuleFamily",
     "RuleMetadata",
     "ScoreBreakdown",
     "Severity",
     "Span",
     "compile_text",
+    "get_register_brief",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.5.0"

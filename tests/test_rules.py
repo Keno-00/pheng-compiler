@@ -40,6 +40,11 @@ from pheng_compiler.rules.base import Rule, RuleRegistry
             ),
             "general",
         ),
+        (
+            "DISC005",
+            "The check ran cleanly. It updated the log. The report is ready.",
+            "general",
+        ),
         ("PRAG001", "Obviously, you failed to verify the file. Simply run the reset.", "general"),
         ("PRAG003", "We don't think this option can't work in practice.", "general"),
         (

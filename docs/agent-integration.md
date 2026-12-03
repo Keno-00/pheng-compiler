@@ -8,7 +8,7 @@ In a typical workflow, an AI assistant prepares a candidate Markdown or plain-te
 
 ## Command-Line Interface (`pheng`)
 
-The package exposes the `pheng` entrypoint with four subcommands: `check`, `explain`, `rules`, and `serve-mcp`.
+The package exposes the `pheng` entrypoint with five subcommands: `check`, `explain`, `rules`, `brief`, and `serve-mcp`.
 
 ```bash
 # Check prose from stdin in JSON mode with strict warning promotion
@@ -20,7 +20,10 @@ uv run pheng check draft.md --profile formal --disable PRAG004,LEX002
 # Inspect linguistic rationale and directives for a single rule
 uv run pheng explain TENSE004 --format human
 
-# List all 24 rules and their effective severities for a profile
+# Load the positive Standard PhEng voice rejuicer brief before drafting
+uv run pheng brief --profile academic --format human
+
+# List all 26 rules and their effective severities for a profile
 uv run pheng rules --profile academic --format json
 ```
 
@@ -29,9 +32,9 @@ uv run pheng rules --profile academic --format json
 | Flag / Code | Subcommand | Purpose |
 | --- | --- | --- |
 | `file` | `check` | File path or `-` to read from `stdin` (default `-`). |
-| `--profile` | `check`, `rules` | Selects `general`, `formal`, `technical`, `academic`, or `academic-intl`. |
+| `--profile` | `check`, `rules`, `brief` | Selects `general`, `formal`, `technical`, `terse`, `academic`, or `academic-intl`. |
 | `--strict` | `check` | Promotes `warning` diagnostics to `error` for strict gating. |
-| `--format` | `check`, `explain`, `rules` | Outputs `human` text or structured `json`. |
+| `--format` | `check`, `explain`, `rules`, `brief` | Outputs `human` text or structured `json`. |
 | `--disable` | `check` | Comma-separated rule codes to skip (repeatable). |
 | `--backend` | `check` | Selects `builtin` (zero-dependency) or `spacy` syntax analyzer. |
 | Exit `0` | All | Compilation passed (`error_count == 0`). |
@@ -111,9 +114,10 @@ In addition, `pheng-compiler` ships a zero-dependency JSON-RPC 2.0 server over `
 
 | Tool Name | Required Arguments | Optional Arguments | Behavior |
 | --- | --- | --- | --- |
-| `check_pheng` | `text` | `profile`, `strict`, `disabled_rules` | Compiles draft text and returns JSON diagnostics plus `structuredContent`. |
+| `check_pheng` | `text` | `profile`, `strict`, `disabled_rules` | Compiles draft text and returns JSON diagnostics, `structuredContent`, plus `voice_rejuicer` when failed. |
 | `explain_rule` | `code` | `none` | Returns linguistic rationale, directive, and bad/good examples for a rule. |
 | `list_rules` | `none` | `family`, `profile` | Lists rules with effective severities under the chosen profile. |
+| `get_register_brief` | `none` | `profile` | Returns positive PhEng information order, research anchors, and good/bad exemplars. |
 
 ## Python Library API and Syntax Backends
 

@@ -92,7 +92,7 @@ class LEX002UnitLocaleRule(Rule):
             "and the metric system. Defaulting silently to US units or EST/PST creates friction for Filipino readers."
         ),
         linguistic_basis="Philippine statutory measurement and timezone conventions.",
-        agent_directive="Include PHT (UTC+8), Celsius, or kilometers alongside foreign units/timezones.",
+        agent_directive="Please include PHT (UTC+8), Celsius, or kilometers alongside foreign units or timezones.",
         evidence_tier=EvidenceTier.INSTITUTIONAL_STANDARD,
         citations=(
             "Republic Act No. 10535 (Philippine Standard Time Act of 2013).",
@@ -138,7 +138,7 @@ class LEX003CorporateWordinessRule(Rule):
             "(and uses standard PhEng 'avail of' rather than awkward 'avail yourself of')."
         ),
         linguistic_basis="Standard Philippine English usage guides and ICE-PHI collocations.",
-        agent_directive="Replace the bloated phrase with its crisp Standard Philippine English equivalent.",
+        agent_directive="Kindly replace the bloated phrase with its crisp Standard Philippine English equivalent.",
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=_LEX_CORPUS_CITATIONS,
         examples_bad=("At this point in time, you can utilize this form with regards to your claim.",),
@@ -166,7 +166,7 @@ class LEX004GrammaticalNormRule(Rule):
             "'for a while'), clear errors like 'irregardless' and 'could of' undermine formal credibility."
         ),
         linguistic_basis="Acrolectal Standard Philippine English grammar vs. non-standard forms (ICE-PHI).",
-        agent_directive="Replace the non-standard form with the educated Standard Philippine English equivalent.",
+        agent_directive="Please replace the non-standard form with the educated Standard Philippine English equivalent.",
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=_LEX_CORPUS_CITATIONS,
         examples_bad=("Irregardless of the delay, we could of managed to cope up with the load.",),

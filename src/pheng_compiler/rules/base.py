@@ -88,7 +88,7 @@ def compile_phrase_patterns(
     """Compile a mapping of {phrase: (suggestions...)} into word-boundary regexes."""
     compiled: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = []
     for phrase, suggestions in items.items():
-        escaped = re.escape(phrase).replace(r"\ ", r"\s+")
+        escaped = re.escape(phrase).replace(r"\ ", r"\s+").replace("'", "['’]")
         pattern = re.compile(rf"(?<![A-Za-z0-9_]){escaped}(?![A-Za-z0-9_])", re.IGNORECASE)
         compiled.append((pattern, phrase, suggestions))
     return tuple(compiled)

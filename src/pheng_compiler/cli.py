@@ -11,6 +11,7 @@ from typing import Sequence
 from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.mcp_server import run_stdio_server
 from pheng_compiler.models import ProfileName, RuleFamily
+from pheng_compiler.rejuicer import get_register_brief
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -86,6 +87,23 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Output format (default: human).",
     )
 
+    brief_p = sub.add_parser(
+        "brief",
+        help="Show the positive Standard PhEng voice rejuicer brief for a profile.",
+    )
+    brief_p.add_argument(
+        "--profile",
+        choices=[p.value for p in ProfileName],
+        default=ProfileName.GENERAL.value,
+        help="Target register profile (default: general).",
+    )
+    brief_p.add_argument(
+        "--format",
+        choices=("human", "json"),
+        default="human",
+        help="Output format (default: human).",
+    )
+
     sub.add_parser("serve-mcp", help="Run the thin stdio MCP server for AI agents.")
     return parser
 
@@ -115,6 +133,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "serve-mcp":
         return run_stdio_server()
+
+    if args.command == "brief":
+        brief = get_register_brief(args.profile)
+        if args.format == "json":
+            print(json.dumps(brief.to_dict(), indent=2, ensure_ascii=False))
+        else:
+            print(brief.to_human())
+        return 0
 
     try:
         compiler = PhengCompiler(backend=getattr(args, "backend", "builtin"))

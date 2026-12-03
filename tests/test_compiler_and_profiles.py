@@ -36,7 +36,7 @@ def test_academic_vs_academic_intl_profiles() -> None:
 
 
 def test_strict_mode_promotes_warnings_to_errors_and_fails_exit_code() -> None:
-    draft = "It is not just fast, but reliable in daily operations."
+    draft = "Obviously, you failed to check the logs before retrying."
     normal = compile_text(draft, profile="general", strict=False)
     assert normal.passed is True
     assert normal.exit_code == 0
@@ -49,7 +49,7 @@ def test_strict_mode_promotes_warnings_to_errors_and_fails_exit_code() -> None:
 
 
 def test_disabled_rules_and_determinism() -> None:
-    draft = "Let's delve into this issue po."
+    draft = "Let us delve into this issue po."
     compiler = PhengCompiler()
     res1 = compiler.compile(draft)
     res2 = compiler.compile(draft)
@@ -58,3 +58,26 @@ def test_disabled_rules_and_determinism() -> None:
     filtered = compiler.compile(draft, disabled_rules=["AI001", "PUR001"])
     assert filtered.passed is True
     assert filtered.diagnostics == ()
+
+
+def test_terse_profile_for_slides_and_ui() -> None:
+    slide_deck = (
+        "Open Settings. Select Network.\n\n"
+        "- **Latency**: 12 ms median.\n"
+        "- **Throughput**: 450 req/s.\n"
+        "- **Errors**: 0.0% across 10k calls.\n"
+        "- **Uptime**: 99.98% this month.\n"
+        "- **Region**: Manila UTC+8.\n"
+    )
+    clean_res = compile_text(slide_deck, profile="terse", strict=True)
+    assert clean_res.passed is True
+    assert clean_res.diagnostics == ()
+
+    bad_ui = (
+        "Kindly wait muna po. Obviously, you failed to save your colour profile. "
+        "Please close the computer."
+    )
+    bad_res = compile_text(bad_ui, profile="terse", strict=True)
+    assert bad_res.passed is False
+    codes = {d.code for d in bad_res.diagnostics}
+    assert {"PUR001", "PRAG001", "AI003", "TENSE004"}.issubset(codes)

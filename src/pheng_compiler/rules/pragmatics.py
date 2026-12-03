@@ -23,8 +23,11 @@ _BRUSQUE_PATTERNS = compile_phrase_patterns(_BRUSQUE_MAP)
 
 _CONTRACTION_RE = re.compile(
     r"(?<![A-Za-z0-9_])("
-    r"don't|can't|won't|isn't|aren't|wasn't|weren't|haven't|hasn't|hadn't|"
-    r"doesn't|didn't|couldn't|wouldn't|shouldn't|gonna|wanna|kinda|gotta|ain't"
+    r"(?:don|can|won|isn|aren|wasn|weren|haven|hasn|hadn|doesn|didn|couldn|wouldn|shouldn|ain)['’]t|"
+    r"(?:it|that|there|here|what|who|he|she|let)['’]s|"
+    r"(?:we|they|you)['’]re|i['’]m|"
+    r"(?:i|we|they|you)['’](?:ve|ll|d)|"
+    r"gonna|wanna|kinda|gotta"
     r")(?![A-Za-z0-9_])",
     re.IGNORECASE,
 )
@@ -51,8 +54,8 @@ class PRAG001BrusqueDirectiveRule(Rule):
         ),
         linguistic_basis="Philippine English politeness norms and indirectness strategies (Gonzalez; Bautista).",
         agent_directive=(
-            "Soften the brusque phrasing into courteous, constructive Standard Philippine English "
-            "(e.g., 'please', 'kindly', 'you may want to', 'it appears that')."
+            "Kindly soften the brusque phrasing into courteous, constructive Standard Philippine English "
+            "(e.g., `please`, `kindly`, `you may want to`, `it appears that`)."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=(
@@ -84,7 +87,7 @@ class PRAG003CasualContractionRule(Rule):
             "academic, and official Philippine English prose avoids colloquial contractions."
         ),
         linguistic_basis="ICE-PHI formal written register distributions and Philippine thesis informality studies.",
-        agent_directive="Expand informal contractions to full forms ('do not', 'cannot', 'going to') for formal clarity.",
+        agent_directive="For formal clarity, please expand informal contractions to full forms (`do not`, `cannot`, `going to`).",
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
@@ -125,7 +128,7 @@ class PRAG004AbruptClosingRule(Rule):
         ),
         linguistic_basis="Philippine English formal correspondence and pragmatic closure norms.",
         agent_directive=(
-            "Add a brief, formal closing line (e.g., 'Please let me know if you need further clarification.')."
+            "Please add a brief, formal closing line (e.g., `Please let me know if you need further clarification.`)."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=(

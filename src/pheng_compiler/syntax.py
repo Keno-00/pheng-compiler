@@ -16,6 +16,8 @@ class Token:
     start: int
     end: int
     pos_hint: str
+    dep: str = ""
+    is_finite: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,7 +181,7 @@ COMMON_BASE_VERBS: frozenset[str] = frozenset(
         "distribute", "divide", "download", "draft", "draw", "drive", "drop", "edit",
         "eliminate", "enable", "encourage", "end", "ensure", "enter", "establish",
         "evaluate", "examine", "exchange", "execute", "expand", "expect", "explain",
-        "explore", "export", "extend", "extract", "fail", "file", "fill", "finalize",
+        "explore", "export", "expose", "extend", "extract", "fail", "file", "fill", "finalize",
         "find", "finish", "fix", "focus", "follow", "forget", "form", "format",
         "forward", "gather", "generate", "get", "give", "go", "grant", "grow",
         "handle", "hear", "help", "hide", "highlight", "hold", "identify", "ignore",
@@ -260,7 +262,25 @@ _PARTICIPIAL_MODIFIERS: frozenset[str] = frozenset(
     }
 )
 _MODIFIER_PREPOSITIONS: frozenset[str] = frozenset(
-    {"in", "on", "from", "for", "by", "around", "across", "to", "with"}
+    {"in", "on", "from", "for", "by", "around", "across", "to", "with", "at", "of"}
+)
+
+_SINGULAR_DET_OR_POSS: frozenset[str] = frozenset(
+    {
+        "a", "an", "the", "this", "that", "each", "every",
+        "my", "your", "his", "her", "its", "our", "their",
+    }
+)
+_PLURAL_QUANTIFIERS: frozenset[str] = frozenset(
+    {"these", "those", "many", "several", "all", "both", "more", "most", "some", "any", "no"}
+)
+_COPULAR_LINKING_VERBS: frozenset[str] = frozenset(
+    {
+        "am", "is", "are", "was", "were", "be", "been", "being",
+        "remain", "remains", "remained", "seem", "seems", "seemed",
+        "become", "becomes", "became", "appear", "appears", "appeared",
+        "stay", "stays", "stayed",
+    }
 )
 
 SUBJECT_PRONOUNS: frozenset[str] = frozenset({"i", "you", "he", "she", "it", "we", "they"})
@@ -306,7 +326,7 @@ def _is_present_verb_form(word: str, prev_lower: str | None) -> bool:
 
 def _classify_pos_hint(word: str, prev_lower: str | None) -> str:
     if not word[0].isalpha():
-        return "PUNCT" if len(word) == 1 else "NUM"
+        return "NUM" if word[0].isdigit() else "PUNCT"
     if word in MODALS:
         return "MODAL"
     if word in HAVE_AUX | BE_AUX | DO_AUX:
@@ -414,6 +434,35 @@ class RuleBasedSyntaxAnalyzer:
             if txt[0].isalpha():
                 prev_lower = low
 
+        # Disambiguate pre-nominal participial adjectives (e.g., "25 cited rule classes",
+        # "a detailed report", "research-backed rules") before clause extraction.
+        n_tok = len(tokens)
+        for idx in range(1, n_tok - 1):
+            tok = tokens[idx]
+            if tok.pos_hint != "VBD" or not tok.lower.endswith("ed") or tok.lower in IRREGULAR_PAST:
+                continue
+            prev = tokens[idx - 1]
+            nxt = tokens[idx + 1]
+            if not nxt.text[0].isalpha():
+                continue
+            if nxt.lower in DETERMINERS_AND_PREPS or nxt.lower in {
+                "and", "or", "but", "which", "that", "who", "whom", "whose"
+            }:
+                continue
+            if nxt.pos_hint in {"MODAL", "AUX", "ADV_ASP", "VBD", "ADV"}:
+                continue
+            strict_trigger = prev.pos_hint == "NUM" or prev.text == "-" or prev.lower in _SINGULAR_DET_OR_POSS
+            plural_trigger = prev.lower in _PLURAL_QUANTIFIERS and nxt.pos_hint != "VBP"
+            if strict_trigger or plural_trigger:
+                tokens[idx] = Token(
+                    text=tok.text,
+                    lower=tok.lower,
+                    start=tok.start,
+                    end=tok.end,
+                    pos_hint="ADJ",
+                    is_finite=False,
+                )
+
         clauses = self._extract_clauses(sentence_text, base_offset, tokens)
         all_chains = tuple(chain for clause in clauses for chain in clause.verb_chains)
         is_imperative = self._detect_imperative_opening(tokens)
@@ -456,7 +505,7 @@ class RuleBasedSyntaxAnalyzer:
             c_end = c_start + len(stripped)
             c_tokens = [t for t in tokens if t.start >= c_start and t.end <= c_end]
             sub = self._detect_subordinator(stripped)
-            chains = self._extract_verb_chains(stripped, c_tokens)
+            chains = self._extract_verb_chains(stripped, c_tokens, tokens)
             clauses.append(
                 Clause(
                     text=stripped,
@@ -475,7 +524,12 @@ class RuleBasedSyntaxAnalyzer:
                 return sub
         return None
 
-    def _extract_verb_chains(self, clause_text: str, tokens: list[Token]) -> tuple[VerbChain, ...]:
+    def _extract_verb_chains(
+        self,
+        clause_text: str,
+        tokens: list[Token],
+        sentence_tokens: list[Token] | None = None,
+    ) -> tuple[VerbChain, ...]:
         clause_low = clause_text.lower()
         clause_has_phrase_asp = any(p in clause_low for p in ASPECTUAL_PHRASES)
         clause_has_asp_adv = clause_has_phrase_asp or any(
@@ -493,9 +547,14 @@ class RuleBasedSyntaxAnalyzer:
                 end_offset = tok.end
                 local_asp = False
                 j = i + 1
+                steps = 0
                 matched_head = False
-                while j < n and j - i <= 5:
+                while j < n and steps <= 5:
                     nxt = tokens[j]
+                    if nxt.text in {"*", "_"}:
+                        j += 1
+                        continue
+                    steps += 1
                     if nxt.lower in {"not", "n't", "never"} or nxt.lower in ASPECTUAL_ADVERBS or nxt.pos_hint == "ADV":
                         if nxt.lower in ASPECTUAL_ADVERBS:
                             local_asp = True
@@ -567,6 +626,25 @@ class RuleBasedSyntaxAnalyzer:
                 ):
                     i += 1
                     continue
+                # Skip coordinated predicate participial adjectives after a copula
+                # (e.g., "are fast, offline, auditable, and tied to ...").
+                if (
+                    tok.pos_hint == "VBD"
+                    and tok.lower.endswith("ed")
+                    and tok.lower not in IRREGULAR_PAST
+                    and i > 0
+                    and tokens[i - 1].lower in {"and", "or"}
+                    and i + 1 < n
+                    and tokens[i + 1].lower in _MODIFIER_PREPOSITIONS
+                ):
+                    prior = [
+                        t
+                        for t in (sentence_tokens if sentence_tokens is not None else tokens)
+                        if t.start < tok.start
+                    ]
+                    if any(t.lower in _COPULAR_LINKING_VERBS for t in prior):
+                        i += 1
+                        continue
                 tense_aspect = _classify_verb_chain([], tok.lower)
                 chains.append(
                     VerbChain(
@@ -631,6 +709,10 @@ class SpacySyntaxAnalyzer:
                     start=base_offset + tok.idx,
                     end=base_offset + tok.idx + len(tok.text),
                     pos_hint=tok.tag_ or tok.pos_,
+                    dep=tok.dep_,
+                    is_finite=(tok.morph.get("VerbForm") == ["Fin"])
+                    if tok.pos_ in {"VERB", "AUX"}
+                    else False,
                 )
             )
         # Reuse deterministic clause and verb-chain extraction with spaCy-refined POS where helpful.

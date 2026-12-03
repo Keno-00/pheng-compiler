@@ -61,6 +61,7 @@ _HTML_TAG_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s+[^>]*)?>")
 _TABLE_SEP_RE = re.compile(
     r"(?m)^[ \t]*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?[ \t]*$"
 )
+_TABLE_ROW_RE = re.compile(r"^[ \t]*\|.*\|[ \t]*$")
 _HR_RE = re.compile(r"(?m)^[ \t]{0,3}(?:[-*_][ \t]*){3,}$")
 _HEADING_PREFIX_RE = re.compile(r"^[ \t]{0,3}(#{1,6})\s+(.*)$")
 _LIST_PREFIX_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])\s+(.*)$")
@@ -286,6 +287,17 @@ def _extract_raw_blocks(masked_text: str) -> list[tuple[str, str, int, int, int]
                 abs_start = offset + l_match.start(1)
                 abs_end = abs_start + len(body)
                 blocks.append(("list_item", body, abs_start, abs_end, 0))
+            offset += line_len
+            continue
+
+        if _TABLE_ROW_RE.match(content):
+            flush_paragraph()
+            stripped = content.strip()
+            if stripped:
+                lead = len(content) - len(content.lstrip())
+                abs_start = offset + lead
+                abs_end = abs_start + len(stripped)
+                blocks.append(("table_row", stripped, abs_start, abs_end, 0))
             offset += line_len
             continue
 

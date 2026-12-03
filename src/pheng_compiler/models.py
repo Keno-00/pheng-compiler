@@ -34,6 +34,7 @@ class ProfileName(str, Enum):
     GENERAL = "general"
     FORMAL = "formal"
     TECHNICAL = "technical"
+    TERSE = "terse"
     ACADEMIC = "academic"
     ACADEMIC_INTL = "academic-intl"
 

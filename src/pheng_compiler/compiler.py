@@ -16,6 +16,7 @@ from pheng_compiler.models import (
 from pheng_compiler.parser import parse_document
 from pheng_compiler.profiles import ProfileConfig, get_profile
 from pheng_compiler.rules import RuleRegistry, build_default_registry
+from pheng_compiler.stylometry import analyze_stylometry
 from pheng_compiler.syntax import SyntaxAnalyzer, get_syntax_analyzer
 
 _SEVERITY_PENALTIES: dict[Severity, int] = {
@@ -60,6 +61,7 @@ class PhengCompiler:
         disabled = {code.strip().upper() for code in disabled_rules if code.strip()}
 
         doc = parse_document(text, analyzer=self.analyzer)
+        stylometry = analyze_stylometry(doc)
         raw_diagnostics: list[Diagnostic] = []
 
         for rule in self.registry.all_rules():
@@ -91,6 +93,7 @@ class PhengCompiler:
             "paragraphs": sum(1 for b in doc.blocks if b.kind == "paragraph"),
             "list_items": sum(1 for b in doc.blocks if b.kind == "list_item"),
             "headings": sum(1 for b in doc.blocks if b.kind == "heading"),
+            "stylometry": stylometry.to_dict(),
         }
 
         return CompileResult(

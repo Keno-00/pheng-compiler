@@ -8,9 +8,10 @@ from typing import Any, TextIO
 
 from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.models import ProfileName, RuleFamily
+from pheng_compiler.rejuicer import get_register_brief
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "pheng-compiler", "version": "0.2.0"}
+SERVER_INFO = {"name": "pheng-compiler", "version": "0.5.0"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -28,7 +29,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": [p.value for p in ProfileName],
                     "default": ProfileName.GENERAL.value,
-                    "description": "Register profile: general, formal, technical, or academic.",
+                    "description": "Register profile: general, formal, technical, terse, academic, or academic-intl.",
                 },
                 "strict": {
                     "type": "boolean",
@@ -68,13 +69,31 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "family": {
                     "type": "string",
                     "enum": [f.value for f in RuleFamily],
-                    "description": "Optional rule family filter (AI, PUR, DISC, PRAG, LEX, TENSE).",
+                    "description": "Optional rule family filter (AI, PUR, DISC, PRAG, LEX, TENSE, ACAD).",
                 },
                 "profile": {
                     "type": "string",
                     "enum": [p.value for p in ProfileName],
                     "default": ProfileName.GENERAL.value,
                     "description": "Profile used to compute effective severity.",
+                },
+            },
+        },
+    },
+    {
+        "name": "get_register_brief",
+        "description": (
+            "Return the positive Standard Philippine English voice rejuicer (information order, "
+            "research-grounded principles, and verified good/bad exemplars) for a profile before drafting."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "profile": {
+                    "type": "string",
+                    "enum": [p.value for p in ProfileName],
+                    "default": ProfileName.GENERAL.value,
+                    "description": "Register profile: general, formal, technical, terse, academic, or academic-intl.",
                 },
             },
         },
@@ -135,9 +154,12 @@ class PhengMcpServer:
                 strict=bool(arguments.get("strict", False)),
                 disabled_rules=arguments.get("disabled_rules", ()),
             )
+            structured = result.to_dict()
+            if not result.passed:
+                structured["voice_rejuicer"] = get_register_brief(result.profile).to_compact_rejuicer()
             return {
-                "content": [{"type": "text", "text": result.to_json()}],
-                "structuredContent": result.to_dict(),
+                "content": [{"type": "text", "text": json.dumps(structured, indent=2, ensure_ascii=False)}],
+                "structuredContent": structured,
                 "isError": False,
             }
 
@@ -167,6 +189,15 @@ class PhengMcpServer:
             return {
                 "content": [{"type": "text", "text": json.dumps(payload, indent=2, ensure_ascii=False)}],
                 "structuredContent": payload,
+                "isError": False,
+            }
+
+        if tool_name == "get_register_brief":
+            profile_arg = arguments.get("profile", ProfileName.GENERAL.value)
+            brief_data = get_register_brief(profile_arg).to_dict()
+            return {
+                "content": [{"type": "text", "text": json.dumps(brief_data, indent=2, ensure_ascii=False)}],
+                "structuredContent": brief_data,
                 "isError": False,
             }
 

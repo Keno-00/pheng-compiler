@@ -33,7 +33,7 @@ def test_cli_check_explain_and_rules(tmp_path: Path, capsys) -> None:
     rc_rules = cli_main(["rules", "--format", "json"])
     assert rc_rules == 0
     rules_list = json.loads(capsys.readouterr().out)
-    assert len(rules_list) == 24
+    assert len(rules_list) == 26
 
     rc_explain = cli_main(["explain", "ACAD001", "--format", "json"])
     assert rc_explain == 0
@@ -63,6 +63,12 @@ def test_mcp_stdio_round_trip() -> None:
             "method": "tools/call",
             "params": {"name": "explain_rule", "arguments": {"code": "TENSE005"}},
         },
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {"name": "get_register_brief", "arguments": {"profile": "academic"}},
+        },
     ]
     stdin_buf = io.StringIO("\n".join(json.dumps(r) for r in requests) + "\n")
     stdout_buf = io.StringIO()
@@ -71,17 +77,25 @@ def test_mcp_stdio_round_trip() -> None:
     assert rc == 0
 
     responses = [json.loads(line) for line in stdout_buf.getvalue().splitlines() if line.strip()]
-    assert len(responses) == 4
+    assert len(responses) == 5
     assert responses[0]["id"] == 1
     assert responses[0]["result"]["serverInfo"]["name"] == "pheng-compiler"
-    assert responses[0]["result"]["serverInfo"]["version"] == "0.2.0"
+    assert responses[0]["result"]["serverInfo"]["version"] == "0.5.0"
 
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
-    assert tool_names == {"check_pheng", "explain_rule", "list_rules"}
+    assert tool_names == {"check_pheng", "explain_rule", "list_rules", "get_register_brief"}
 
     check_result = responses[2]["result"]["structuredContent"]
     assert check_result["passed"] is False
     assert any(d["code"] == "PUR001" for d in check_result["diagnostics"])
+    assert "voice_rejuicer" in check_result
+    assert check_result["voice_rejuicer"]["profile"] == "general"
+    assert check_result["voice_rejuicer"]["exemplar_good"]
 
     explain_result = responses[3]["result"]["structuredContent"]
     assert explain_result["code"] == "TENSE005"
+
+    brief_result = responses[4]["result"]["structuredContent"]
+    assert brief_result["profile"] == "academic"
+    assert brief_result["exemplar_good"]
+    assert len(brief_result["research_anchors"]) >= 1

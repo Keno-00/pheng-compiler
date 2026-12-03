@@ -1,4 +1,4 @@
-"""AI-prose detox rules (AI001-AI003) with PhEng > AI-Slop precedence."""
+"""AI-prose detox rules (AI001-AI004) with PhEng > AI-Slop precedence."""
 
 from __future__ import annotations
 
@@ -8,14 +8,30 @@ from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMeta
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
+from pheng_compiler.stylometry import analyze_stylometry
 
 # Under PhEng > AI-Slop precedence, legitimate formal PhEng metadiscourse frame markers
-# (e.g., "it is important to note that", "it is worth noting that") are excluded here.
+# (e.g., "it is important to note that", "it is worth noting that", "furthermore", "moreover")
+# are strictly excluded.
 _CLICHE_MAP: dict[str, tuple[str, ...]] = {
     "delve into": ("examine", "look closely at", "review"),
+    "delved into": ("examined", "reviewed"),
     "delving into": ("examining", "reviewing"),
     "rich tapestry": ("varied background", "broad mix", "complex reality"),
+    "tapestry of": ("range of", "mix of"),
     "in today's fast-paced world": ("at present", "today", "in current practice"),
+    "in today's digital age": ("today", "in current digital practice"),
+    "ever-evolving landscape": ("changing environment", "shifting context"),
+    "beacon of": ("example of", "model of"),
+    "symphony of": ("combination of", "mix of"),
+    "unlock the full potential": ("make full use of", "improve"),
+    "harness the power of": ("use", "apply"),
+    "embark on a journey": ("begin", "start"),
+    "transformative journey": ("major shift", "transition"),
+    "cutting-edge": ("modern", "current", "advanced"),
+    "paradigm shift": ("major change", "fundamental shift"),
+    "foster a culture of": ("encourage", "support"),
+    "seamless integration": ("smooth integration", "direct integration"),
     "game-changer": ("major shift", "significant improvement"),
     "game changer": ("major shift", "significant improvement"),
     "testament to": ("clear evidence of", "reflection of"),
@@ -28,24 +44,89 @@ _CLICHE_MAP: dict[str, tuple[str, ...]] = {
     "unpack this": ("break this down", "explain this clearly"),
     "double-edged sword": ("mixed blessing", "trade-off"),
     "at the end of the day": ("ultimately", "in the end"),
+    "play an important role in": ("contribute substantially to", "support"),
+    "plays an important role in": ("contributes substantially to", "supports"),
+    "play a crucial role in": ("are central to", "strongly influence"),
+    "plays a crucial role in": ("is central to", "strongly influences"),
+    "plays a pivotal role in": ("is central to", "strongly shapes"),
+    "highlights the importance of": ("shows the value of", "underscores the need for"),
+    "highlight the importance of": ("show the value of", "point to the need for"),
+    "underscores the importance of": ("shows the value of", "points to the need for"),
+    "cannot be overstated": ("is substantial", "remains critical"),
+    "embrace digital transformation": ("adopt digital tools", "modernize operations"),
+    "seamless connections": ("smooth transfers", "direct connections"),
+    "seamless experience": ("smooth experience", "consistent experience"),
+    "at its core": ("fundamentally", "primarily", "in essence"),
+    "earn its keep": ("justify its cost", "deliver measurable value"),
+    "refuses to stay quiet": ("naturally arises", "remains unresolved"),
+    "quietly loses": ("underperforms", "falls short"),
+    "head-on": ("directly", "explicitly"),
+    "from first principles": ("from foundational assumptions", "from the ground up"),
+    "opens the door to": ("enables", "allows"),
 }
 _CLICHE_PATTERNS = compile_phrase_patterns(_CLICHE_MAP)
 
-_RHETORICAL_CONTRAST_RE = (
+_RHETORICAL_CONTRAST_RE: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
     (
         re.compile(
-            r"\b(?:it['’]s|it\s+is)\s+not\s+(?:just\s+)?about\s+[^.!?\n]{2,60}?"
-            r"[—\-:,;]+\s*(?:it['’]s|it\s+is)\s+about\b",
+            r"\b(?:(?:it|that|this|there)['’]s|is|was|are|were)\s+not\s+[^.!?\n]{2,65}?"
+            r"(?:\s*(?:—|--|;|\.\s+)\s*|,\s+)(?:it|this|that|they)\s*(?:is|['’]s|are|['’]re|was|were)\b",
             re.IGNORECASE,
         ),
-        ("State the main point directly without the staged contrast frame.",),
+        ("State the claim directly without the negative-parallelism formula ('not X—it is Y').",),
     ),
     (
         re.compile(
-            r"\bnot\s+just\s+[^.!?\n]{2,45}?,\s+but\s+(?:also\s+)?(?:a\s+|an\s+|the\s+)?[^.!?\n]{2,45}",
+            r"\b(?:isn['’]t|aren['’]t|wasn['’]t|weren['’]t)\s+[^.!?\n]{2,65}?"
+            r"(?:\s*(?:—|--|;|\.\s+)\s*|,\s+)(?:it|this|that|they)\s*(?:is|['’]s|are|['’]re|was|were)\b",
+            re.IGNORECASE,
+        ),
+        ("State the claim directly without the negative-parallelism formula.",),
+    ),
+    (
+        re.compile(
+            r"\b(?:shouldn['’]t|should\s+not|mustn['’]t|must\s+not|cannot|can['’]t)\s+be\s+[^.!?\n]{2,65}?"
+            r"(?:\s*(?:—|--|;|\.\s+)\s*|,\s+)(?:it|this|that|they)\s+(?:should|must|can)\s+be\b",
+            re.IGNORECASE,
+        ),
+        ("State the intended goal directly without the 'should not be X; it should be Y' contrast.",),
+    ),
+    (
+        re.compile(
+            r"\bnot\s+(?:just|only|merely|simply)\s+[^.!?\n]{2,55}?"
+            r"(?:,\s*but\s+(?:also\s+)?|[—\-;]+\s*(?:it|this|they)\s+)",
             re.IGNORECASE,
         ),
         ("Use direct coordination ('both X and Y' or 'X as well as Y') instead of the formulaic contrast.",),
+    ),
+    (
+        re.compile(
+            r"\b(?:doesn['’]t|does\s+not|don['’]t|do\s+not)\s+(?:just|merely|only)\s+[^.!?\n]{2,55}?"
+            r"(?:\s*(?:—|--|;)\s*|,\s*(?:it|this|they)\s+)",
+            re.IGNORECASE,
+        ),
+        ("State both actions directly using plain coordination.",),
+    ),
+    (
+        re.compile(
+            r"\bless\s+about\s+[^.!?\n]{2,45}?\s+and\s+more\s+about\b",
+            re.IGNORECASE,
+        ),
+        ("State the primary focus directly without the binary contrast template.",),
+    ),
+    (
+        re.compile(
+            r"\b(?:is|was|are|were)\s+not\s+[^.!?\n,;]{2,55}?,\s+but\s+(?:the\s+|a\s+|an\s+|rather\s+)?[A-Za-z]+",
+            re.IGNORECASE,
+        ),
+        ("State the positive focus directly without the binary 'not X, but Y' contrast.",),
+    ),
+    (
+        re.compile(
+            r"\b(?:did|does|do)\s+not\s+[^.!?\n]{2,70}?\.\s+(?:It|This|That|They)\s+[A-Za-z]+\b",
+            re.IGNORECASE,
+        ),
+        ("State the origin or actual cause directly instead of negating a strawman first.",),
     ),
     (
         re.compile(
@@ -61,35 +142,69 @@ _BRITISH_SPELLING_MAP: dict[str, tuple[str, ...]] = {
     "colours": ("colors",),
     "favour": ("favor",),
     "favours": ("favors",),
+    "favoured": ("favored",),
+    "favouring": ("favoring",),
     "favourable": ("favorable",),
     "behaviour": ("behavior",),
     "behaviours": ("behaviors",),
+    "behavioural": ("behavioral",),
     "organise": ("organize",),
     "organises": ("organizes",),
     "organised": ("organized",),
+    "organising": ("organizing",),
     "organisation": ("organization",),
     "realise": ("realize",),
     "realises": ("realizes",),
     "realised": ("realized",),
+    "realising": ("realizing",),
     "centre": ("center",),
     "centres": ("centers",),
     "programme": ("program",),
     "programmes": ("programs",),
     "analyse": ("analyze",),
-    "analyses": ("analyzes",),
     "analysed": ("analyzed",),
+    "analysing": ("analyzing",),
     "travelling": ("traveling",),
     "cancelled": ("canceled",),
+    "modelling": ("modeling",),
+    "labelling": ("labeling",),
+    "signalling": ("signaling",),
+    "focussed": ("focused",),
+    "focussing": ("focusing",),
+    "fulfil": ("fulfill",),
+    "fulfilment": ("fulfillment",),
+    "skilful": ("skillful",),
     "defence": ("defense",),
+    "offence": ("offense",),
     "catalogue": ("catalog",),
     "neighbour": ("neighbor",),
     "neighbours": ("neighbors",),
+    "neighbouring": ("neighboring",),
     "labour": ("labor",),
     "honour": ("honor",),
+    "honoured": ("honored",),
     "prioritise": ("prioritize",),
+    "prioritised": ("prioritized",),
+    "prioritising": ("prioritizing",),
     "recognise": ("recognize",),
+    "recognised": ("recognized",),
+    "recognising": ("recognizing",),
+    "metre": ("meter",),
+    "metres": ("meters",),
+    "litre": ("liter",),
+    "litres": ("liters",),
+    "kilometre": ("kilometer",),
+    "kilometres": ("kilometers",),
+    "whilst": ("while",),
 }
 _BRITISH_PATTERNS = compile_phrase_patterns(_BRITISH_SPELLING_MAP)
+
+# 'analyses' is a valid US/PhEng plural noun ("corpus analyses"); flag ONLY 3rd-person verb usage.
+_BRITISH_ANALYSES_VERB_RE = re.compile(
+    r"\b(?:he|she|it|this\s+(?:paper|study|model|compiler|section|chapter)|"
+    r"the\s+(?:paper|study|model|compiler|author|researcher))\s+(analyses)\b",
+    re.IGNORECASE,
+)
 
 
 class AI001ClicheDetoxRule(Rule):
@@ -109,7 +224,7 @@ class AI001ClicheDetoxRule(Rule):
             "Philippine metadiscourse research."
         ),
         agent_directive=(
-            "Replace the flagged LLM stock phrase with plain, specific Standard Philippine English "
+            "Kindly replace the flagged LLM stock phrase with plain, specific Standard Philippine English "
             "that states the idea directly."
         ),
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
@@ -136,38 +251,43 @@ class AI002RhetoricalContrastRule(Rule):
         code="AI002",
         family=RuleFamily.AI,
         title="Formulaic LLM Contrast Cadence",
-        default_severity=Severity.WARNING,
-        summary="Flags repetitive 'not just X, but Y' / 'it is not about X, it is about Y' AI scaffolding.",
+        default_severity=Severity.ERROR,
+        summary="Flags repetitive negative-parallelism AI scaffolding ('not X—it is Y', 'not just X, but Y').",
         rationale=(
-            "2026 empirical analyses of instruction-tuned LLM prose show rigid, repetitive rhetorical "
-            "scaffolding and symmetrical negative parallelisms that flatten natural expository variation."
+            "2026 empirical analyses of instruction-tuned LLM prose document rigid, repetitive "
+            "negative-parallelism scaffolding that flattens natural expository variation."
         ),
         linguistic_basis="2026 comparative LLM vs. human discourse scaffolding analyses.",
         agent_directive=(
-            "Rewrite the staged contrast using straightforward coordination or an explicit "
-            "reason/context clause."
+            "Please state the positive claim directly or use plain causal and additive coordination "
+            "without staged `not X—it is Y` antithesis."
         ),
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
             "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
             "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
         ),
-        examples_bad=("It's not about speed—it's about trust.",),
-        examples_good=("Speed matters, but consistent reliability builds long-term trust.",),
+        examples_bad=("The missing piece is not another word list—it is inter-sentence cohesion.",),
+        examples_good=("The missing piece is inter-sentence cohesion and clause subordination.",),
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
         diagnostics: list[Diagnostic] = []
+        occupied: list[tuple[int, int]] = []
         for pattern, suggestions in _RHETORICAL_CONTRAST_RE:
             for match in pattern.finditer(doc.masked_text):
-                matched = doc.raw_text[match.start() : match.end()]
+                start, end = match.start(), match.end()
+                if any(not (end <= s or start >= e) for s, e in occupied):
+                    continue
+                occupied.append((start, end))
+                matched = doc.raw_text[start:end]
                 diagnostics.append(
                     self.make_diagnostic(
                         doc=doc,
                         severity=severity,
-                        start=match.start(),
-                        end=match.end(),
-                        message="Formulaic AI rhetorical contrast structure detected.",
+                        start=start,
+                        end=end,
+                        message="Formulaic AI negative-parallelism contrast structure detected.",
                         matched_text=matched,
                         suggestions=suggestions,
                     )
@@ -187,7 +307,7 @@ class AI003BritishSpellingRule(Rule):
             "program, defense). British forms clash with Philippine educational and institutional norms."
         ),
         linguistic_basis="Philippine English orthographic standard documented in ICE-PHI.",
-        agent_directive="Convert the British/Commonwealth spelling to Standard Philippine English (US-aligned) orthography.",
+        agent_directive="Kindly convert the British/Commonwealth spelling to Standard Philippine English (US-aligned) orthography.",
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
             "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
@@ -198,16 +318,130 @@ class AI003BritishSpellingRule(Rule):
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        return self.scan_phrase_table(
+        diagnostics = self.scan_phrase_table(
             doc=doc,
             severity=severity,
             entries=_BRITISH_PATTERNS,
             message_template="Non-PhEng British/Commonwealth spelling '{matched}' detected.",
         )
+        for match in _BRITISH_ANALYSES_VERB_RE.finditer(doc.masked_text):
+            v_start, v_end = match.start(1), match.end(1)
+            matched = doc.raw_text[v_start:v_end]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=v_start,
+                    end=v_end,
+                    message=f"Non-PhEng British verb spelling '{matched}' detected.",
+                    matched_text=matched,
+                    suggestions=("analyzes",),
+                )
+            )
+        return diagnostics
+
+
+class AI004StructuralSlopCadenceRule(Rule):
+    metadata = RuleMetadata(
+        code="AI004",
+        family=RuleFamily.AI,
+        title="Structural Rhetorical-Scaffolding Overload",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags document-level over-reliance on AI tricolon series, binary antitheses, "
+            "and dramatic mid-sentence colon reveals."
+        ),
+        rationale=(
+            "Quantitative stylometric analyses of 2026 instruction-tuned LLM prose show "
+            "elevated clustering of symmetrical rule-of-three lists, binary contrasts, "
+            "and staged colon reveals across paragraphs."
+        ),
+        linguistic_basis="Quantitative stylometry of LLM rhetorical scaffolding vs. human expository baselines.",
+        agent_directive=(
+            "Please break up repetitive tricolon lists, binary `X rather than Y` or `not X, but Y` "
+            "antitheses, and dramatic colon reveals into varied sentence structures and direct claims."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
+            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+        ),
+        examples_bad=(
+            "Our method builds, measures, and tests every layer while asking one question: can it win?",
+        ),
+        examples_good=(
+            "Our method evaluates each layer systematically to determine whether the overhead is justified.",
+        ),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        stylometry = analyze_stylometry(doc)
+        diagnostics: list[Diagnostic] = []
+
+        if len(stylometry.tricolon_matches) >= 4 and stylometry.tricolon_per_100_words >= 0.65:
+            anchor = stylometry.tricolon_matches[3]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=anchor.start,
+                    end=anchor.end,
+                    message=(
+                        f"Excessive tricolon ('rule-of-three') cadence: "
+                        f"{len(stylometry.tricolon_matches)} stacked 3-item series "
+                        f"({stylometry.tricolon_per_100_words:.2f} per 100 words)."
+                    ),
+                    matched_text=anchor.text,
+                    suggestions=(
+                        "Vary list length or integrate items into natural clauses instead of repeating 3-part series.",
+                    ),
+                )
+            )
+
+        if len(stylometry.antithesis_matches) >= 3:
+            anchor = stylometry.antithesis_matches[2]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=anchor.start,
+                    end=anchor.end,
+                    message=(
+                        f"Repeated binary antithesis scaffolding across body paragraphs "
+                        f"({len(stylometry.antithesis_matches)} contrast frames)."
+                    ),
+                    matched_text=anchor.text,
+                    suggestions=(
+                        "State the actual mechanism or design claim directly instead of relying on binary contrasts.",
+                    ),
+                )
+            )
+
+        if len(stylometry.dramatic_colon_matches) >= 3:
+            anchor = stylometry.dramatic_colon_matches[2]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=anchor.start,
+                    end=anchor.end,
+                    message=(
+                        f"Repeated dramatic mid-sentence colon reveals across body paragraphs "
+                        f"({len(stylometry.dramatic_colon_matches)} instances)."
+                    ),
+                    matched_text=anchor.text,
+                    suggestions=(
+                        "Replace staged colon reveals with regular subordination or a direct sentence break.",
+                    ),
+                )
+            )
+
+        return diagnostics
 
 
 RULES: tuple[Rule, ...] = (
     AI001ClicheDetoxRule(),
     AI002RhetoricalContrastRule(),
     AI003BritishSpellingRule(),
+    AI004StructuralSlopCadenceRule(),
 )

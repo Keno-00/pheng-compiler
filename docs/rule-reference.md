@@ -1,37 +1,39 @@
 # Rule Reference
 
-`pheng-compiler` enforces 24 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while five context profiles (`general`, `formal`, `technical`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
+`pheng-compiler` enforces 26 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
 
 ## Profile Severity Matrix
 
 In addition, only `error` diagnostics trigger `exit_code = 1` in default mode; when `--strict` is enabled, `warning` diagnostics are promoted to `error` for gating.
 
-| Code | Family | `general` | `formal` | `technical` | `academic` | `academic-intl` |
-| --- | --- | --- | --- | --- | --- | --- |
-| `AI001` | `AI` | `error` | `error` | `error` | `error` | `error` |
-| `AI002` | `AI` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `AI003` | `AI` | `error` | `error` | `error` | `error` | `error` |
-| `PUR001` | `PUR` | `error` | `error` | `error` | `error` | `error` |
-| `PUR002` | `PUR` | `error` | `error` | `error` | `error` | `error` |
-| `PUR003` | `PUR` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `DISC001` | `DISC` | `warning` | `warning` | `disabled` | `warning` | `warning` |
-| `DISC003` | `DISC` | `info` | `warning` | `info` | `warning` | `warning` |
-| `DISC004` | `DISC` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `PRAG001` | `PRAG` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `PRAG003` | `PRAG` | `info` | `warning` | `disabled` | `error` | `error` |
-| `PRAG004` | `PRAG` | `disabled` | `info` | `disabled` | `disabled` | `disabled` |
-| `LEX002` | `LEX` | `info` | `info` | `disabled` | `info` | `info` |
-| `LEX003` | `LEX` | `info` | `info` | `info` | `warning` | `warning` |
-| `LEX004` | `LEX` | `warning` | `error` | `warning` | `error` | `error` |
-| `TENSE001` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `TENSE002` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `TENSE003` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `TENSE004` | `TENSE` | `error` | `error` | `error` | `error` | `error` |
-| `TENSE005` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` |
-| `ACAD001` | `ACAD` | `disabled` | `disabled` | `disabled` | `warning` | `warning` |
-| `ACAD002` | `ACAD` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
-| `ACAD003` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` |
-| `ACAD004` | `ACAD` | `disabled` | `disabled` | `disabled` | `warning` | `warning` |
+| Code | Family | `general` | `formal` | `technical` | `terse` | `academic` | `academic-intl` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `AI001` | `AI` | `error` | `error` | `error` | `error` | `error` | `error` |
+| `AI002` | `AI` | `error` | `error` | `error` | `error` | `error` | `error` |
+| `AI003` | `AI` | `error` | `error` | `error` | `error` | `error` | `error` |
+| `AI004` | `AI` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `PUR001` | `PUR` | `error` | `error` | `error` | `error` | `error` | `error` |
+| `PUR002` | `PUR` | `error` | `error` | `error` | `error` | `error` | `error` |
+| `PUR003` | `PUR` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
+| `DISC001` | `DISC` | `warning` | `warning` | `disabled` | `disabled` | `warning` | `warning` |
+| `DISC003` | `DISC` | `info` | `warning` | `info` | `disabled` | `warning` | `warning` |
+| `DISC004` | `DISC` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `DISC005` | `DISC` | `warning` | `warning` | `disabled` | `disabled` | `warning` | `warning` |
+| `PRAG001` | `PRAG` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
+| `PRAG003` | `PRAG` | `info` | `warning` | `disabled` | `disabled` | `error` | `error` |
+| `PRAG004` | `PRAG` | `disabled` | `info` | `disabled` | `disabled` | `disabled` | `disabled` |
+| `LEX002` | `LEX` | `info` | `info` | `disabled` | `info` | `info` | `info` |
+| `LEX003` | `LEX` | `info` | `info` | `info` | `info` | `warning` | `warning` |
+| `LEX004` | `LEX` | `warning` | `error` | `warning` | `warning` | `error` | `error` |
+| `TENSE001` | `TENSE` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `TENSE002` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
+| `TENSE003` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
+| `TENSE004` | `TENSE` | `error` | `error` | `error` | `error` | `error` | `error` |
+| `TENSE005` | `TENSE` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `ACAD001` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
+| `ACAD002` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
+| `ACAD003` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` |
+| `ACAD004` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
 
 ## `AI` Family: Anti-AI-Prose and Western Cadence Detox
 
@@ -42,6 +44,7 @@ These rules remove empirically overrepresented LLM stock boilerplate and British
 | `AI001` | Generic Western LLM Cliché | Synthetic stock phrases such as `delve into`, `rich tapestry`, `in today's fast-paced world`, and `game-changer`, while excluding formal PhEng markers like `it is important to note that`. | Replace stock metaphors with direct, concrete Standard PhEng wording. |
 | `AI002` | Formulaic LLM Contrast Cadence | Symmetrical negative parallelisms such as `not just X, but Y` and `it is not about X, it is about Y`. | Rewrite using direct coordination or an explicit causal clause. |
 | `AI003` | British/Commonwealth Orthography Drift | Commonwealth spellings such as `colour`, `favour`, `organise`, `centre`, `programme`, and `analyse`. | Convert to American-aligned Standard Philippine English spelling. |
+| `AI004` | Structural Rhetorical-Scaffolding Overload | Document-level clustering of 3-item tricolon lists, binary antitheses, and dramatic mid-sentence colon reveals (`stylometry.py`, `disabled` in `terse`). | Break up symmetrical rhetorical templates into varied clauses and direct statements. |
 
 ## `PUR` Family: Pure-English / Anti-Taglish Guard
 
@@ -62,6 +65,7 @@ These rules enforce cohesive paragraph transitions and prevent synthetic bullet 
 | `DISC001` | Abrupt Unframed Imperative Opening | Responses opening immediately with consecutive unframed bare imperatives (`disabled` in `technical`). | Add a brief contextual framing sentence before issuing steps. |
 | `DISC003` | Missing Discourse Signposting in Multi-Paragraph Prose | Three or more substantive paragraphs lacking logical connectors (`However`, `In addition`, `Consequently`). | Insert explicit paragraph transitions to show sequence, contrast, or causality. |
 | `DISC004` | Over-Fragmented AI Bullet Bloat | Streaks of bold-lead single-line bullets (`max_bullet_streak`) without prose synthesis. | Synthesize related points into cohesive paragraphs or tighter grouped items. |
+| `DISC005` | Clipped Paratactic Sentence Flatness | Runs of 3+ short, single-clause sentences lacking subordination or opening signposts (`disabled` in `technical` and `terse`). | Combine clipped sentences with subordination or link them with explicit transitions. |
 
 ## `PRAG` Family: Pragmatics and Polite Register
 

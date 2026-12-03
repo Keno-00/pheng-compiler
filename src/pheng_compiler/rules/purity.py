@@ -17,7 +17,6 @@ _PARTICLE_MAP: dict[str, tuple[str, ...]] = {
     "kasi": ("because", "since", "given that"),
     "talaga": ("truly", "genuinely", "indeed"),
     "daw": ("reportedly", "according to"),
-    "raw": ("reportedly", "supposedly"),
     "pala": ("as it turns out", "incidentally"),
     "yata": ("it seems", "apparently", "perhaps"),
     "muna": ("for now", "for the meantime", "first"),
@@ -32,6 +31,12 @@ _PARTICLE_MAP: dict[str, tuple[str, ...]] = {
     "kabayan": ("(avoid overfamiliar cultural labeling)",),
 }
 _PARTICLE_PATTERNS = compile_phrase_patterns(_PARTICLE_MAP)
+
+# 'raw' is also an English adjective ("raw data"); flag it only in Tagalog enclitic positions.
+_TAGALOG_RAW_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(raw)(?=\s*(?:[.,!?;)]|$|\b(?:po|naman|kasi|talaga|pala|eh|ba)\b))",
+    re.IGNORECASE,
+)
 
 _LEXICAL_CODE_SWITCH_MAP: dict[str, tuple[str, ...]] = {
     "kumusta": ("hello", "how are you doing"),
@@ -98,8 +103,8 @@ class PUR001TagalogParticleRule(Rule):
         ),
         linguistic_basis="Acrolectal Standard Philippine English register boundary (no Taglish mixing).",
         agent_directive=(
-            "Remove the Tagalog discourse particle and express its pragmatic nuance using Standard "
-            "Philippine English periphrasis (e.g., 'kindly', 'for the meantime', 'reportedly', 'as it turns out')."
+            "Please remove the Tagalog discourse particle and express its pragmatic nuance through Standard "
+            "Philippine English periphrasis (e.g., `kindly`, `for the meantime`, `reportedly`, `as it turns out`)."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=_PUR_LINGUISTIC_CITATIONS,
@@ -108,7 +113,7 @@ class PUR001TagalogParticleRule(Rule):
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        return self.scan_phrase_table(
+        diagnostics = self.scan_phrase_table(
             doc=doc,
             severity=severity,
             entries=_PARTICLE_PATTERNS,
@@ -116,6 +121,20 @@ class PUR001TagalogParticleRule(Rule):
                 "Tagalog discourse particle '{matched}' violates Strictly Standard English register."
             ),
         )
+        for match in _TAGALOG_RAW_RE.finditer(doc.masked_text):
+            matched = doc.raw_text[match.start(1) : match.end(1)]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=match.start(1),
+                    end=match.end(1),
+                    message=f"Tagalog discourse particle '{matched}' violates Strictly Standard English register.",
+                    matched_text=matched,
+                    suggestions=("reportedly", "supposedly"),
+                )
+            )
+        return diagnostics
 
 
 class PUR002CodeSwitchingLexemeRule(Rule):
@@ -130,7 +149,7 @@ class PUR002CodeSwitchingLexemeRule(Rule):
             "This compiler enforces pure, educated English vocabulary."
         ),
         linguistic_basis="Monolingual Standard Philippine English norm.",
-        agent_directive="Replace the Tagalog word or phrase with its Standard Philippine English equivalent.",
+        agent_directive="Kindly replace the Tagalog word or phrase with its Standard Philippine English equivalent.",
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=_PUR_LINGUISTIC_CITATIONS,
         examples_bad=("Salamat for sharing the update, pero we still need the revised file.",),
@@ -158,7 +177,7 @@ class PUR003StereotypicalOpenerRule(Rule):
             "Outer-Circle varieties when prompted to localize, undermining credibility."
         ),
         linguistic_basis="Outer-Circle LLM caricature findings and Philippine pragmatic norms.",
-        agent_directive="Replace the tokenistic opener with a natural, respectful greeting or direct topic framing.",
+        agent_directive="Please replace the tokenistic opener with a natural, respectful greeting or direct topic framing.",
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
             "Park, Jeong, & Kim (EMNLP 2026). Impact of English Editing on AI Detector Scores for Non-Native Manuscripts.",

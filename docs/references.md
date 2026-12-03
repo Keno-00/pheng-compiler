@@ -21,11 +21,11 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 | Gustilo et al. (2018/2019) | Analyzed rhetorical moves and informality markers in Philippine English undergraduate theses. | `PRAG003`, `ACAD002` |
 | Gustilo et al. (2021) | Mapped metadiscourse markers across rhetorical moves in research article abstracts. | `AI001` (PhEng frame marker precedence) |
 | Borlongan (2022) | Updated structural, pragmatic, and grammatical profiles of Philippine English. | `TENSE001`–`TENSE005`, `ACAD003`, `ACAD004`, `profiles.py` |
-| Gamad et al. (2024) | Compared interactive transitions and hedges in Philippine English vs. American and Chinese research articles. | `AI001` (precedence), `DISC003`, `ACAD001` |
+| Gamad et al. (2024) | Compared interactive transitions and hedges in Philippine English vs. American and Chinese research articles. | `AI001` (precedence), `DISC003`, `DISC005`, `ACAD001` |
 | Model Context Protocol Specification (2024–2025) | Defined JSON-RPC 2.0 `stdio` transport and tool-calling schemas for agent integration. | `mcp_server.py`, `cli.py` |
 | Paech et al. (2026) | Quantified RLHF-induced repetitive lexical tics in LLM outputs (`ICLR 2026`). | `AI001` |
 | Shaib et al. (2026) | Established a formal taxonomy for AI slop including lists-as-responses and rigid scaffolding (`COLM 2026`). | `AI001`, `AI002`, `DISC004` |
-| Dense and Disconnected (2026) | Analyzed sedimented rhetorical contrast scaffolding across parallel LLM and human corpora. | `AI002` |
+| Dense and Disconnected (2026) | Analyzed sedimented rhetorical contrast scaffolding and disconnected sentence patterns across parallel LLM and human corpora. | `AI002`, `DISC005` |
 | Park, Jeong, & Kim (2026) | Demonstrated AI-detector bias against Outer Circle/non-native English editing (`EMNLP 2026`). | `PUR003`, `PhEng > AI-Slop` precedence |
 
 ## Annotated Bibliography

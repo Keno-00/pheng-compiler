@@ -107,8 +107,8 @@ class TENSE001FlattenedAspectRule(Rule):
             "Contrastive Tagalog/Filipino aspect vs. English tense-aspect periphrasis in Standard PhEng."
         ),
         agent_directive=(
-            "Use explicit English aspectual auxiliaries ('has already', 'had previously', 'is still') "
-            "or temporal markers ('prior to', 'afterward', 'so far', 'for the meantime') to disambiguate event state."
+            "To disambiguate event state, kindly use explicit English aspectual auxiliaries (`has already`, "
+            "`had previously`, `is still`) or temporal markers (`prior to`, `afterward`, `so far`, `for the meantime`)."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=_TENSE_CITATIONS,
@@ -119,7 +119,9 @@ class TENSE001FlattenedAspectRule(Rule):
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
         diagnostics: list[Diagnostic] = []
         for sent in doc.sentences:
-            if doc.blocks[sent.block_index].kind == "heading":
+            if doc.blocks[sent.block_index].kind in {"heading", "table_row", "list_item"}:
+                continue
+            if sent.is_imperative_opening:
                 continue
             if len(sent.clauses) < 2 or len(sent.verb_chains) < 3:
                 continue
@@ -164,8 +166,8 @@ class TENSE002TenseAspectJumpRule(Rule):
         ),
         linguistic_basis="Tense sequence consistency and temporal-anchoring norms in Standard PhEng.",
         agent_directive=(
-            "Align verb tense across coordinate clauses, or add an explicit temporal anchor "
-            "(e.g., 'earlier ... and now', 'since ...') if a time shift is intentional."
+            "Please align verb tense across coordinate clauses, or add an explicit temporal anchor "
+            "(e.g., `earlier ... and now`, `since ...`) when a time shift is intentional."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=_TENSE_CITATIONS,
@@ -176,7 +178,7 @@ class TENSE002TenseAspectJumpRule(Rule):
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
         diagnostics: list[Diagnostic] = []
         for sent in doc.sentences:
-            if doc.blocks[sent.block_index].kind == "heading":
+            if doc.blocks[sent.block_index].kind in {"heading", "table_row"}:
                 continue
             if len(sent.clauses) < 2 or _TEMPORAL_SEQUENCE_MARKERS.search(sent.text):
                 continue
@@ -227,8 +229,8 @@ class TENSE003EvidentialPeriphrasisRule(Rule):
         ),
         linguistic_basis="Cross-linguistic evidentiality and epistemic modality mapping (Filipino -> PhEng).",
         agent_directive=(
-            "Replace stacked or awkward evidential phrasing with crisp Standard PhEng periphrasis "
-            "such as 'reportedly', 'it appears that', 'as it turns out', or 'according to'."
+            "Kindly replace stacked or awkward evidential phrasing with crisp Standard PhEng periphrasis "
+            "such as `reportedly`, `it appears that`, `as it turns out`, or `according to`."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=_TENSE_CITATIONS,
@@ -270,7 +272,7 @@ class TENSE004MalformedCalqueRule(Rule):
             "*ipasa na*) violate educated Standard Philippine English norms."
         ),
         linguistic_basis="Philippine English basilectal/mesolectal calque taxonomy vs. acrolectal standard.",
-        agent_directive="Replace the literal Tagalog calque with educated Standard Philippine English periphrasis.",
+        agent_directive="Please replace the literal Tagalog calque with educated Standard Philippine English periphrasis.",
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=_TENSE_CITATIONS,
         examples_bad=("Please wait for a while only while I open the computer.",),
@@ -303,8 +305,8 @@ class TENSE005BuriedContextAnchorRule(Rule):
         ),
         linguistic_basis="Topic-comment information structure transfer into clear Standard PhEng syntax.",
         agent_directive=(
-            "Front the contextual, causal, or conditional clause (e.g., 'Because...', 'Provided that...', "
-            "'Regarding...') at the start of the sentence, or split into context-first + outcome sentences."
+            "Please front the contextual, causal, or conditional clause (e.g., `Because...`, `Provided that...`, "
+            "`Regarding...`) at the start of the sentence, or split into context-first and outcome sentences."
         ),
         evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
         citations=_TENSE_CITATIONS,
@@ -321,12 +323,17 @@ class TENSE005BuriedContextAnchorRule(Rule):
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
         diagnostics: list[Diagnostic] = []
         for sent in doc.sentences:
-            if doc.blocks[sent.block_index].kind == "heading":
+            if doc.blocks[sent.block_index].kind in {"heading", "table_row"}:
                 continue
             if sent.word_count < profile.min_sentence_len_for_anchor or len(sent.clauses) < 2:
                 continue
-            first_clause = sent.clauses[0]
-            last_clause = sent.clauses[-1]
+            clauses = sent.clauses
+            if clauses[0].text.rstrip().endswith(":") and not clauses[0].verb_chains:
+                clauses = clauses[1:]
+            if len(clauses) < 2:
+                continue
+            first_clause = clauses[0]
+            last_clause = clauses[-1]
             if (
                 first_clause.subordinator is None
                 and last_clause.subordinator in _TRAILING_ANCHOR_SUBORDINATORS
