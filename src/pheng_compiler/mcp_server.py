@@ -10,7 +10,7 @@ from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.models import ProfileName, RuleFamily
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "pheng-compiler", "version": "0.1.0"}
+SERVER_INFO = {"name": "pheng-compiler", "version": "0.2.0"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {

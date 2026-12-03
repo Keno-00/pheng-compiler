@@ -19,6 +19,22 @@ def test_technical_profile_relaxes_imperative_and_contractions() -> None:
     assert any(d.code == "PRAG003" and d.severity == Severity.WARNING for d in formal_res.diagnostics)
 
 
+def test_academic_vs_academic_intl_profiles() -> None:
+    thesis_draft = (
+        "The researcher designed a survey wherein senior high school teachers evaluated the rubric. "
+        "Basically, the results suggest positive engagement."
+    )
+    local_res = compile_text(thesis_draft, profile="academic")
+    local_codes = {d.code: d.severity for d in local_res.diagnostics}
+    assert "ACAD003" not in local_codes
+    assert local_codes.get("ACAD002") == Severity.WARNING
+
+    intl_res = compile_text(thesis_draft, profile="academic-intl")
+    intl_codes = {d.code: d.severity for d in intl_res.diagnostics}
+    assert intl_codes.get("ACAD003") == Severity.WARNING
+    assert intl_codes.get("ACAD002") == Severity.ERROR
+
+
 def test_strict_mode_promotes_warnings_to_errors_and_fails_exit_code() -> None:
     draft = "It is not just fast, but reliable in daily operations."
     normal = compile_text(draft, profile="general", strict=False)

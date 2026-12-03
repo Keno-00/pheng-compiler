@@ -1,8 +1,11 @@
-"""Unit tests covering every rule code across all 6 families and false-positive guards."""
+"""Unit tests covering all 24 strictly cited rules, citation contract, and PhEng precedence."""
 
 import pytest
 
 from pheng_compiler.compiler import compile_text
+from pheng_compiler.models import EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.rules import ALL_RULES
+from pheng_compiler.rules.base import Rule, RuleRegistry
 
 
 @pytest.mark.parametrize(
@@ -11,16 +14,10 @@ from pheng_compiler.compiler import compile_text
         ("AI001", "Let's delve into the rich tapestry of this architecture.", "general"),
         ("AI002", "It is not just about speed, but also reliability in the long run.", "general"),
         ("AI003", "Please organise the colour palette for the official programme.", "general"),
-        (
-            "AI004",
-            "The system—when tested—showed delays—even under light load—across every node—in the cluster—today.",
-            "general",
-        ),
         ("PUR001", "Kindly wait muna while I check your request po.", "general"),
         ("PUR002", "Salamat for sending the update, pero we need one revision.", "general"),
         ("PUR003", "Mabuhay! As a Filipino, you know how hard traffic can be.", "general"),
         ("DISC001", "Open the terminal. Check the logs immediately.", "general"),
-        ("DISC002", "It failed. We checked it. Logs were empty. Retry failed too.", "general"),
         (
             "DISC003",
             (
@@ -44,7 +41,6 @@ from pheng_compiler.compiler import compile_text
             "general",
         ),
         ("PRAG001", "Obviously, you failed to verify the file. Simply run the reset.", "general"),
-        ("PRAG002", "Let us double-click on the low-hanging fruit heretofore mentioned.", "general"),
         ("PRAG003", "We don't think this option can't work in practice.", "general"),
         (
             "PRAG004",
@@ -53,9 +49,8 @@ from pheng_compiler.compiler import compile_text
                 "In addition, please prepare two valid identification cards along with the notarized authorization letter from your department.\n\n"
                 "Finally, submit the entire folder at Window 3 before Friday afternoon so the processing clerk can encode your record."
             ),
-            "general",
+            "formal",
         ),
-        ("LEX001", "Give me a ballpark figure so we do not kick the can down the road.", "general"),
         ("LEX002", "The maintenance window begins at 9:00 AM EST when ambient temperature hits 85 Fahrenheit.", "general"),
         ("LEX003", "At this point in time, you can utilize this portal with regards to your inquiry.", "general"),
         ("LEX004", "Irregardless of the delay, we could of managed to cope up with the load.", "formal"),
@@ -72,6 +67,10 @@ from pheng_compiler.compiler import compile_text
             ),
             "general",
         ),
+        ("ACAD001", "The survey undeniably proves that the intervention 100% confirms our claim.", "academic"),
+        ("ACAD002", "Basically, a lot of respondents showed huge improvement!", "academic"),
+        ("ACAD003", "The researcher designed an instrument wherein participants rated each item.", "academic-intl"),
+        ("ACAD004", "The committee recommended that the university should revise the rubric.", "academic"),
     ],
 )
 def test_every_rule_triggers_on_targeted_input(code: str, sample: str, profile: str) -> None:
@@ -114,3 +113,52 @@ def test_markdown_tables_and_academic_citations_do_not_false_positive() -> None:
     res = compile_text(text, profile="academic", strict=True)
     assert res.passed is True
     assert res.diagnostics == ()
+
+
+def test_citation_contract_enforced_at_registration() -> None:
+    class _UncitedRule(Rule):
+        metadata = RuleMetadata(
+            code="TEST999",
+            family=RuleFamily.AI,
+            title="Uncited Rule",
+            default_severity=Severity.WARNING,
+            summary="Missing citations",
+            rationale="None",
+            linguistic_basis="None",
+            agent_directive="None",
+            evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+            citations=(),
+        )
+
+        def check(self, doc, profile, severity):
+            return []
+
+    with pytest.raises(ValueError, match="at least one verified citation"):
+        RuleRegistry([_UncitedRule()])
+
+    for rule in ALL_RULES:
+        assert rule.metadata.citations, f"{rule.metadata.code} is missing citations"
+
+
+def test_pheng_over_ai_slop_precedence_preserves_formal_frame_markers() -> None:
+    text = (
+        "It is important to note that the findings suggest a clear pattern. "
+        "It is worth noting that the participants remained consistent across trials."
+    )
+    res = compile_text(text, profile="academic", strict=True)
+    assert res.passed is True
+    assert not any(d.code == "AI001" for d in res.diagnostics)
+
+
+def test_prag004_is_scoped_strictly_to_formal_profile() -> None:
+    multi_para = (
+        "Here is the complete overview of your upcoming renewal process and the supporting documents required by the regional office.\n\n"
+        "In addition, please prepare two valid identification cards along with the notarized authorization letter from your department.\n\n"
+        "Finally, submit the entire folder at Window 3 before Friday afternoon so the processing clerk can encode your record."
+    )
+    for prof in ("general", "technical", "academic", "academic-intl"):
+        res = compile_text(multi_para, profile=prof)
+        assert not any(d.code == "PRAG004" for d in res.diagnostics), f"PRAG004 fired in {prof}"
+
+    formal_res = compile_text(multi_para, profile="formal")
+    assert any(d.code == "PRAG004" for d in formal_res.diagnostics)

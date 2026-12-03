@@ -1,10 +1,10 @@
-"""Discourse & structural cadence rules (DISC001-DISC004)."""
+"""Discourse & structural cadence rules (DISC001, DISC003, DISC004)."""
 
 from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule
@@ -34,6 +34,11 @@ class DISC001ImperativeWallRule(Rule):
         linguistic_basis="Philippine English interpersonal discourse framing (Gonzalez; Bautista).",
         agent_directive=(
             "Add a brief 1-sentence contextual or courteous framing lead-in before issuing imperative steps."
+        ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=(
+            "Gonzalez, A. (1983). When does an error become a feature of Philippine English? In R. B. Noss (Ed.), Varieties of English in Southeast Asia (pp. 150-172). SEAMEO RELC.",
+            "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
         ),
         examples_bad=("Check the log. Restart the service. Verify the port.",),
         examples_good=("To isolate the issue, you may start with three quick checks. First, review the log.",),
@@ -65,90 +70,6 @@ class DISC001ImperativeWallRule(Rule):
         return []
 
 
-class DISC002CadenceRhythmRule(Rule):
-    metadata = RuleMetadata(
-        code="DISC002",
-        family=RuleFamily.DISC,
-        title="Choppy Staccato or Run-On Cadence",
-        default_severity=Severity.WARNING,
-        summary="Flags monotonous short-sentence bursts (4+ <7 words) or dense run-on walls (>48 words).",
-        rationale=(
-            "LinkedIn-style staccato fragments feel unnatural in educated Philippine English, while "
-            "unbroken 50-word sentences bury topic-comment relations."
-        ),
-        linguistic_basis="Sentence-length rhythm and clause integration in Standard Philippine English.",
-        agent_directive=(
-            "Vary sentence cadence: combine consecutive tiny fragments with clear transitions, "
-            "or split overly long walls into topic-fronted sentences."
-        ),
-        examples_bad=("It works. Try it now. See the difference. Trust the process.",),
-        examples_good=("The approach works reliably in practice, so it is worth testing on a sample case first.",),
-    )
-
-    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        diagnostics: list[Diagnostic] = []
-        para_sents = [
-            s
-            for s in doc.sentences
-            if doc.blocks[s.block_index].kind == "paragraph"
-        ]
-
-        # 1. Detect choppy staccato runs
-        run: list = []
-        for sent in para_sents:
-            if sent.word_count < 7 and not sent.is_question:
-                run.append(sent)
-            else:
-                if len(run) >= profile.max_choppy_run:
-                    diagnostics.append(
-                        self.make_diagnostic(
-                            doc=doc,
-                            severity=severity,
-                            start=run[0].start,
-                            end=run[-1].end,
-                            message=(
-                                f"Monotonous staccato burst of {len(run)} consecutive short sentences "
-                                "(under 7 words each)."
-                            ),
-                            matched_text=doc.raw_text[run[0].start : run[-1].end],
-                            suggestions=("Combine closely related fragments using explicit logical connectors.",),
-                        )
-                    )
-                run = []
-        if len(run) >= profile.max_choppy_run:
-            diagnostics.append(
-                self.make_diagnostic(
-                    doc=doc,
-                    severity=severity,
-                    start=run[0].start,
-                    end=run[-1].end,
-                    message=(
-                        f"Monotonous staccato burst of {len(run)} consecutive short sentences "
-                        "(under 7 words each)."
-                    ),
-                    matched_text=doc.raw_text[run[0].start : run[-1].end],
-                    suggestions=("Combine closely related fragments using explicit logical connectors.",),
-                )
-            )
-
-        # 2. Detect dense run-on walls (> 48 words in a single paragraph sentence)
-        for sent in para_sents:
-            if sent.word_count > 48:
-                diagnostics.append(
-                    self.make_diagnostic(
-                        doc=doc,
-                        severity=severity,
-                        start=sent.start,
-                        end=sent.end,
-                        message=f"Overly dense run-on sentence ({sent.word_count} words).",
-                        matched_text=sent.text[:90] + ("..." if len(sent.text) > 90 else ""),
-                        suggestions=("Split into two well-linked sentences with the context fronted.",),
-                    )
-                )
-
-        return diagnostics
-
-
 class DISC003SignpostingRule(Rule):
     metadata = RuleMetadata(
         code="DISC003",
@@ -157,12 +78,18 @@ class DISC003SignpostingRule(Rule):
         default_severity=Severity.INFO,
         summary="Advises adding explicit logical transitions across 3+ substantive paragraphs.",
         rationale=(
-            "Educated Philippine English exposition values explicit discourse signposting "
-            "('however', 'meanwhile', 'consequently', 'in addition') to keep multi-paragraph arguments cohesive."
+            "Corpus studies of ICE-PHI and Philippine research articles document strong preference "
+            "for explicit interactive transition markers ('however', 'meanwhile', 'consequently', 'in addition') "
+            "to keep multi-paragraph exposition cohesive."
         ),
-        linguistic_basis="Cohesion and conjunction patterns in ICE-PHI written and formal registers.",
+        linguistic_basis="Interactive metadiscourse and conjunction norms in ICE-PHI and Philippine English research prose.",
         agent_directive=(
             "Add explicit logical transitions between paragraphs to clarify sequence, contrast, or causality."
+        ),
+        evidence_tier=EvidenceTier.CORPUS_NORM,
+        citations=(
+            "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+            "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
         ),
         examples_bad=("Para 1... Para 2... Para 3... (zero connective signposts)",),
         examples_good=("Para 1... In addition, Para 2... Consequently, Para 3...",),
@@ -202,12 +129,16 @@ class DISC004BulletBloatRule(Rule):
         default_severity=Severity.WARNING,
         summary="Flags long streaks of '**Bold lead-in**: summary' AI list items without prose synthesis.",
         rationale=(
-            "Generative models default to endless '**Label**: sentence' bullet lists instead of "
-            "synthesizing priorities in coherent Philippine English prose."
+            "Empirical AI-slop taxonomies identify excessive lists-as-responses ('**Label**: summary' streaks) "
+            "as a primary structural marker of low-cohesion synthetic LLM output."
         ),
-        linguistic_basis="Structural organization of advisory prose vs. LLM template formatting.",
+        linguistic_basis="Structural AI-slop taxonomy (lists-as-responses) vs. synthesized prose.",
         agent_directive=(
             "Synthesize consecutive bullet points into tighter grouped prose or reduce the list to key points."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
         ),
         examples_bad=("- **Clarity**: ...\\n- **Speed**: ...\\n- **Trust**: ...\\n- **Scale**: ...\\n- **Cost**: ...",),
         examples_good=("Group the core trade-offs into a short synthesizing paragraph followed by at most 3 concise items.",),
@@ -254,7 +185,6 @@ class DISC004BulletBloatRule(Rule):
 
 RULES: tuple[Rule, ...] = (
     DISC001ImperativeWallRule(),
-    DISC002CadenceRhythmRule(),
     DISC003SignpostingRule(),
     DISC004BulletBloatRule(),
 )

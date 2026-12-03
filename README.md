@@ -2,13 +2,13 @@
 
 `pheng-compiler` is a deterministic, pure-diagnostics **Standard Philippine English (PhEng)** prose compiler built for AI agents.
 
-Instead of asking Filipino readers to maintain fragile custom instructions that steer models away from Western "AI prose" or Taglish overcorrections, an agent compiles its draft response through `pheng-compiler`, reads exact diagnostic codes and directives, and iterates until `exit_code == 0`. Grounded in World Englishes and Philippine English corpus research (Llamzon, 1969; Bautista, 2000; Bautista, Lising, & Dayag, 2004), the compiler never mutates prose directly and leaves all rewriting to the calling agent.
+Instead of asking Filipino readers to maintain fragile custom instructions that steer models away from Western "AI prose" or Taglish overcorrections, an agent compiles its draft response through `pheng-compiler`, reads exact diagnostic codes and directives, and iterates until `exit_code == 0`. Grounded in World Englishes, Philippine academic linguistics, and empirical 2025–2026 AI-slop research (Llamzon, 1969; Bautista, 2000; Bautista, Lising, & Dayag, 2004; Paech et al., 2026; Shaib et al., 2026), the compiler enforces a strict citation contract across every rule.
 
 ## Core Design Principles
 
 1. **Pure Diagnostics and Gatekeeping**: Like `rustc` or `tsc`, `pheng-compiler` emits deterministic diagnostics, character and line/column spans, alignment scores (`0–100`), and pass/fail exit codes (`0` or `1`).
-2. **Strictly Standard / Educated Philippine English**: The compiler enforces pure, educated English consistent with ICE-PHI norms, rejecting both generic Western LLM clichés and Tagalog code-switching.
-3. **Contrastive Aspect and Information Structure**: Beyond surface style, the compiler checks verb temporal/aspectual sequences, evidential periphrasis, literal Tagalog-to-English calques, and topic-comment context fronting (Schachter & Otanes, 1972; Bautista, 2004).
+2. **Research-Backed Contract and PhEng Precedence**: `RuleRegistry.register()` already rejects any rule without verified citations, while peer-reviewed Philippine English findings continue to override AI-slop heuristics (`PhEng > AI-Slop`).
+3. **Contrastive Aspect and Academic Stance**: Beyond surface style, the compiler checks verb temporal/aspectual sequences, evidential periphrasis, literal Tagalog-to-English calques, topic-comment fronting, and Philippine thesis versus international journal conventions (Schachter & Otanes, 1972; Mojica, 2005; Gamad et al., 2024).
 4. **Zero Runtime Dependencies**: Core parsing, rule checking, CLI, and `stdio` MCP transport run strictly on the Python 3.12 standard library, with an optional `spaCy` backend seam.
 
 ## Quick Start
@@ -20,11 +20,12 @@ uv sync --group dev
 # Check prose from stdin in JSON mode
 echo "Thank you for your inquiry. We have already updated the records." | uv run pheng check --format json
 
-# Check a Markdown file with strict formal gating
-uv run pheng check draft.md --profile formal --strict
+# Check a Philippine thesis draft versus an international journal submission
+uv run pheng check thesis.md --profile academic --strict
+uv run pheng check paper.md --profile academic-intl --strict
 
-# Inspect the linguistic basis and directive for a specific rule
-uv run pheng explain TENSE004
+# Inspect the linguistic basis, evidence tier, and citations for a rule
+uv run pheng explain ACAD001
 
 # List all 24 rules and their effective severities under a profile
 uv run pheng rules --profile technical
@@ -32,27 +33,28 @@ uv run pheng rules --profile technical
 
 ## Rule Families and Context Profiles
 
-`pheng-compiler` evaluates 24 rules across six families, while four context profiles (`general`, `formal`, `technical`, and `academic`) tune severity levels without altering rule logic.
+`pheng-compiler` evaluates 24 strictly cited rules across seven families, while five context profiles (`general`, `formal`, `technical`, `academic`, and `academic-intl`) tune severity levels without altering rule logic.
 
 | Family | Rules | Focus |
 | --- | --- | --- |
-| `AI` | `AI001`–`AI004` | Anti-AI-prose clichés, contrast cadence, US-aligned spelling, and em-dash density. |
+| `AI` | `AI001`–`AI003` | Anti-AI-prose clichés, contrast scaffolding, and US-aligned spelling. |
 | `PUR` | `PUR001`–`PUR003` | Pure-English guard against Tagalog particles, code-switching, and tropes. |
-| `DISC` | `DISC001`–`DISC004` | Discourse framing, sentence cadence, paragraph signposting, and bullet synthesis. |
-| `PRAG` | `PRAG001`–`PRAG004` | Courteous PhEng register, non-blunt directives, and contraction norms. |
-| `LEX` | `LEX001`–`LEX004` | International clarity, Philippine unit/timezone context, and ICE-PHI whitelist. |
+| `DISC` | `DISC001`, `DISC003`, `DISC004` | Discourse framing, paragraph signposting, and AI bullet-bloat synthesis. |
+| `PRAG` | `PRAG001`, `PRAG003`, `PRAG004` | Courteous directives, contraction norms, and formal correspondence closings. |
+| `LEX` | `LEX002`–`LEX004` | Philippine PHT/metric standards, crisp wording, and ICE-PHI whitelist. |
 | `TENSE` | `TENSE001`–`TENSE005` | Aspectual anchoring, tense consistency, evidentials, calques, and topic fronting. |
+| `ACAD` | `ACAD001`–`ACAD004` | Academic stance hedging, informality guard, local thesis usage, and mandative subjunctive. |
 
-In addition, each profile adapts strictness to the communicative setting: `general` balances everyday guidance, `formal` elevates contraction and grammatical checks for official correspondence, `technical` relaxes imperative openings and contractions for developer workflows, and `academic` enforces full scholarly poise.
+In addition, each profile adapts strictness to the communicative setting. Currently, `general` balances everyday guidance, `formal` enables `PRAG004` closings and stricter grammar for official correspondence, and `technical` relaxes imperative openings and contractions. Meanwhile, `academic` honors documented Philippine thesis norms (such as `wherein` and `the researcher`), whereas `academic-intl` filters those localized forms for international peer-reviewed journals.
 
 ## Documentation
 
 | Document | Scope |
 | --- | --- |
-| [Linguistic Foundation](docs/linguistic-foundation.md) | Outer Circle rationale, ICE-PHI norms, and Filipino-to-PhEng morphosyntax. |
-| [Rule Reference](docs/rule-reference.md) | Complete specification of all 24 rules, profile matrix, and ICE-PHI whitelist. |
+| [Linguistic Foundation](docs/linguistic-foundation.md) | Outer Circle rationale, PhEng precedence, ICE-PHI norms, and academic stance. |
+| [Rule Reference](docs/rule-reference.md) | Complete specification of all 24 cited rules, five-profile matrix, and whitelist. |
 | [Agent Integration Guide](docs/agent-integration.md) | Compile-fix loop, CLI schema, thin `stdio` MCP server, and Python API. |
-| [References and Cross-Reference](docs/references.md) | Full annotated bibliography mapping linguistic works to compiler modules. |
+| [References and Cross-Reference](docs/references.md) | Annotated bibliography mapping linguistic, statutory, and 2025–2026 AI-slop sources. |
 
 ## Python API and MCP Server
 
@@ -74,7 +76,8 @@ assert result.passed
 - Bautista, M. L. S. (2000). *Defining Standard Philippine English: Its Status and Grammatical Features*. De La Salle University Press.
 - Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). *The International Corpus of English – Philippines (ICE-PHI)*. De La Salle University.
 - Borlongan, A. M. (Ed.). (2022). *Philippine English: Development, Structure, and Sociology of English in the Philippines*. Routledge.
-- Llamzon, T. A. (1969). *Standard Filipino English*. Ateneo de Manila University Press.
-- Schachter, P., & Otanes, F. T. (1972). *Tagalog Reference Grammar*. University of California Press.
+- Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. *BRU ELT Journal*.
+- Mojica, L. A. (2005). *Filipino authors' ways of showing detachment/commitment in their English academic papers*. Linguistic Society of the Philippines.
+- Paech et al. (2026). *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. ICLR 2026.
 
 For the full bibliography and rule-family mapping, see [References and Cross-Reference](docs/references.md).

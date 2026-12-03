@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -78,6 +78,12 @@ _PATRONIZING_OPENERS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
     ),
 )
 
+_PUR_LINGUISTIC_CITATIONS: tuple[str, ...] = (
+    "Llamzon, T. A. (1969). Standard Filipino English. Ateneo de Manila University Press.",
+    "Schachter, P., & Otanes, F. T. (1972). Tagalog Reference Grammar. University of California Press.",
+    "Bautista, M. L. S., & Bolton, K. (Eds.). (2008). Philippine English: Linguistic and Literary Perspectives. Hong Kong University Press.",
+)
+
 
 class PUR001TagalogParticleRule(Rule):
     metadata = RuleMetadata(
@@ -95,6 +101,8 @@ class PUR001TagalogParticleRule(Rule):
             "Remove the Tagalog discourse particle and express its pragmatic nuance using Standard "
             "Philippine English periphrasis (e.g., 'kindly', 'for the meantime', 'reportedly', 'as it turns out')."
         ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=_PUR_LINGUISTIC_CITATIONS,
         examples_bad=("Kindly wait muna while I check your request po.",),
         examples_good=("Please wait for the meantime while I review your request.",),
     )
@@ -123,6 +131,8 @@ class PUR002CodeSwitchingLexemeRule(Rule):
         ),
         linguistic_basis="Monolingual Standard Philippine English norm.",
         agent_directive="Replace the Tagalog word or phrase with its Standard Philippine English equivalent.",
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=_PUR_LINGUISTIC_CITATIONS,
         examples_bad=("Salamat for sharing the update, pero we still need the revised file.",),
         examples_good=("Thank you for sharing the update; however, we still need the revised file.",),
     )
@@ -144,11 +154,16 @@ class PUR003StereotypicalOpenerRule(Rule):
         default_severity=Severity.WARNING,
         summary="Flags tokenistic greetings or cultural stereotyping directed at Filipino readers.",
         rationale=(
-            "Performative cultural openers undermine credibility and feel patronizing to "
-            "Filipino readers seeking clear, respectful English."
+            "2025-2026 World Englishes and NLP studies document how generative models caricature "
+            "Outer-Circle varieties when prompted to localize, undermining credibility."
         ),
-        linguistic_basis="Pragmatic register appropriateness in Philippine professional communication.",
+        linguistic_basis="Outer-Circle LLM caricature findings and Philippine pragmatic norms.",
         agent_directive="Replace the tokenistic opener with a natural, respectful greeting or direct topic framing.",
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Park, Jeong, & Kim (EMNLP 2026). Impact of English Editing on AI Detector Scores for Non-Native Manuscripts.",
+            "Bautista, M. L. S., & Bolton, K. (Eds.). (2008). Philippine English: Linguistic and Literary Perspectives. Hong Kong University Press.",
+        ),
         examples_bad=("Mabuhay! As a Filipino, you know how hard traffic is.",),
         examples_good=("Good day. Commuting delays can make scheduling difficult, so here is a practical approach.",),
     )

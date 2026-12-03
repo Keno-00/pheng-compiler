@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, RuleFamily, RuleMetadata, Severity
-from pheng_compiler.parser import ProseDocument, Sentence
+from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
 
@@ -71,6 +71,12 @@ _TENSE_FRAME_WHITELIST_SUBS = frozenset(
     {"if", "when", "whenever", "because", "since", "although", "though", "while", "whereas", "after", "before", "once", "until"}
 )
 
+_TENSE_CITATIONS: tuple[str, ...] = (
+    "Schachter, P., & Otanes, F. T. (1972). Tagalog Reference Grammar. University of California Press.",
+    "Bautista, M. L. S. (2004). The verb in Philippine English: A preliminary analysis of modal would. World Englishes, 23(1), 113-128.",
+    "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",
+)
+
 
 def _tense_bucket(tense_aspect: str) -> str:
     if tense_aspect.startswith(("past_", "past")):
@@ -104,6 +110,8 @@ class TENSE001FlattenedAspectRule(Rule):
             "Use explicit English aspectual auxiliaries ('has already', 'had previously', 'is still') "
             "or temporal markers ('prior to', 'afterward', 'so far', 'for the meantime') to disambiguate event state."
         ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=_TENSE_CITATIONS,
         examples_bad=("The team deployed the patch, updated the schema, and notified users.",),
         examples_good=("The team has already deployed the patch and updated the schema, and will notify users next.",),
     )
@@ -159,6 +167,8 @@ class TENSE002TenseAspectJumpRule(Rule):
             "Align verb tense across coordinate clauses, or add an explicit temporal anchor "
             "(e.g., 'earlier ... and now', 'since ...') if a time shift is intentional."
         ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=_TENSE_CITATIONS,
         examples_bad=("The server crashed at midnight, and the monitor restarts without warning.",),
         examples_good=("The server crashed at midnight, and the monitor restarted without warning.",),
     )
@@ -170,7 +180,6 @@ class TENSE002TenseAspectJumpRule(Rule):
                 continue
             if len(sent.clauses) < 2 or _TEMPORAL_SEQUENCE_MARKERS.search(sent.text):
                 continue
-            # If any clause is explicitly subordinated (conditional/causal/temporal), cross-time shifts are natural.
             if any(c.subordinator in _TENSE_FRAME_WHITELIST_SUBS for c in sent.clauses):
                 continue
 
@@ -221,6 +230,8 @@ class TENSE003EvidentialPeriphrasisRule(Rule):
             "Replace stacked or awkward evidential phrasing with crisp Standard PhEng periphrasis "
             "such as 'reportedly', 'it appears that', 'as it turns out', or 'according to'."
         ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=_TENSE_CITATIONS,
         examples_bad=("It is said that maybe the deadline moved, as what they say.",),
         examples_good=("Reportedly, the deadline has moved; it appears the updated schedule starts Monday.",),
     )
@@ -260,6 +271,8 @@ class TENSE004MalformedCalqueRule(Rule):
         ),
         linguistic_basis="Philippine English basilectal/mesolectal calque taxonomy vs. acrolectal standard.",
         agent_directive="Replace the literal Tagalog calque with educated Standard Philippine English periphrasis.",
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=_TENSE_CITATIONS,
         examples_bad=("Please wait for a while only while I open the computer.",),
         examples_good=("Please wait for the meantime while I turn on the computer.",),
     )
@@ -280,7 +293,7 @@ class TENSE005BuriedContextAnchorRule(Rule):
         title="Buried Contextual Anchor (Topic-Comment Structure)",
         default_severity=Severity.WARNING,
         summary=(
-            "Flags long multi-clause sentences (30+ words) that bury the causal, conditional, or "
+            "Flags long multi-clause sentences (26+ words) that bury the causal, conditional, or "
             "topical anchor at the very end."
         ),
         rationale=(
@@ -293,6 +306,8 @@ class TENSE005BuriedContextAnchorRule(Rule):
             "Front the contextual, causal, or conditional clause (e.g., 'Because...', 'Provided that...', "
             "'Regarding...') at the start of the sentence, or split into context-first + outcome sentences."
         ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=_TENSE_CITATIONS,
         examples_bad=(
             "You should submit the signed endorsement form and attach the updated budget sheet to the "
             "regional office tomorrow morning before noon because the audit committee requires full verification first.",

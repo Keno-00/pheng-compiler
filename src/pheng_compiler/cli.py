@@ -154,8 +154,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"Summary: {meta.summary}",
                 f"Rationale: {meta.rationale}",
                 f"Linguistic basis: {meta.linguistic_basis}",
+                f"Evidence tier: {meta.evidence_tier.value}",
                 f"Agent directive: {meta.agent_directive}",
             ]
+            if meta.citations:
+                lines.append("Citations:")
+                for cit in meta.citations:
+                    lines.append(f"  - {cit}")
             if meta.examples_bad:
                 lines.append("Examples (avoid): " + " | ".join(meta.examples_bad))
             if meta.examples_good:

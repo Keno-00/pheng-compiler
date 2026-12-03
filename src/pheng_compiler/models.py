@@ -25,6 +25,7 @@ class RuleFamily(str, Enum):
     PRAG = "PRAG"
     LEX = "LEX"
     TENSE = "TENSE"
+    ACAD = "ACAD"
 
 
 class ProfileName(str, Enum):
@@ -34,6 +35,16 @@ class ProfileName(str, Enum):
     FORMAL = "formal"
     TECHNICAL = "technical"
     ACADEMIC = "academic"
+    ACADEMIC_INTL = "academic-intl"
+
+
+class EvidenceTier(str, Enum):
+    """Research backing tier required by RuleMetadata."""
+
+    PHENG_LINGUISTICS = "pheng_linguistics"
+    CORPUS_NORM = "corpus_norm"
+    INSTITUTIONAL_STANDARD = "institutional_standard"
+    EMPIRICAL_AI_SLOP_2025_2026 = "empirical_ai_slop_2025_2026"
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +75,8 @@ class RuleMetadata:
     rationale: str
     linguistic_basis: str
     agent_directive: str
+    citations: tuple[str, ...] = ()
+    evidence_tier: EvidenceTier = EvidenceTier.PHENG_LINGUISTICS
     examples_bad: tuple[str, ...] = ()
     examples_good: tuple[str, ...] = ()
 
@@ -77,6 +90,8 @@ class RuleMetadata:
             "rationale": self.rationale,
             "linguistic_basis": self.linguistic_basis,
             "agent_directive": self.agent_directive,
+            "evidence_tier": self.evidence_tier.value,
+            "citations": list(self.citations),
             "examples_bad": list(self.examples_bad),
             "examples_good": list(self.examples_good),
         }

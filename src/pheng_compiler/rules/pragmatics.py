@@ -1,10 +1,10 @@
-"""Pragmatics & polite register rules (PRAG001-PRAG004)."""
+"""Pragmatics & polite register rules (PRAG001, PRAG003, PRAG004)."""
 
 from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -21,22 +21,6 @@ _BRUSQUE_MAP: dict[str, tuple[str, ...]] = {
 }
 _BRUSQUE_PATTERNS = compile_phrase_patterns(_BRUSQUE_MAP)
 
-_REGISTER_CLASH_MAP: dict[str, tuple[str, ...]] = {
-    "crushing it": ("performing very well", "making strong progress"),
-    "super stoked": ("glad", "pleased"),
-    "move the needle": ("make a measurable difference",),
-    "double-click on": ("examine closely", "look into"),
-    "low-hanging fruit": ("immediate wins", "straightforward improvements"),
-    "circle back": ("follow up", "return to this"),
-    "boil the ocean": ("overcomplicate the scope",),
-    "10x": ("substantially faster", "significantly more productive"),
-    "heretofore": ("until now", "previously"),
-    "aforementioned": ("mentioned earlier", "noted above"),
-    "thereunto": ("to that",),
-    "whereby": ("through which", "in which"),
-}
-_REGISTER_CLASH_PATTERNS = compile_phrase_patterns(_REGISTER_CLASH_MAP)
-
 _CONTRACTION_RE = re.compile(
     r"(?<![A-Za-z0-9_])("
     r"don't|can't|won't|isn't|aren't|wasn't|weren't|haven't|hasn't|hadn't|"
@@ -48,7 +32,8 @@ _CONTRACTION_RE = re.compile(
 _WARM_CLOSING_RE = re.compile(
     r"\b(?:please\s+let\s+me\s+know|feel\s+free\s+to|happy\s+to\s+help|glad\s+to\s+assist|"
     r"should\s+you\s+need|if\s+you\s+have\s+(?:any\s+)?questions|kindly\s+reach\s+out|"
-    r"do\s+let\s+me\s+know|hope\s+this\s+(?:helps|clarifies)|thank\s+you|best\s+regards)\b",
+    r"do\s+let\s+me\s+know|hope\s+this\s+(?:helps|clarifies)|thank\s+you|best\s+regards|"
+    r"sincerely|respectfully|for\s+your\s+guidance)\b",
     re.IGNORECASE,
 )
 
@@ -64,10 +49,15 @@ class PRAG001BrusqueDirectiveRule(Rule):
             "Standard Philippine English values relational courtesy and face-saving framing "
             "when giving instructions or correcting mistakes."
         ),
-        linguistic_basis="Philippine English politeness norms and indirectness strategies (Bautista).",
+        linguistic_basis="Philippine English politeness norms and indirectness strategies (Gonzalez; Bautista).",
         agent_directive=(
             "Soften the brusque phrasing into courteous, constructive Standard Philippine English "
             "(e.g., 'please', 'kindly', 'you may want to', 'it appears that')."
+        ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=(
+            "Gonzalez, A. (1983). When does an error become a feature of Philippine English? In R. B. Noss (Ed.), Varieties of English in Southeast Asia (pp. 150-172). SEAMEO RELC.",
+            "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
         ),
         examples_bad=("Obviously, you failed to check the logs. Simply run the reset.",),
         examples_good=("It appears the logs were not checked yet. Please run the reset to verify.",),
@@ -82,32 +72,6 @@ class PRAG001BrusqueDirectiveRule(Rule):
         )
 
 
-class PRAG002RegisterClashRule(Rule):
-    metadata = RuleMetadata(
-        code="PRAG002",
-        family=RuleFamily.PRAG,
-        title="Register Clash (Startup Jargon or Archaic Legalese)",
-        default_severity=Severity.WARNING,
-        summary="Flags Silicon Valley corporate slang and stiff archaic legalese.",
-        rationale=(
-            "Educated Philippine English maintains a poised, accessible middle-to-formal register "
-            "without US tech-bro slang ('crushing it', 'double-click on') or stiff legalese ('heretofore')."
-        ),
-        linguistic_basis="Acrolectal register consistency in Philippine English prose.",
-        agent_directive="Replace the register-clashing idiom with clear, educated Standard Philippine English.",
-        examples_bad=("Let us double-click on the low-hanging fruit heretofore mentioned.",),
-        examples_good=("Let us examine the straightforward improvements mentioned earlier.",),
-    )
-
-    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        return self.scan_phrase_table(
-            doc=doc,
-            severity=severity,
-            entries=_REGISTER_CLASH_PATTERNS,
-            message_template="Register-clashing expression '{matched}' detected.",
-        )
-
-
 class PRAG003CasualContractionRule(Rule):
     metadata = RuleMetadata(
         code="PRAG003",
@@ -116,11 +80,16 @@ class PRAG003CasualContractionRule(Rule):
         default_severity=Severity.INFO,
         summary="Notes contractions ('don't', 'can't', 'gonna') that should be expanded in formal/academic prose.",
         rationale=(
-            "Standard Philippine English in formal, academic, and official correspondence favors "
-            "uncontracted auxiliaries ('do not', 'cannot', 'will not') for clarity and poise."
+            "Corpus evidence from ICE-PHI and Philippine thesis studies demonstrates that formal, "
+            "academic, and official Philippine English prose avoids colloquial contractions."
         ),
-        linguistic_basis="ICE-PHI formal written vs. conversational register distributions.",
+        linguistic_basis="ICE-PHI formal written register distributions and Philippine thesis informality studies.",
         agent_directive="Expand informal contractions to full forms ('do not', 'cannot', 'going to') for formal clarity.",
+        evidence_tier=EvidenceTier.CORPUS_NORM,
+        citations=(
+            "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+            "Gustilo, L., Capacete, M. P. A., Alonzo, A., et al. (2018/2019). An Analysis of Move-strategy Structure and Functions of Informality in Philippine English Undergraduate Theses: Implications for Teaching Academic Writing.",
+        ),
         examples_bad=("We don't recommend this approach because it won't scale.",),
         examples_good=("We do not recommend this approach because it will not scale.",),
     )
@@ -147,19 +116,24 @@ class PRAG004AbruptClosingRule(Rule):
     metadata = RuleMetadata(
         code="PRAG004",
         family=RuleFamily.PRAG,
-        title="Abrupt Closing on Multi-Paragraph Advisory Response",
+        title="Abrupt Closing on Formal Correspondence or Advisory",
         default_severity=Severity.INFO,
-        summary="Advises ending multi-paragraph user guidance with a brief, courteous PhEng closing.",
+        summary="Advises ending multi-paragraph formal correspondence with a courteous PhEng closing.",
         rationale=(
-            "In Philippine English interpersonal communication, ending a substantive advisory reply "
-            "with a concise, non-sycophantic offer of further help signals warmth and attentiveness."
+            "In formal Philippine correspondence, memos, and institutional advisories, closing "
+            "with a courteous relational formula maintains face-saving politeness (active only in 'formal')."
         ),
-        linguistic_basis="Philippine English conversational and advisory closure norms.",
+        linguistic_basis="Philippine English formal correspondence and pragmatic closure norms.",
         agent_directive=(
-            "Add a brief, natural closing sentence (e.g., 'Please let me know if you would like me to clarify any step.')."
+            "Add a brief, formal closing line (e.g., 'Please let me know if you need further clarification.')."
         ),
-        examples_bad=("...That completes the migration. (ends abruptly)",),
-        examples_good=("...Please let me know if you have any questions about these steps.",),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=(
+            "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
+            "Gonzalez, A. (1983). When does an error become a feature of Philippine English? In R. B. Noss (Ed.), Varieties of English in Southeast Asia (pp. 150-172). SEAMEO RELC.",
+        ),
+        examples_bad=("...That completes the memorandum. (ends abruptly)",),
+        examples_good=("...Please let me know if you have any questions regarding this memorandum.",),
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -176,10 +150,10 @@ class PRAG004AbruptClosingRule(Rule):
                     severity=severity,
                     start=last_block.start,
                     end=last_block.end,
-                    message="Multi-paragraph advisory response ends without a brief courteous closing.",
+                    message="Multi-paragraph formal correspondence ends without a courteous closing.",
                     matched_text=tail_text[-60:],
                     suggestions=(
-                        "Add a concise, warm closing such as 'Please let me know if you need further clarification.'",
+                        "Add a concise closing such as 'Please let me know if you need further clarification.'",
                     ),
                 )
             ]
@@ -188,7 +162,6 @@ class PRAG004AbruptClosingRule(Rule):
 
 RULES: tuple[Rule, ...] = (
     PRAG001BrusqueDirectiveRule(),
-    PRAG002RegisterClashRule(),
     PRAG003CasualContractionRule(),
     PRAG004AbruptClosingRule(),
 )

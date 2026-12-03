@@ -6,6 +6,13 @@ from dataclasses import dataclass, field
 
 from pheng_compiler.models import ProfileName, Severity
 
+_NON_ACADEMIC_OVERRIDES: dict[str, Severity | None] = {
+    "ACAD001": None,
+    "ACAD002": None,
+    "ACAD003": None,
+    "ACAD004": None,
+}
+
 
 @dataclass(frozen=True, slots=True)
 class ProfileConfig:
@@ -15,10 +22,8 @@ class ProfileConfig:
     description: str
     severity_overrides: dict[str, Severity | None] = field(default_factory=dict)
     max_imperative_ratio: float = 0.45
-    min_sentence_len_for_anchor: int = 30
-    max_choppy_run: int = 4
+    min_sentence_len_for_anchor: int = 26
     max_bullet_streak: int = 5
-    max_em_dash_per_100_words: float = 2.5
 
     def resolve_severity(self, rule_code: str, default: Severity) -> Severity | None:
         """Return effective severity for rule_code, or None if disabled in this profile."""
@@ -34,12 +39,13 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
             "Balanced Standard/Educated Philippine English for everyday assistant "
             "explanations, guidance, and user conversation."
         ),
-        severity_overrides={},
+        severity_overrides={
+            **_NON_ACADEMIC_OVERRIDES,
+            "PRAG004": None,
+        },
         max_imperative_ratio=0.45,
         min_sentence_len_for_anchor=26,
-        max_choppy_run=4,
         max_bullet_streak=5,
-        max_em_dash_per_100_words=2.5,
     ),
     ProfileName.FORMAL: ProfileConfig(
         name=ProfileName.FORMAL,
@@ -48,15 +54,14 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
             "memos, and executive communication."
         ),
         severity_overrides={
+            **_NON_ACADEMIC_OVERRIDES,
             "PRAG003": Severity.WARNING,
             "DISC003": Severity.WARNING,
             "LEX004": Severity.ERROR,
         },
         max_imperative_ratio=0.30,
         min_sentence_len_for_anchor=24,
-        max_choppy_run=3,
         max_bullet_streak=4,
-        max_em_dash_per_100_words=1.8,
     ),
     ProfileName.TECHNICAL: ProfileConfig(
         name=ProfileName.TECHNICAL,
@@ -65,6 +70,7 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
             "where concise procedural steps are expected."
         ),
         severity_overrides={
+            **_NON_ACADEMIC_OVERRIDES,
             "DISC001": None,
             "PRAG003": None,
             "PRAG004": None,
@@ -72,15 +78,13 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         },
         max_imperative_ratio=0.75,
         min_sentence_len_for_anchor=32,
-        max_choppy_run=5,
         max_bullet_streak=7,
-        max_em_dash_per_100_words=3.0,
     ),
     ProfileName.ACADEMIC: ProfileConfig(
         name=ProfileName.ACADEMIC,
         description=(
-            "Scholarly Standard Philippine English for research summaries, "
-            "policy briefs, and analytical essays."
+            "Philippine university thesis and dissertation Standard PhEng, honoring "
+            "documented local thesis conventions while enforcing stance and register rigor."
         ),
         severity_overrides={
             "PRAG003": Severity.ERROR,
@@ -88,12 +92,30 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
             "DISC003": Severity.WARNING,
             "LEX004": Severity.ERROR,
             "LEX003": Severity.WARNING,
+            "ACAD003": None,
         },
         max_imperative_ratio=0.20,
         min_sentence_len_for_anchor=24,
-        max_choppy_run=3,
         max_bullet_streak=3,
-        max_em_dash_per_100_words=1.5,
+    ),
+    ProfileName.ACADEMIC_INTL: ProfileConfig(
+        name=ProfileName.ACADEMIC_INTL,
+        description=(
+            "Philippine academic English tuned for international peer-reviewed journals, "
+            "filtering localized thesis connectors and strict informality leakage."
+        ),
+        severity_overrides={
+            "PRAG003": Severity.ERROR,
+            "PRAG004": None,
+            "DISC003": Severity.WARNING,
+            "LEX004": Severity.ERROR,
+            "LEX003": Severity.WARNING,
+            "ACAD002": Severity.ERROR,
+            "ACAD003": Severity.WARNING,
+        },
+        max_imperative_ratio=0.20,
+        min_sentence_len_for_anchor=24,
+        max_bullet_streak=3,
     ),
 }
 

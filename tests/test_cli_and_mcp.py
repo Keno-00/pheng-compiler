@@ -35,10 +35,12 @@ def test_cli_check_explain_and_rules(tmp_path: Path, capsys) -> None:
     rules_list = json.loads(capsys.readouterr().out)
     assert len(rules_list) == 24
 
-    rc_explain = cli_main(["explain", "TENSE004", "--format", "json"])
+    rc_explain = cli_main(["explain", "ACAD001", "--format", "json"])
     assert rc_explain == 0
     explain_payload = json.loads(capsys.readouterr().out)
-    assert explain_payload["code"] == "TENSE004"
+    assert explain_payload["code"] == "ACAD001"
+    assert explain_payload["evidence_tier"] == "pheng_linguistics"
+    assert len(explain_payload["citations"]) >= 1
 
 
 def test_mcp_stdio_round_trip() -> None:
@@ -69,10 +71,10 @@ def test_mcp_stdio_round_trip() -> None:
     assert rc == 0
 
     responses = [json.loads(line) for line in stdout_buf.getvalue().splitlines() if line.strip()]
-    # Notification id=None produces no response, so 4 responses total.
     assert len(responses) == 4
     assert responses[0]["id"] == 1
     assert responses[0]["result"]["serverInfo"]["name"] == "pheng-compiler"
+    assert responses[0]["result"]["serverInfo"]["version"] == "0.2.0"
 
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
     assert tool_names == {"check_pheng", "explain_rule", "list_rules"}

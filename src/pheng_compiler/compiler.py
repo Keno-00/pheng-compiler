@@ -25,12 +25,13 @@ _SEVERITY_PENALTIES: dict[Severity, int] = {
 }
 
 _FAMILY_WEIGHTS: dict[RuleFamily, float] = {
-    RuleFamily.AI: 0.18,
-    RuleFamily.PUR: 0.22,
-    RuleFamily.DISC: 0.14,
-    RuleFamily.PRAG: 0.14,
+    RuleFamily.AI: 0.14,
+    RuleFamily.PUR: 0.18,
+    RuleFamily.DISC: 0.12,
+    RuleFamily.PRAG: 0.12,
     RuleFamily.LEX: 0.14,
-    RuleFamily.TENSE: 0.18,
+    RuleFamily.TENSE: 0.16,
+    RuleFamily.ACAD: 0.14,
 }
 
 

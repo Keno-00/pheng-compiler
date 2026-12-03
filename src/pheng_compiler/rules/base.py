@@ -104,6 +104,8 @@ class RuleRegistry:
 
     def register(self, rule: Rule) -> None:
         code = rule.metadata.code
+        if not rule.metadata.citations:
+            raise ValueError(f"Rule {code} must declare at least one verified citation.")
         if code in self._rules:
             raise ValueError(f"Duplicate rule code registered: {code}")
         self._rules[code] = rule

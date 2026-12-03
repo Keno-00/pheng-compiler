@@ -29,7 +29,7 @@ uv run pheng rules --profile academic --format json
 | Flag / Code | Subcommand | Purpose |
 | --- | --- | --- |
 | `file` | `check` | File path or `-` to read from `stdin` (default `-`). |
-| `--profile` | `check`, `rules` | Selects `general`, `formal`, `technical`, or `academic`. |
+| `--profile` | `check`, `rules` | Selects `general`, `formal`, `technical`, `academic`, or `academic-intl`. |
 | `--strict` | `check` | Promotes `warning` diagnostics to `error` for strict gating. |
 | `--format` | `check`, `explain`, `rules` | Outputs `human` text or structured `json`. |
 | `--disable` | `check` | Comma-separated rule codes to skip (repeatable). |

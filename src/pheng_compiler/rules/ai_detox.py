@@ -1,23 +1,21 @@
-"""AI-prose detox rules (AI001-AI004): remove Western LLM clichés and spelling drift."""
+"""AI-prose detox rules (AI001-AI003) with PhEng > AI-Slop precedence."""
 
 from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
 
+# Under PhEng > AI-Slop precedence, legitimate formal PhEng metadiscourse frame markers
+# (e.g., "it is important to note that", "it is worth noting that") are excluded here.
 _CLICHE_MAP: dict[str, tuple[str, ...]] = {
     "delve into": ("examine", "look closely at", "review"),
     "delving into": ("examining", "reviewing"),
     "rich tapestry": ("varied background", "broad mix", "complex reality"),
     "in today's fast-paced world": ("at present", "today", "in current practice"),
-    "it's important to note that": ("notably,", "please note that", "importantly,"),
-    "it is important to note that": ("please note that", "notably,"),
-    "it's worth noting that": ("notably,", "it is helpful to note that"),
-    "it is worth noting that": ("notably,", "as a helpful note,"),
     "game-changer": ("major shift", "significant improvement"),
     "game changer": ("major shift", "significant improvement"),
     "testament to": ("clear evidence of", "reflection of"),
@@ -90,13 +88,8 @@ _BRITISH_SPELLING_MAP: dict[str, tuple[str, ...]] = {
     "honour": ("honor",),
     "prioritise": ("prioritize",),
     "recognise": ("recognize",),
-    "utilize": ("use",),
 }
-# Keep AI003 strictly for Commonwealth/British spelling drift (exclude 'utilize' which belongs to LEX003).
-_BRITISH_SPELLING_ONLY = {k: v for k, v in _BRITISH_SPELLING_MAP.items() if k != "utilize"}
-_BRITISH_PATTERNS = compile_phrase_patterns(_BRITISH_SPELLING_ONLY)
-
-_EM_DASH_RE = re.compile(r"—|(?<!-)--(?!-)")
+_BRITISH_PATTERNS = compile_phrase_patterns(_BRITISH_SPELLING_MAP)
 
 
 class AI001ClicheDetoxRule(Rule):
@@ -105,18 +98,25 @@ class AI001ClicheDetoxRule(Rule):
         family=RuleFamily.AI,
         title="Generic Western LLM Cliché",
         default_severity=Severity.ERROR,
-        summary="Flags high-frequency Western AI stock phrases and throat-clearing clichés.",
+        summary="Flags empirically overrepresented LLM stock clichés while preserving PhEng frame markers.",
         rationale=(
-            "Stock LLM idioms signal synthetic Western boilerplate and dilute the clarity, "
-            "directness, and grounded tone expected in educated Philippine English."
+            "RLHF-aligned LLMs massively overproduce synthetic Anglo-American stock phrases. "
+            "Under PhEng > AI-Slop precedence, formal Philippine English metadiscourse markers "
+            "such as 'it is important to note that' remain permitted."
         ),
         linguistic_basis=(
-            "Standard Philippine English prose favors clear, courteous exposition over "
-            "inflated Anglo-American marketing metaphors."
+            "Empirical LLM lexical-slop studies (2025-2026) filtered against ICE-PHI and "
+            "Philippine metadiscourse research."
         ),
         agent_directive=(
             "Replace the flagged LLM stock phrase with plain, specific Standard Philippine English "
             "that states the idea directly."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Paech et al. (ICLR 2026). Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models.",
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
+            "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
         ),
         examples_bad=("Let's delve into the rich tapestry of this policy.",),
         examples_good=("Let us examine how this policy works in practice.",),
@@ -137,15 +137,20 @@ class AI002RhetoricalContrastRule(Rule):
         family=RuleFamily.AI,
         title="Formulaic LLM Contrast Cadence",
         default_severity=Severity.WARNING,
-        summary="Flags repetitive 'not just X, but Y' / 'it is not about X, it is about Y' AI cadence.",
+        summary="Flags repetitive 'not just X, but Y' / 'it is not about X, it is about Y' AI scaffolding.",
         rationale=(
-            "Synthetic prose overuses staged binary contrasts to sound profound; Standard PhEng "
-            "reads more naturally with explicit additive or causal framing."
+            "2026 empirical analyses of instruction-tuned LLM prose show rigid, repetitive rhetorical "
+            "scaffolding and symmetrical negative parallelisms that flatten natural expository variation."
         ),
-        linguistic_basis="Discourse analysis of AI-generated vs. ICE-PHI expository prose.",
+        linguistic_basis="2026 comparative LLM vs. human discourse scaffolding analyses.",
         agent_directive=(
             "Rewrite the staged contrast using straightforward coordination or an explicit "
             "reason/context clause."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
+            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
         ),
         examples_bad=("It's not about speed—it's about trust.",),
         examples_good=("Speed matters, but consistent reliability builds long-term trust.",),
@@ -181,8 +186,13 @@ class AI003BritishSpellingRule(Rule):
             "Standard Philippine English follows American spelling conventions (-or, -ize, -er, "
             "program, defense). British forms clash with Philippine educational and institutional norms."
         ),
-        linguistic_basis="Philippine English orthographic standard (Bautista; ICE-PHI corpus).",
+        linguistic_basis="Philippine English orthographic standard documented in ICE-PHI.",
         agent_directive="Convert the British/Commonwealth spelling to Standard Philippine English (US-aligned) orthography.",
+        evidence_tier=EvidenceTier.CORPUS_NORM,
+        citations=(
+            "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
+            "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+        ),
         examples_bad=("Please organise the colour palette for the programme.",),
         examples_good=("Please organize the color palette for the program.",),
     )
@@ -196,54 +206,8 @@ class AI003BritishSpellingRule(Rule):
         )
 
 
-class AI004EmDashDensityRule(Rule):
-    metadata = RuleMetadata(
-        code="AI004",
-        family=RuleFamily.AI,
-        title="Excessive Em-Dash Cadence",
-        default_severity=Severity.WARNING,
-        summary="Flags heavy em-dash interruption density typical of Western AI prose.",
-        rationale=(
-            "Overusing em-dashes creates choppy, breathless parenthetical pacing instead of "
-            "well-subordinated Philippine English clauses."
-        ),
-        linguistic_basis="Punctuation and clause-integration norms in Standard Philippine English.",
-        agent_directive=(
-            "Replace excess em-dashes with commas, relative clauses, or explicit conjunctions "
-            "so clause relationships remain clear."
-        ),
-        examples_bad=("The system—while fast—often fails—especially under load—when misconfigured.",),
-        examples_good=("Although the system is fast, it can fail under heavy load when misconfigured.",),
-    )
-
-    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        total_words = sum(s.word_count for s in doc.sentences)
-        if total_words < 10:
-            return []
-        matches = list(_EM_DASH_RE.finditer(doc.masked_text))
-        density = (len(matches) / total_words) * 100.0
-        if len(matches) >= 3 and density > profile.max_em_dash_per_100_words:
-            first = matches[0]
-            return [
-                self.make_diagnostic(
-                    doc=doc,
-                    severity=severity,
-                    start=first.start(),
-                    end=first.end(),
-                    message=(
-                        f"Excessive em-dash density ({len(matches)} occurrences across {total_words} words; "
-                        f"{density:.1f} per 100 words)."
-                    ),
-                    matched_text=doc.raw_text[first.start() : first.end()],
-                    suggestions=("Convert parenthetical em-dashes into subordinate clauses or commas.",),
-                )
-            ]
-        return []
-
-
 RULES: tuple[Rule, ...] = (
     AI001ClicheDetoxRule(),
     AI002RhetoricalContrastRule(),
     AI003BritishSpellingRule(),
-    AI004EmDashDensityRule(),
 )

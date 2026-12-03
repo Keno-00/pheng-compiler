@@ -4,6 +4,7 @@ from pheng_compiler.compiler import PhengCompiler, compile_text
 from pheng_compiler.models import (
     CompileResult,
     Diagnostic,
+    EvidenceTier,
     ProfileName,
     RuleFamily,
     RuleMetadata,
@@ -15,6 +16,7 @@ from pheng_compiler.models import (
 __all__ = [
     "CompileResult",
     "Diagnostic",
+    "EvidenceTier",
     "PhengCompiler",
     "ProfileName",
     "RuleFamily",
@@ -25,4 +27,4 @@ __all__ = [
     "compile_text",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

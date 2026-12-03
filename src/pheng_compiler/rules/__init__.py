@@ -1,7 +1,8 @@
-"""Rule registry assembling all six Standard Philippine English rule families."""
+"""Rule registry assembling all seven Standard Philippine English rule families (24 rules)."""
 
 from __future__ import annotations
 
+from pheng_compiler.rules.academic import RULES as ACAD_RULES
 from pheng_compiler.rules.ai_detox import RULES as AI_RULES
 from pheng_compiler.rules.base import Rule, RuleRegistry
 from pheng_compiler.rules.discourse import RULES as DISC_RULES
@@ -17,11 +18,12 @@ ALL_RULES: tuple[Rule, ...] = (
     *PRAG_RULES,
     *LEX_RULES,
     *TENSE_RULES,
+    *ACAD_RULES,
 )
 
 
 def build_default_registry() -> RuleRegistry:
-    """Construct the default RuleRegistry containing all 24 built-in PhEng rules."""
+    """Construct the default RuleRegistry containing all 24 strictly cited PhEng rules."""
     return RuleRegistry(ALL_RULES)
 
 
