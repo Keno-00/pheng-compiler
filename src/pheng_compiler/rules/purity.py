@@ -1,0 +1,179 @@
+"""Pure-English / anti-Taglish guard rules (PUR001-PUR003)."""
+
+from __future__ import annotations
+
+import re
+
+from pheng_compiler.models import Diagnostic, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.parser import ProseDocument
+from pheng_compiler.profiles import ProfileConfig
+from pheng_compiler.rules.base import Rule, compile_phrase_patterns
+
+_PARTICLE_MAP: dict[str, tuple[str, ...]] = {
+    "po": ("kindly", "please", "sir/ma'am (only when addressing directly)"),
+    "opo": ("yes", "certainly", "understood"),
+    "naman": ("though", "after all", "meanwhile"),
+    "lang": ("only", "simply", "just (or 'merely')"),
+    "kasi": ("because", "since", "given that"),
+    "talaga": ("truly", "genuinely", "indeed"),
+    "daw": ("reportedly", "according to"),
+    "raw": ("reportedly", "supposedly"),
+    "pala": ("as it turns out", "incidentally"),
+    "yata": ("it seems", "apparently", "perhaps"),
+    "muna": ("for now", "for the meantime", "first"),
+    "ba": ("(use standard English question inversion/auxiliaries)",),
+    "eh": ("well,", "since"),
+    "sana": ("hopefully", "ideally", "I hope that"),
+    "grabe": ("remarkably", "severely", "considerably"),
+    "charot": ("(omit slang; keep register clear and respectful)",),
+    "chika": ("update", "story", "discussion"),
+    "besh": ("(use neutral respectful address)",),
+    "lodi": ("(omit slang)",),
+    "kabayan": ("(avoid overfamiliar cultural labeling)",),
+}
+_PARTICLE_PATTERNS = compile_phrase_patterns(_PARTICLE_MAP)
+
+_LEXICAL_CODE_SWITCH_MAP: dict[str, tuple[str, ...]] = {
+    "kumusta": ("hello", "how are you doing"),
+    "kamusta": ("hello", "how are you doing"),
+    "salamat": ("thank you", "many thanks"),
+    "maraming salamat": ("thank you very much",),
+    "walang anuman": ("you are welcome", "glad to help"),
+    "pasensya": ("apologies", "please bear with us"),
+    "pasensiya": ("apologies", "please bear with us"),
+    "hindi": ("no", "not"),
+    "pero": ("however", "but"),
+    "tapos": ("afterward", "and then"),
+    "parang": ("it seems like", "as though"),
+    "sobra": ("excessively", "very"),
+    "medyo": ("somewhat", "slightly"),
+    "basta": ("as long as", "provided that"),
+    "siguro": ("perhaps", "possibly"),
+    "syempre": ("naturally", "of course"),
+    "siyempre": ("naturally", "of course"),
+    "tara": ("let us proceed", "let us get started"),
+    "ingat": ("take care", "stay safe"),
+    "ayan": ("there it is", "with that"),
+    "eto": ("here is",),
+    "heto": ("here is",),
+    "naku": ("unfortunately", "oh dear"),
+}
+_LEXICAL_CODE_SWITCH_PATTERNS = compile_phrase_patterns(_LEXICAL_CODE_SWITCH_MAP)
+
+_PATRONIZING_OPENERS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (
+        re.compile(r"\bmabuhay\b[!,.]?", re.IGNORECASE),
+        ("Open with a grounded, respectful Standard English greeting or direct framing.",),
+    ),
+    (
+        re.compile(
+            r"\bas\s+a\s+filipino,?\s+you\s+(?:know|understand|probably)\b",
+            re.IGNORECASE,
+        ),
+        ("Avoid essentializing cultural generalizations; address the specific topic directly.",),
+    ),
+    (
+        re.compile(r"\bhello,?\s+my\s+filipino\s+friend\b", re.IGNORECASE),
+        ("Use a natural, neutral greeting without cultural caricature.",),
+    ),
+)
+
+
+class PUR001TagalogParticleRule(Rule):
+    metadata = RuleMetadata(
+        code="PUR001",
+        family=RuleFamily.PUR,
+        title="Tagalog Discourse Particle in Pure PhEng",
+        default_severity=Severity.ERROR,
+        summary="Flags Tagalog/Filipino discourse particles (po, naman, lang, kasi, etc.) in Standard PhEng.",
+        rationale=(
+            "Educated Standard Philippine English conveys politeness, evidentiality, and aspectual nuance "
+            "through English lexical/syntactic periphrasis rather than inserting Tagalog particles."
+        ),
+        linguistic_basis="Acrolectal Standard Philippine English register boundary (no Taglish mixing).",
+        agent_directive=(
+            "Remove the Tagalog discourse particle and express its pragmatic nuance using Standard "
+            "Philippine English periphrasis (e.g., 'kindly', 'for the meantime', 'reportedly', 'as it turns out')."
+        ),
+        examples_bad=("Kindly wait muna while I check your request po.",),
+        examples_good=("Please wait for the meantime while I review your request.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        return self.scan_phrase_table(
+            doc=doc,
+            severity=severity,
+            entries=_PARTICLE_PATTERNS,
+            message_template=(
+                "Tagalog discourse particle '{matched}' violates Strictly Standard English register."
+            ),
+        )
+
+
+class PUR002CodeSwitchingLexemeRule(Rule):
+    metadata = RuleMetadata(
+        code="PUR002",
+        family=RuleFamily.PUR,
+        title="Tagalog Lexical Code-Switching",
+        default_severity=Severity.ERROR,
+        summary="Flags Tagalog/Filipino words or greetings mixed into Standard PhEng prose.",
+        rationale=(
+            "AI assistants often overcorrect toward Taglish when addressing Filipino users. "
+            "This compiler enforces pure, educated English vocabulary."
+        ),
+        linguistic_basis="Monolingual Standard Philippine English norm.",
+        agent_directive="Replace the Tagalog word or phrase with its Standard Philippine English equivalent.",
+        examples_bad=("Salamat for sharing the update, pero we still need the revised file.",),
+        examples_good=("Thank you for sharing the update; however, we still need the revised file.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        return self.scan_phrase_table(
+            doc=doc,
+            severity=severity,
+            entries=_LEXICAL_CODE_SWITCH_PATTERNS,
+            message_template="Tagalog lexical code-switching '{matched}' is not permitted in Standard PhEng.",
+        )
+
+
+class PUR003StereotypicalOpenerRule(Rule):
+    metadata = RuleMetadata(
+        code="PUR003",
+        family=RuleFamily.PUR,
+        title="Patronizing or Stereotypical Cultural Opener",
+        default_severity=Severity.WARNING,
+        summary="Flags tokenistic greetings or cultural stereotyping directed at Filipino readers.",
+        rationale=(
+            "Performative cultural openers undermine credibility and feel patronizing to "
+            "Filipino readers seeking clear, respectful English."
+        ),
+        linguistic_basis="Pragmatic register appropriateness in Philippine professional communication.",
+        agent_directive="Replace the tokenistic opener with a natural, respectful greeting or direct topic framing.",
+        examples_bad=("Mabuhay! As a Filipino, you know how hard traffic is.",),
+        examples_good=("Good day. Commuting delays can make scheduling difficult, so here is a practical approach.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        diagnostics: list[Diagnostic] = []
+        for pattern, suggestions in _PATRONIZING_OPENERS:
+            for match in pattern.finditer(doc.masked_text):
+                matched = doc.raw_text[match.start() : match.end()]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=match.start(),
+                        end=match.end(),
+                        message=f"Patronizing or stereotypical cultural opener '{matched}' detected.",
+                        matched_text=matched,
+                        suggestions=suggestions,
+                    )
+                )
+        return diagnostics
+
+
+RULES: tuple[Rule, ...] = (
+    PUR001TagalogParticleRule(),
+    PUR002CodeSwitchingLexemeRule(),
+    PUR003StereotypicalOpenerRule(),
+)

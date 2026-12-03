@@ -1,0 +1,657 @@
+"""Pluggable deterministic syntax analyzer for clause and verb-chain extraction."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Protocol
+
+
+@dataclass(frozen=True, slots=True)
+class Token:
+    """A single lexical token with offsets relative to the full document."""
+
+    text: str
+    lower: str
+    start: int
+    end: int
+    pos_hint: str
+
+
+@dataclass(frozen=True, slots=True)
+class VerbChain:
+    """An extracted finite or non-finite verb chain with tense/aspect classification."""
+
+    text: str
+    start: int
+    end: int
+    auxiliaries: tuple[str, ...]
+    head_verb: str
+    tense_aspect: str
+    has_aspectual_adverb: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Clause:
+    """A clause slice inside a sentence."""
+
+    text: str
+    start: int
+    end: int
+    subordinator: str | None
+    verb_chains: tuple[VerbChain, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SentenceAnalysis:
+    """Structured syntactic summary for a single sentence."""
+
+    tokens: tuple[Token, ...]
+    clauses: tuple[Clause, ...]
+    verb_chains: tuple[VerbChain, ...]
+    is_imperative_opening: bool
+
+
+class SyntaxAnalyzer(Protocol):
+    """Protocol implemented by deterministic built-in and optional spaCy backends."""
+
+    def analyze_sentence(self, sentence_text: str, base_offset: int) -> SentenceAnalysis:
+        """Analyze one sentence and return tokens, clauses, and verb chains."""
+        ...
+
+
+_WORD_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*|\d+(?:[.,]\d+)*|[^\w\s]")
+_CLAUSE_SPLIT_RE = re.compile(
+    r"(?:,\s*(?=(?:and|but|or|so|yet|while|whereas|because|since|although|though|even\s+though|if|unless|when|whenever|after|before|until|once|provided\s+that|given\s+that|as\s+long\s+as)\b)"
+    r"|\s+(?=(?:because|although|even\s+though|provided\s+that|given\s+that)\b)"
+    r"|;\s*)",
+    re.IGNORECASE,
+)
+
+ASPECTUAL_ADVERBS: frozenset[str] = frozenset(
+    {
+        "already",
+        "still",
+        "just",
+        "yet",
+        "recently",
+        "currently",
+        "meanwhile",
+        "previously",
+        "earlier",
+        "afterward",
+        "afterwards",
+        "subsequently",
+        "initially",
+        "eventually",
+        "finally",
+        "formerly",
+        "lately",
+        "now",
+        "then",
+        "soon",
+    }
+)
+
+ASPECTUAL_PHRASES: tuple[str, ...] = (
+    "so far",
+    "by then",
+    "prior to",
+    "as of now",
+    "for the meantime",
+    "in the meantime",
+    "at the moment",
+    "up to now",
+)
+
+SUBORDINATORS: tuple[str, ...] = (
+    "even though",
+    "provided that",
+    "given that",
+    "as long as",
+    "because",
+    "although",
+    "though",
+    "whereas",
+    "while",
+    "since",
+    "unless",
+    "until",
+    "whenever",
+    "when",
+    "after",
+    "before",
+    "once",
+    "if",
+    "regarding",
+    "concerning",
+)
+
+MODALS: frozenset[str] = frozenset(
+    {"will", "would", "shall", "should", "can", "could", "may", "might", "must"}
+)
+HAVE_AUX: frozenset[str] = frozenset({"have", "has", "had", "having"})
+BE_AUX: frozenset[str] = frozenset({"am", "is", "are", "was", "were", "be", "been", "being"})
+DO_AUX: frozenset[str] = frozenset({"do", "does", "did"})
+ALL_AUX: frozenset[str] = MODALS | HAVE_AUX | BE_AUX | DO_AUX
+
+# Curated irregular past and past-participle forms (common state-change and action verbs).
+IRREGULAR_PAST: frozenset[str] = frozenset(
+    {
+        "was", "were", "had", "did", "went", "came", "saw", "made", "got", "gave",
+        "took", "found", "told", "became", "left", "felt", "put", "brought", "began",
+        "kept", "held", "wrote", "stood", "heard", "let", "meant", "set", "met",
+        "ran", "paid", "sat", "spoke", "led", "read", "grew", "lost", "fell", "sent",
+        "built", "understood", "drew", "broke", "spent", "cut", "rose", "drove",
+        "bought", "wore", "chose", "caught", "taught", "sold", "fought", "threw",
+        "forgot", "forgave", "hid", "shook", "stole", "swore", "tore", "woke",
+        "blew", "flew", "knew", "shot", "struck", "won", "hung", "dug", "stuck",
+        "swam", "sang", "rang", "sank", "drank", "shrank", "sprang", "spun",
+    }
+)
+
+IRREGULAR_PARTICIPLE: frozenset[str] = frozenset(
+    {
+        "been", "had", "done", "gone", "come", "seen", "made", "gotten", "got",
+        "given", "taken", "found", "told", "become", "left", "felt", "put",
+        "brought", "begun", "kept", "held", "written", "stood", "heard", "let",
+        "meant", "set", "met", "run", "paid", "sat", "spoken", "led", "read",
+        "grown", "lost", "fallen", "sent", "built", "understood", "drawn", "broken",
+        "spent", "cut", "risen", "driven", "bought", "worn", "chosen", "caught",
+        "taught", "sold", "fought", "thrown", "forgotten", "forgiven", "hidden",
+        "shaken", "stolen", "sworn", "torn", "woken", "blown", "flown", "known",
+        "shot", "struck", "won", "hung", "dug", "stuck", "swum", "sung", "rung",
+        "sunk", "drunk", "shrunk", "sprung", "spun",
+    }
+)
+
+# Common verbs frequently appearing in event/state-change prose and imperatives.
+COMMON_BASE_VERBS: frozenset[str] = frozenset(
+    {
+        "accept", "add", "adjust", "adopt", "advise", "allow", "analyze", "apply",
+        "approve", "arrange", "ask", "assign", "assist", "attach", "attempt", "attend",
+        "avail", "avoid", "begin", "bring", "build", "buy", "call", "cancel", "change",
+        "check", "choose", "clarify", "clean", "click", "close", "collect", "combine",
+        "come", "compare", "complete", "confirm", "connect", "consider", "construct",
+        "contact", "continue", "contribute", "convert", "coordinate", "copy", "correct",
+        "create", "cut", "decide", "declare", "decrease", "define", "delete", "deliver",
+        "deploy", "describe", "design", "determine", "develop", "discuss", "display",
+        "distribute", "divide", "download", "draft", "draw", "drive", "drop", "edit",
+        "eliminate", "enable", "encourage", "end", "ensure", "enter", "establish",
+        "evaluate", "examine", "exchange", "execute", "expand", "expect", "explain",
+        "explore", "export", "extend", "extract", "fail", "file", "fill", "finalize",
+        "find", "finish", "fix", "focus", "follow", "forget", "form", "format",
+        "forward", "gather", "generate", "get", "give", "go", "grant", "grow",
+        "handle", "hear", "help", "hide", "highlight", "hold", "identify", "ignore",
+        "implement", "import", "improve", "include", "increase", "indicate", "inform",
+        "initiate", "input", "insert", "inspect", "install", "integrate", "interpret",
+        "introduce", "investigate", "invite", "issue", "join", "keep", "know", "launch",
+        "lead", "learn", "leave", "let", "limit", "link", "list", "load", "locate",
+        "log", "look", "lose", "maintain", "make", "manage", "map", "mark", "match",
+        "measure", "meet", "mention", "merge", "migrate", "minimize", "modify",
+        "monitor", "move", "name", "navigate", "need", "note", "notify", "obtain",
+        "offer", "open", "operate", "optimize", "order", "organize", "outline",
+        "output", "override", "pack", "parse", "pass", "pay", "perform", "permit",
+        "pick", "place", "plan", "play", "point", "post", "prepare", "present",
+        "prevent", "print", "proceed", "process", "produce", "provide", "publish",
+        "pull", "push", "put", "query", "raise", "reach", "read", "realize", "receive",
+        "recognize", "recommend", "record", "recover", "reduce", "refer", "reflect",
+        "refresh", "register", "reject", "release", "rely", "remain", "remember",
+        "remove", "rename", "render", "repair", "repeat", "replace", "reply", "report",
+        "request", "require", "reset", "resolve", "respond", "restart", "restore",
+        "restrict", "result", "resume", "retain", "return", "review", "revise",
+        "rewrite", "rise", "run", "save", "say", "scale", "scan", "schedule", "search",
+        "see", "seek", "select", "sell", "send", "separate", "serve", "set", "settle",
+        "share", "shift", "show", "shut", "sign", "simplify", "skip", "solve", "sort",
+        "speak", "specify", "spend", "split", "stand", "start", "state", "stay",
+        "step", "stop", "store", "strengthen", "submit", "succeed", "suggest",
+        "summarize", "supply", "support", "switch", "sync", "take", "talk", "target",
+        "teach", "tell", "test", "thank", "think", "throw", "track", "transfer",
+        "transform", "transition", "translate", "transmit", "treat", "trigger", "try",
+        "turn", "understand", "undo", "unify", "unlock", "unpack", "update", "upgrade",
+        "upload", "use", "validate", "verify", "view", "visit", "wait", "walk", "want",
+        "warn", "watch", "wear", "win", "withdraw", "work", "write",
+    }
+)
+
+# Non-verb words ending in -ed/-ing/-s that must not be misclassified as verbs.
+NON_VERB_ED_ING: frozenset[str] = frozenset(
+    {
+        "red", "bed", "shed", "sled", "hundred", "naked", "wicked", "sacred",
+        "beloved", "ragged", "jagged", "aged", "learned", "blessed", "winged",
+        "thing", "something", "anything", "everything", "nothing", "morning",
+        "evening", "ring", "king", "wing", "spring", "string", "swing", "bring",
+        "during", "according", "regarding", "concerning", "including", "excluding",
+        "pending", "following", "meaning", "feeling", "building", "meeting",
+        "setting", "training", "warning", "opening", "closing", "beginning",
+        "understanding", "funding", "spending", "wedding", "ceiling", "sibling",
+        "speed", "seed", "need", "deed", "feed", "weed", "greed", "creed", "indeed",
+        "proceed", "succeed", "exceed",
+    }
+)
+
+DETERMINERS_AND_PREPS: frozenset[str] = frozenset(
+    {
+        "the", "a", "an", "this", "that", "these", "those", "my", "your", "his",
+        "her", "its", "our", "their", "some", "any", "no", "every", "each", "in",
+        "on", "at", "by", "for", "with", "from", "of", "into", "onto", "upon",
+        "under", "over", "through", "between", "among", "about", "as", "to",
+    }
+)
+
+_PARTICIPIAL_MODIFIERS: frozenset[str] = frozenset(
+    {
+        "grounded",
+        "based",
+        "rooted",
+        "built",
+        "designed",
+        "intended",
+        "organized",
+        "structured",
+        "written",
+        "published",
+        "compiled",
+        "marked",
+        "focused",
+        "adapted",
+        "derived",
+        "framed",
+    }
+)
+_MODIFIER_PREPOSITIONS: frozenset[str] = frozenset(
+    {"in", "on", "from", "for", "by", "around", "across", "to", "with"}
+)
+
+SUBJECT_PRONOUNS: frozenset[str] = frozenset({"i", "you", "he", "she", "it", "we", "they"})
+
+
+def _is_past_form(word: str) -> bool:
+    if word in IRREGULAR_PAST:
+        return True
+    if word in NON_VERB_ED_ING:
+        return False
+    return len(word) > 3 and word.endswith("ed")
+
+
+def _is_participle_form(word: str) -> bool:
+    if word in IRREGULAR_PARTICIPLE or word in IRREGULAR_PAST:
+        return True
+    if word in NON_VERB_ED_ING:
+        return False
+    return len(word) > 3 and word.endswith("ed")
+
+
+def _is_ing_form(word: str) -> bool:
+    if word in NON_VERB_ED_ING:
+        return False
+    return len(word) > 4 and word.endswith("ing")
+
+
+def _is_present_verb_form(word: str, prev_lower: str | None) -> bool:
+    if word in ALL_AUX or word in DETERMINERS_AND_PREPS or word in NON_VERB_ED_ING:
+        return False
+    if word in COMMON_BASE_VERBS:
+        return prev_lower not in {"the", "a", "an", "this", "that", "these", "those", "my", "your", "our", "their"}
+    if word.endswith("s") and not word.endswith(("ss", "us", "is", "ous", "ics")):
+        stem = word[:-1]
+        if stem in COMMON_BASE_VERBS:
+            return prev_lower not in {"the", "a", "an", "this", "that", "my", "your", "our", "their"}
+        if word.endswith("es") and word[:-2] in COMMON_BASE_VERBS:
+            return prev_lower not in {"the", "a", "an", "this", "that", "my", "your", "our", "their"}
+        if word.endswith("ies") and len(word) > 4 and (word[:-3] + "y") in COMMON_BASE_VERBS:
+            return prev_lower not in {"the", "a", "an", "this", "that", "my", "your", "our", "their"}
+    return False
+
+
+def _classify_pos_hint(word: str, prev_lower: str | None) -> str:
+    if not word[0].isalpha():
+        return "PUNCT" if len(word) == 1 else "NUM"
+    if word in MODALS:
+        return "MODAL"
+    if word in HAVE_AUX | BE_AUX | DO_AUX:
+        return "AUX"
+    if word in ASPECTUAL_ADVERBS:
+        return "ADV_ASP"
+    if _is_ing_form(word):
+        return "VBG"
+    if _is_past_form(word):
+        return "VBD"
+    if _is_participle_form(word):
+        return "VBN"
+    if _is_present_verb_form(word, prev_lower):
+        return "VBP"
+    if word.endswith("ly") and len(word) > 4:
+        return "ADV"
+    return "OTHER"
+
+
+def _classify_verb_chain(auxiliaries: list[str], head_word: str) -> str:
+    """Map an auxiliary list + head verb into a tense/aspect category."""
+    if not auxiliaries:
+        if _is_past_form(head_word):
+            return "past_simple"
+        if _is_ing_form(head_word):
+            return "participle_progressive"
+        return "present_simple"
+
+    first = auxiliaries[0]
+    has_have = any(a in HAVE_AUX for a in auxiliaries)
+    has_be = any(a in BE_AUX for a in auxiliaries)
+
+    if first in {"will", "shall"}:
+        if has_have and has_be and _is_ing_form(head_word):
+            return "future_perfect_progressive"
+        if has_have:
+            return "future_perfect"
+        if has_be and _is_ing_form(head_word):
+            return "future_progressive"
+        return "future_simple"
+
+    if first in MODALS:
+        if has_have:
+            return "modal_perfect"
+        if has_be and _is_ing_form(head_word):
+            return "modal_progressive"
+        return "modal_simple"
+
+    if first in {"have", "has"}:
+        if "been" in auxiliaries and _is_ing_form(head_word):
+            return "present_perfect_progressive"
+        if "been" in auxiliaries and _is_participle_form(head_word):
+            return "present_perfect_passive"
+        return "present_perfect"
+
+    if first == "had":
+        if "been" in auxiliaries and _is_ing_form(head_word):
+            return "past_perfect_progressive"
+        if "been" in auxiliaries and _is_participle_form(head_word):
+            return "past_perfect_passive"
+        return "past_perfect"
+
+    if first in {"am", "is", "are"}:
+        if _is_ing_form(head_word):
+            return "present_progressive"
+        if _is_participle_form(head_word):
+            return "present_passive"
+        return "present_simple"
+
+    if first in {"was", "were"}:
+        if _is_ing_form(head_word):
+            return "past_progressive"
+        if _is_participle_form(head_word):
+            return "past_passive"
+        return "past_simple"
+
+    if first in {"do", "does"}:
+        return "present_simple"
+    if first == "did":
+        return "past_simple"
+
+    return "present_simple"
+
+
+class RuleBasedSyntaxAnalyzer:
+    """Zero-dependency deterministic syntax analyzer for prose diagnostics."""
+
+    def analyze_sentence(self, sentence_text: str, base_offset: int) -> SentenceAnalysis:
+        raw_matches = list(_WORD_RE.finditer(sentence_text))
+        tokens: list[Token] = []
+        prev_lower: str | None = None
+        for m in raw_matches:
+            txt = m.group(0)
+            low = txt.lower()
+            pos = _classify_pos_hint(low, prev_lower)
+            tokens.append(
+                Token(
+                    text=txt,
+                    lower=low,
+                    start=base_offset + m.start(),
+                    end=base_offset + m.end(),
+                    pos_hint=pos,
+                )
+            )
+            if txt[0].isalpha():
+                prev_lower = low
+
+        clauses = self._extract_clauses(sentence_text, base_offset, tokens)
+        all_chains = tuple(chain for clause in clauses for chain in clause.verb_chains)
+        is_imperative = self._detect_imperative_opening(tokens)
+
+        return SentenceAnalysis(
+            tokens=tuple(tokens),
+            clauses=clauses,
+            verb_chains=all_chains,
+            is_imperative_opening=is_imperative,
+        )
+
+    def _extract_clauses(
+        self,
+        sentence_text: str,
+        base_offset: int,
+        tokens: list[Token],
+    ) -> tuple[Clause, ...]:
+        splits = [0]
+        for m in _CLAUSE_SPLIT_RE.finditer(sentence_text):
+            prefix = sentence_text[: m.start()]
+            if prefix.count("(") > prefix.count(")"):
+                continue
+            idx = m.end()
+            while idx < len(sentence_text) and sentence_text[idx].isspace():
+                idx += 1
+            if idx < len(sentence_text):
+                splits.append(idx)
+        splits.append(len(sentence_text))
+
+        clauses: list[Clause] = []
+        for i in range(len(splits) - 1):
+            c_start_rel = splits[i]
+            c_end_rel = splits[i + 1]
+            raw_slice = sentence_text[c_start_rel:c_end_rel]
+            stripped = raw_slice.strip(" \t\r\n,;")
+            if not stripped:
+                continue
+            lead_ws = len(raw_slice) - len(raw_slice.lstrip(" \t\r\n,;"))
+            c_start = base_offset + c_start_rel + lead_ws
+            c_end = c_start + len(stripped)
+            c_tokens = [t for t in tokens if t.start >= c_start and t.end <= c_end]
+            sub = self._detect_subordinator(stripped)
+            chains = self._extract_verb_chains(stripped, c_tokens)
+            clauses.append(
+                Clause(
+                    text=stripped,
+                    start=c_start,
+                    end=c_end,
+                    subordinator=sub,
+                    verb_chains=chains,
+                )
+            )
+        return tuple(clauses)
+
+    def _detect_subordinator(self, clause_text: str) -> str | None:
+        low = clause_text.lower()
+        for sub in SUBORDINATORS:
+            if low == sub or low.startswith(sub + " "):
+                return sub
+        return None
+
+    def _extract_verb_chains(self, clause_text: str, tokens: list[Token]) -> tuple[VerbChain, ...]:
+        clause_low = clause_text.lower()
+        clause_has_phrase_asp = any(p in clause_low for p in ASPECTUAL_PHRASES)
+        clause_has_asp_adv = clause_has_phrase_asp or any(
+            t.lower in ASPECTUAL_ADVERBS for t in tokens
+        )
+
+        chains: list[VerbChain] = []
+        i = 0
+        n = len(tokens)
+        while i < n:
+            tok = tokens[i]
+            if tok.pos_hint in {"MODAL", "AUX"}:
+                aux_list = [tok.lower]
+                start_offset = tok.start
+                end_offset = tok.end
+                local_asp = False
+                j = i + 1
+                matched_head = False
+                while j < n and j - i <= 5:
+                    nxt = tokens[j]
+                    if nxt.lower in {"not", "n't", "never"} or nxt.lower in ASPECTUAL_ADVERBS or nxt.pos_hint == "ADV":
+                        if nxt.lower in ASPECTUAL_ADVERBS:
+                            local_asp = True
+                        j += 1
+                        continue
+                    if nxt.pos_hint in {"MODAL", "AUX"}:
+                        aux_list.append(nxt.lower)
+                        end_offset = nxt.end
+                        j += 1
+                        continue
+                    if nxt.pos_hint in {"VBG", "VBD", "VBN", "VBP"}:
+                        end_offset = nxt.end
+                        tense_aspect = _classify_verb_chain(aux_list, nxt.lower)
+                        chain_text = " ".join(t.text for t in tokens[i : j + 1])
+                        chains.append(
+                            VerbChain(
+                                text=chain_text,
+                                start=start_offset,
+                                end=end_offset,
+                                auxiliaries=tuple(aux_list),
+                                head_verb=nxt.lower,
+                                tense_aspect=tense_aspect,
+                                has_aspectual_adverb=local_asp or clause_has_asp_adv,
+                            )
+                        )
+                        i = j + 1
+                        matched_head = True
+                        break
+                    break
+
+                if not matched_head:
+                    # Bare copula or bare have ("was ready", "has a plan")
+                    tense_aspect = _classify_verb_chain([], tok.lower)
+                    if tok.lower in {"am", "is", "are", "have", "has", "do", "does"}:
+                        tense_aspect = "present_simple"
+                    elif tok.lower in {"was", "were", "had", "did"}:
+                        tense_aspect = "past_simple"
+                    elif tok.lower in MODALS:
+                        tense_aspect = "future_simple" if tok.lower in {"will", "shall"} else "modal_simple"
+                    chains.append(
+                        VerbChain(
+                            text=tok.text,
+                            start=tok.start,
+                            end=tok.end,
+                            auxiliaries=(),
+                            head_verb=tok.lower,
+                            tense_aspect=tense_aspect,
+                            has_aspectual_adverb=clause_has_asp_adv,
+                        )
+                    )
+                    i += 1
+                continue
+
+            if tok.pos_hint in {"VBD", "VBP"}:
+                # Skip infinitive "to + base verb" as a finite tense marker.
+                if i > 0 and tokens[i - 1].lower == "to":
+                    i += 1
+                    continue
+                # Skip likely participial adjective directly after determiner/preposition.
+                if i > 0 and tokens[i - 1].lower in DETERMINERS_AND_PREPS:
+                    i += 1
+                    continue
+                # Skip participial modifier phrases such as "Grounded in ..." or "based on ...".
+                if (
+                    tok.pos_hint == "VBD"
+                    and tok.lower in _PARTICIPIAL_MODIFIERS
+                    and i + 1 < n
+                    and tokens[i + 1].lower in _MODIFIER_PREPOSITIONS
+                ):
+                    i += 1
+                    continue
+                tense_aspect = _classify_verb_chain([], tok.lower)
+                chains.append(
+                    VerbChain(
+                        text=tok.text,
+                        start=tok.start,
+                        end=tok.end,
+                        auxiliaries=(),
+                        head_verb=tok.lower,
+                        tense_aspect=tense_aspect,
+                        has_aspectual_adverb=clause_has_asp_adv,
+                    )
+                )
+            i += 1
+
+        return tuple(chains)
+
+    def _detect_imperative_opening(self, tokens: list[Token]) -> bool:
+        word_tokens = [t for t in tokens if t.text[0].isalpha()]
+        if not word_tokens:
+            return False
+        first = word_tokens[0]
+        if first.lower in {"please", "kindly", "always", "never", "just", "simply"} and len(word_tokens) > 1:
+            candidate = word_tokens[1]
+        else:
+            candidate = first
+        if candidate.lower in SUBJECT_PRONOUNS or candidate.lower in DETERMINERS_AND_PREPS:
+            return False
+        return candidate.lower in COMMON_BASE_VERBS and not candidate.lower.endswith("s")
+
+
+class SpacySyntaxAnalyzer:
+    """Optional spaCy-backed implementation of SyntaxAnalyzer."""
+
+    def __init__(self, model_name: str = "en_core_web_sm") -> None:
+        try:
+            import spacy  # type: ignore[import-not-found]
+        except ImportError as exc:
+            raise RuntimeError(
+                "spaCy backend requested, but `spacy` is not installed. "
+                "Install with `uv sync --extra spacy` or use --backend builtin."
+            ) from exc
+
+        try:
+            self._nlp = spacy.load(model_name)
+        except OSError as exc:
+            raise RuntimeError(
+                f"spaCy model `{model_name}` is not installed. "
+                f"Download it or use --backend builtin."
+            ) from exc
+        self._fallback = RuleBasedSyntaxAnalyzer()
+
+    def analyze_sentence(self, sentence_text: str, base_offset: int) -> SentenceAnalysis:
+        doc = self._nlp(sentence_text)
+        tokens: list[Token] = []
+        for tok in doc:
+            if tok.is_space:
+                continue
+            tokens.append(
+                Token(
+                    text=tok.text,
+                    lower=tok.lower_,
+                    start=base_offset + tok.idx,
+                    end=base_offset + tok.idx + len(tok.text),
+                    pos_hint=tok.tag_ or tok.pos_,
+                )
+            )
+        # Reuse deterministic clause and verb-chain extraction with spaCy-refined POS where helpful.
+        fallback = self._fallback.analyze_sentence(sentence_text, base_offset)
+        first_real = next((t for t in doc if not t.is_space and not t.is_punct), None)
+        is_imp = fallback.is_imperative_opening
+        if first_real is not None and first_real.tag_ == "VB" and first_real.dep_ == "ROOT":
+            is_imp = True
+        return SentenceAnalysis(
+            tokens=tuple(tokens) if tokens else fallback.tokens,
+            clauses=fallback.clauses,
+            verb_chains=fallback.verb_chains,
+            is_imperative_opening=is_imp,
+        )
+
+
+def get_syntax_analyzer(backend: str = "builtin") -> SyntaxAnalyzer:
+    """Factory returning the requested deterministic syntax analyzer."""
+    normalized = backend.strip().lower()
+    if normalized == "builtin":
+        return RuleBasedSyntaxAnalyzer()
+    if normalized == "spacy":
+        return SpacySyntaxAnalyzer()
+    raise ValueError(f"Unknown syntax backend {backend!r}. Expected 'builtin' or 'spacy'.")

@@ -1,0 +1,220 @@
+"""Thin, zero-dependency JSON-RPC 2.0 MCP server over stdio for pheng-compiler."""
+
+from __future__ import annotations
+
+import json
+import sys
+from typing import Any, TextIO
+
+from pheng_compiler.compiler import PhengCompiler
+from pheng_compiler.models import ProfileName, RuleFamily
+
+PROTOCOL_VERSION = "2024-11-05"
+SERVER_INFO = {"name": "pheng-compiler", "version": "0.1.0"}
+
+TOOL_DEFINITIONS: list[dict[str, Any]] = [
+    {
+        "name": "check_pheng",
+        "description": (
+            "Compile and validate an AI-generated draft against Strictly Standard / Educated "
+            "Philippine English prose rules. Returns deterministic diagnostics, spans, directives, "
+            "and alignment scores without mutating the draft."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "Draft Markdown or plain-text prose to check."},
+                "profile": {
+                    "type": "string",
+                    "enum": [p.value for p in ProfileName],
+                    "default": ProfileName.GENERAL.value,
+                    "description": "Register profile: general, formal, technical, or academic.",
+                },
+                "strict": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Promote warnings to errors for strict gating.",
+                },
+                "disabled_rules": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "default": [],
+                    "description": "Optional list of rule codes to disable.",
+                },
+            },
+            "required": ["text"],
+        },
+    },
+    {
+        "name": "explain_rule",
+        "description": (
+            "Return the linguistic basis, rationale, agent directive, and bad/good examples "
+            "for a PhEng compiler rule code (e.g., AI001, PUR001, TENSE004)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "code": {"type": "string", "description": "Rule code to inspect."},
+            },
+            "required": ["code"],
+        },
+    },
+    {
+        "name": "list_rules",
+        "description": "List available PhEng compiler rules, optionally filtered by family and profile.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "family": {
+                    "type": "string",
+                    "enum": [f.value for f in RuleFamily],
+                    "description": "Optional rule family filter (AI, PUR, DISC, PRAG, LEX, TENSE).",
+                },
+                "profile": {
+                    "type": "string",
+                    "enum": [p.value for p in ProfileName],
+                    "default": ProfileName.GENERAL.value,
+                    "description": "Profile used to compute effective severity.",
+                },
+            },
+        },
+    },
+]
+
+
+class PhengMcpServer:
+    """Stateless JSON-RPC 2.0 handler exposing pheng-compiler tools over MCP."""
+
+    def __init__(self, compiler: PhengCompiler | None = None) -> None:
+        self.compiler = compiler or PhengCompiler()
+
+    def handle_request(self, message: dict[str, Any]) -> dict[str, Any] | None:
+        """Process a single JSON-RPC 2.0 request or notification."""
+        req_id = message.get("id")
+        method = message.get("method")
+        params = message.get("params") or {}
+
+        # Notifications have no 'id' and must not produce a response.
+        if req_id is None:
+            return None
+
+        try:
+            if method == "initialize":
+                result = {
+                    "protocolVersion": PROTOCOL_VERSION,
+                    "capabilities": {"tools": {}},
+                    "serverInfo": SERVER_INFO,
+                }
+                return _jsonrpc_ok(req_id, result)
+
+            if method == "ping":
+                return _jsonrpc_ok(req_id, {})
+
+            if method == "tools/list":
+                return _jsonrpc_ok(req_id, {"tools": TOOL_DEFINITIONS})
+
+            if method == "tools/call":
+                tool_name = params.get("name")
+                arguments = params.get("arguments") or {}
+                payload = self._call_tool(tool_name, arguments)
+                return _jsonrpc_ok(req_id, payload)
+
+            return _jsonrpc_error(req_id, -32601, f"Method not found: {method}")
+        except ValueError as exc:
+            return _jsonrpc_error(req_id, -32602, str(exc))
+        except Exception as exc:  # pragma: no cover - defensive boundary
+            return _jsonrpc_error(req_id, -32603, f"Internal error: {exc}")
+
+    def _call_tool(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        if tool_name == "check_pheng":
+            if "text" not in arguments or not isinstance(arguments["text"], str):
+                raise ValueError("Missing required string argument 'text'.")
+            result = self.compiler.compile(
+                arguments["text"],
+                profile=arguments.get("profile", ProfileName.GENERAL.value),
+                strict=bool(arguments.get("strict", False)),
+                disabled_rules=arguments.get("disabled_rules", ()),
+            )
+            return {
+                "content": [{"type": "text", "text": result.to_json()}],
+                "structuredContent": result.to_dict(),
+                "isError": False,
+            }
+
+        if tool_name == "explain_rule":
+            code = arguments.get("code")
+            if not isinstance(code, str) or not code.strip():
+                raise ValueError("Missing required string argument 'code'.")
+            meta = self.compiler.explain_rule(code)
+            if meta is None:
+                return {
+                    "content": [{"type": "text", "text": f"Unknown rule code: {code}"}],
+                    "isError": True,
+                }
+            data = meta.to_dict()
+            return {
+                "content": [{"type": "text", "text": json.dumps(data, indent=2, ensure_ascii=False)}],
+                "structuredContent": data,
+                "isError": False,
+            }
+
+        if tool_name == "list_rules":
+            rows = self.compiler.list_rules(
+                family=arguments.get("family"),
+                profile=arguments.get("profile", ProfileName.GENERAL.value),
+            )
+            payload = {"rules": rows}
+            return {
+                "content": [{"type": "text", "text": json.dumps(payload, indent=2, ensure_ascii=False)}],
+                "structuredContent": payload,
+                "isError": False,
+            }
+
+        raise ValueError(f"Unknown tool: {tool_name}")
+
+
+def _jsonrpc_ok(req_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+
+def _jsonrpc_error(req_id: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
+
+
+def run_stdio_server(
+    stdin: TextIO | None = None,
+    stdout: TextIO | None = None,
+    compiler: PhengCompiler | None = None,
+) -> int:
+    """Run newline-delimited JSON-RPC 2.0 MCP loop on stdio."""
+    in_stream = stdin or sys.stdin
+    out_stream = stdout or sys.stdout
+    server = PhengMcpServer(compiler=compiler)
+
+    for raw_line in in_stream:
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            message = json.loads(line)
+        except json.JSONDecodeError as exc:
+            resp = _jsonrpc_error(None, -32700, f"Parse error: {exc}")
+            out_stream.write(json.dumps(resp) + "\n")
+            out_stream.flush()
+            continue
+
+        if isinstance(message, dict):
+            resp = server.handle_request(message)
+            if resp is not None:
+                out_stream.write(json.dumps(resp, ensure_ascii=False) + "\n")
+                out_stream.flush()
+
+    return 0
+
+
+def main() -> int:
+    return run_stdio_server()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
