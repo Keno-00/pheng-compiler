@@ -152,6 +152,7 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
             **_NON_ACADEMIC_OVERRIDES,
             "AI004": None,
             "AI005": None,
+            "AI007": None,
             "DISC001": None,
             "DISC003": None,
             "DISC004": None,

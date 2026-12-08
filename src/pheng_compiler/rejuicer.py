@@ -25,6 +25,7 @@ _CODE_TIPS: dict[str, str] = {
     "AI004": "Vary sentence rhythm and list lengths rather than stacking 3-item tricolons or dramatic colon reveals.",
     "AI005": "Redraft monotonous or buzzword-dense paragraphs with varied sentence lengths, distinct openers, and concrete Standard PhEng wording.",
     "AI006": "Discard the previously flagged sentence skeleton completely and rewrite the concrete claim from scratch instead of swapping synonyms.",
+    "AI007": "Redraft the paragraph toward real Philippine English cadence: concrete noun endings, explicit transitions, and zero trailing benefit clauses.",
     "PUR001": "Express Filipino pragmatic nuances via pure English periphrasis (`kindly`, `for the meantime`, `reportedly`).",
     "PUR002": "Keep vocabulary monolingual Standard PhEng rather than code-switching into Tagalog.",
     "PUR003": "Open with grounded, respectful Standard PhEng framing rather than cultural caricatures.",
@@ -74,7 +75,7 @@ _FAMILY_FALLBACK_TIPS: dict[RuleFamily, str] = {
 
 
 _PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset(
-    {"AI004", "AI005", "DISC003", "DISC004", "DISC005", "DISC007"}
+    {"AI004", "AI005", "AI007", "DISC003", "DISC004", "DISC005", "DISC007"}
 )
 _SENTENCE_REWRITE_CODES: frozenset[str] = frozenset(
     {"AI001", "AI002", "AI006", "DISC008", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
@@ -113,7 +114,7 @@ def _select_anti_shortcuts(diagnostics: Iterable[Diagnostic], rewrite_scope: str
             "Do not dodge contrast rules by swapping em-dashes for commas or periods, and never invent "
             "a phantom foil ('not Y', 'many people assume') that the reader never raised."
         )
-    if codes & {"AI004", "AI005", "DISC004", "DISC005", "DISC007"}:
+    if codes & {"AI004", "AI005", "AI007", "DISC004", "DISC005", "DISC007"}:
         rules.append(
             "Do not patch one bullet or slap a stray transition onto clipped or drifting lines; redraft the affected "
             "paragraph from scratch with natural subordination, varied rhythm, and concrete wording."

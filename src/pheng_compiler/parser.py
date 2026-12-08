@@ -109,6 +109,7 @@ class ProseDocument:
     sentences: tuple[Sentence, ...]
     line_starts: tuple[int, ...]
     stylometry: Any = None
+    voice_drift: Any = None
 
     def span_from_offsets(self, start: int, end: int) -> Span:
         """Convert 0-based character offsets into 1-based line/column Span."""

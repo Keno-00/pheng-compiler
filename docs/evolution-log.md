@@ -23,6 +23,7 @@ This log tracks progressive improvements across tagged versions using **frozen e
 | `0.6.0` | `v0.6.0` | 37 | 111 | +11 ICE-PHI/academic rules (`DISC006`, `PRAG005`, `LEX005`–`LEX009`, `TENSE006`–`TENSE008`, `ACAD005`), `.gov.ph` & `academic-intl` symmetry, `rewrite_scope` + `anti_shortcuts` rejuicer. |
 | `0.7.0` | `v0.7.0` | 40 | 117 | Distributional stylometry (`AI005`: CV, opener entropy, RLHF buzzword density), diff-aware shallow-patch blocker (`AI006` + `CompileSession`), long-doc/session momentum decay (`DISC007`). |
 | `0.8.0` | `v0.8.0` | 41 | 120 | Structural LLM trailing benefit-tail gate (`DISC008`: `while allowing...`, `, enabling...`, `so [teams] can [verb] faster`, `before deadlines slip`), spelled-out number & proper-noun syntax fixes, generalized `AI003` verb `analyses`. |
+| `0.9.0` | `v0.9.0` | 42 | 123 | Corpus-calibrated zero-dependency PhEng-vs-AI statistical voice model (`voice_model.py` + `data/voice_weights.json`, reproducible via `scripts/calibrate_voice_model.py`) and `AI007` gating with auditable structural signals; verified `0%` false positives on held-out Filipino human prose. |
 
 ---
 
@@ -48,7 +49,10 @@ This log tracks progressive improvements across tagged versions using **frozen e
   - *Remote work (`v0.8.0` nominal end-weight, `100/100 PASS`):*
     > When distributed teams cannot rely on hallway conversations, clear written updates prevent misunderstandings and reduce duplicate work. Regular check-ins also build trust across time zones and give engineers a direct channel for early issue reports ahead of project deadlines.
 
-### External Human Controls (`EXT-01`, `EXT-02`, `EXT-03`)
-- `EXT-01` (Bautista verbatim): **`100/100 PASS`** in both `academic` and `academic-intl` (`v0.5.0` → `v0.7.0`).
-- `EXT-02` (*Philippine Star* editorial): **`100/100 PASS`** in `general` (`v0.7.0`).
+### External Human Controls (`EXT-01`, `EXT-02`, `EXT-03`) & Held-Out `v0.9.0` Voice Alignment
+- `EXT-01` (Bautista verbatim): **`100/100 PASS`** (`v0.9.0` `p_ai = 0.176`, **PhEng alignment `82/100`**).
+- `EXT-02` (*Philippine Star* editorial, held-out): **`100/100 PASS`** (`v0.9.0` `p_ai = 0.088`, **PhEng alignment `91/100`**).
+- UP Diliman Foodscapes Abstract (2025, held-out): **`p_ai = 0.094`**, **PhEng alignment `91/100`** (`0` `AI007` false positives).
 - `EXT-03` (`.edu.ph` thesis snippets): **`97/100`** in `academic` (only `LEX003` `utilized`), cleanly separating `ACAD003` local markers in `academic-intl`.
+- `EXT-04` (Gemini Concept Paper raw vs. revised): `p_ai` drops from **`0.662`** (`alignment 34/100`) on raw Gemini to **`0.360`** (`alignment 64/100`) on clean PhEng.
+- `EXT-06` (PRNewswire AI pitch raw vs. nominal end-weight PhEng): `p_ai` drops from **`0.752`** (`AI007` triggered) to **`<= 0.35`** (`100/100 PASS`).

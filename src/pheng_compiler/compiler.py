@@ -19,6 +19,7 @@ from pheng_compiler.profiles import ProfileConfig, get_profile
 from pheng_compiler.rules import RuleRegistry, build_default_registry
 from pheng_compiler.stylometry import analyze_stylometry
 from pheng_compiler.syntax import SyntaxAnalyzer, get_syntax_analyzer
+from pheng_compiler.voice_model import analyze_voice_drift
 
 _SEVERITY_PENALTIES: dict[Severity, int] = {
     Severity.ERROR: 22,
@@ -64,6 +65,8 @@ class PhengCompiler:
         doc = parse_document(text, analyzer=self.analyzer)
         stylometry = analyze_stylometry(doc)
         doc = replace(doc, stylometry=stylometry)
+        voice_drift = analyze_voice_drift(doc)
+        doc = replace(doc, voice_drift=voice_drift)
         raw_diagnostics: list[Diagnostic] = []
 
         for rule in self.registry.all_rules():
@@ -115,6 +118,7 @@ class PhengCompiler:
             "list_items": sum(1 for b in doc.blocks if b.kind == "list_item"),
             "headings": sum(1 for b in doc.blocks if b.kind == "heading"),
             "stylometry": stylometry.to_dict(),
+            "voice_drift": voice_drift.to_dict(),
             "momentum": momentum_summary,
         }
 

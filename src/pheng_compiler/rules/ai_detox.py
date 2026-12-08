@@ -1,4 +1,4 @@
-"""AI-prose detox and distributional stylometry rules (AI001-AI006) with PhEng > AI-Slop precedence."""
+"""AI-prose detox and distributional stylometry rules (AI001-AI007) with PhEng > AI-Slop precedence."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
 from pheng_compiler.stylometry import analyze_stylometry
+from pheng_compiler.voice_model import analyze_voice_drift, load_voice_weights
 
 _REWRITE_HYPE_HINT: tuple[str, ...] = (
     "Drop this Western hype metaphor and rewrite the sentence directly around the concrete fact or mechanism.",
@@ -709,6 +710,75 @@ class AI006ShallowPatchRule(Rule):
         return []
 
 
+class AI007CorpusVoiceDriftRule(Rule):
+    metadata = RuleMetadata(
+        code="AI007",
+        family=RuleFamily.AI,
+        title="Corpus-Calibrated Statistical AI-Voice Drift",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags substantive prose whose overall syntactic and distributional profile scores above "
+            "the calibrated AI-voice threshold relative to real Philippine English human corpora "
+            "(nominal end-weight, trailing clauses, punctuation cadence, buzzword density, connectors)."
+        ),
+        rationale=(
+            "Rather than relying solely on manual phrase blacklists, a corpus-calibrated logistic model "
+            "trained on authentic Philippine institutional, journalistic, and academic prose versus raw "
+            "LLM drafts detects subtle AI voice holistically and reports the exact contributing structural signals."
+        ),
+        linguistic_basis=(
+            "Multi-feature corpus contrast between real Philippine English writing (ICE-PHI, Philippine "
+            "news/agency/university prose) and instruction-tuned LLM prose distributions."
+        ),
+        agent_directive=(
+            "Please redraft the affected paragraphs using concrete Philippine English nominal end-weight, "
+            "explicit logical transitions, and direct factual framing without trailing AI payoff clauses."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
+            "Paech et al. (ICLR 2026). Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models.",
+        ),
+        examples_bad=(
+            "When it comes to software, many people assume speed matters most—unlocking transformative workflows while allowing teams to scale seamlessly!",
+        ),
+        examples_good=(
+            "Under current deployment constraints, deterministic validation reduces release defects across regional teams.",
+        ),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        report = doc.voice_drift if doc.voice_drift is not None else analyze_voice_drift(doc)
+        if report.body_word_count < 45 or report.body_sentence_count < 2:
+            return []
+        threshold = float(load_voice_weights().get("threshold", 0.72))
+        if report.ai_voice_probability < threshold:
+            return []
+        para_sents = [s for s in doc.sentences if doc.blocks[s.block_index].kind == "paragraph"]
+        if not para_sents:
+            return []
+        signals = ", ".join(report.top_ai_signals) if report.top_ai_signals else "composite_ai_profile"
+        anchor = para_sents[0]
+        return [
+            self.make_diagnostic(
+                doc=doc,
+                severity=severity,
+                start=anchor.start,
+                end=para_sents[-1].end,
+                message=(
+                    f"Corpus-calibrated AI-voice drift detected (p_ai={report.ai_voice_probability:.2f}, "
+                    f"pheng_alignment={report.pheng_alignment}/100; top signals: {signals})."
+                ),
+                matched_text=anchor.text,
+                suggestions=(
+                    "Redraft around concrete facts with nominal end-weight, explicit transitions, and zero trailing benefit clauses.",
+                ),
+            )
+        ]
+
+
 RULES: tuple[Rule, ...] = (
     AI001ClicheDetoxRule(),
     AI002RhetoricalContrastRule(),
@@ -716,4 +786,5 @@ RULES: tuple[Rule, ...] = (
     AI004StructuralSlopCadenceRule(),
     AI005DistributionalDriftRule(),
     AI006ShallowPatchRule(),
+    AI007CorpusVoiceDriftRule(),
 )

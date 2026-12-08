@@ -14,6 +14,7 @@ from pheng_compiler.models import (
 )
 from pheng_compiler.rejuicer import RegisterBrief, build_diagnostic_rejuicer, get_register_brief
 from pheng_compiler.session import CompileSession, detect_shallow_patches, extract_rewrite_targets
+from pheng_compiler.voice_model import VoiceDriftReport, analyze_voice_drift
 
 __all__ = [
     "CompileResult",
@@ -28,6 +29,8 @@ __all__ = [
     "ScoreBreakdown",
     "Severity",
     "Span",
+    "VoiceDriftReport",
+    "analyze_voice_drift",
     "build_diagnostic_rejuicer",
     "compile_text",
     "detect_shallow_patches",
@@ -35,4 +38,4 @@ __all__ = [
     "get_register_brief",
 ]
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
