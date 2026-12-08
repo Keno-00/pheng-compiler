@@ -8,10 +8,10 @@ from typing import Any, TextIO
 
 from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.models import ProfileName, RuleFamily
-from pheng_compiler.rejuicer import get_register_brief
+from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brief
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "pheng-compiler", "version": "0.5.0"}
+SERVER_INFO = {"name": "pheng-compiler", "version": "0.6.0"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -155,8 +155,10 @@ class PhengMcpServer:
                 disabled_rules=arguments.get("disabled_rules", ()),
             )
             structured = result.to_dict()
-            if not result.passed:
-                structured["voice_rejuicer"] = get_register_brief(result.profile).to_compact_rejuicer()
+            if not result.passed or result.score.warning_count > 0:
+                structured["voice_rejuicer"] = build_diagnostic_rejuicer(
+                    result.profile, result.diagnostics
+                )
             return {
                 "content": [{"type": "text", "text": json.dumps(structured, indent=2, ensure_ascii=False)}],
                 "structuredContent": structured,

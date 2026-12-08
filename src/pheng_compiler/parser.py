@@ -5,6 +5,7 @@ from __future__ import annotations
 import bisect
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from pheng_compiler.models import Span
 from pheng_compiler.syntax import Clause, RuleBasedSyntaxAnalyzer, SyntaxAnalyzer, Token, VerbChain
@@ -107,6 +108,7 @@ class ProseDocument:
     blocks: tuple[ProseBlock, ...]
     sentences: tuple[Sentence, ...]
     line_starts: tuple[int, ...]
+    stylometry: Any = None
 
     def span_from_offsets(self, start: int, end: int) -> Span:
         """Convert 0-based character offsets into 1-based line/column Span."""

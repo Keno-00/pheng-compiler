@@ -19,6 +19,8 @@ def test_cli_check_explain_and_rules(tmp_path: Path, capsys) -> None:
     payload = json.loads(capsys.readouterr().out)
     assert payload["passed"] is False
     assert any(d["code"] == "PUR001" for d in payload["diagnostics"])
+    assert "voice_rejuicer" in payload
+    assert payload["voice_rejuicer"]["targeted_tips"]
 
     good_file = tmp_path / "good.md"
     good_file.write_text(
@@ -33,7 +35,7 @@ def test_cli_check_explain_and_rules(tmp_path: Path, capsys) -> None:
     rc_rules = cli_main(["rules", "--format", "json"])
     assert rc_rules == 0
     rules_list = json.loads(capsys.readouterr().out)
-    assert len(rules_list) == 26
+    assert len(rules_list) == 37
 
     rc_explain = cli_main(["explain", "ACAD001", "--format", "json"])
     assert rc_explain == 0
@@ -80,7 +82,7 @@ def test_mcp_stdio_round_trip() -> None:
     assert len(responses) == 5
     assert responses[0]["id"] == 1
     assert responses[0]["result"]["serverInfo"]["name"] == "pheng-compiler"
-    assert responses[0]["result"]["serverInfo"]["version"] == "0.5.0"
+    assert responses[0]["result"]["serverInfo"]["version"] == "0.6.0"
 
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
     assert tool_names == {"check_pheng", "explain_rule", "list_rules", "get_register_brief"}
@@ -91,6 +93,7 @@ def test_mcp_stdio_round_trip() -> None:
     assert "voice_rejuicer" in check_result
     assert check_result["voice_rejuicer"]["profile"] == "general"
     assert check_result["voice_rejuicer"]["exemplar_good"]
+    assert check_result["voice_rejuicer"]["targeted_tips"]
 
     explain_result = responses[3]["result"]["structuredContent"]
     assert explain_result["code"] == "TENSE005"

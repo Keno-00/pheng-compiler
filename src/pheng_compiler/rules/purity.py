@@ -21,9 +21,19 @@ _PARTICLE_MAP: dict[str, tuple[str, ...]] = {
     "yata": ("it seems", "apparently", "perhaps"),
     "muna": ("for now", "for the meantime", "first"),
     "ba": ("(use standard English question inversion/auxiliaries)",),
+    "di ba": ("is it not", "right"),
+    "diba": ("is it not", "right"),
+    "nga": ("indeed", "actually", "please"),
     "eh": ("well,", "since"),
     "sana": ("hopefully", "ideally", "I hope that"),
     "grabe": ("remarkably", "severely", "considerably"),
+    "bale": ("in effect", "essentially", "that is"),
+    "kaso": ("however", "unfortunately"),
+    "kumbaga": ("in other words", "in effect"),
+    "ayun": ("as a result", "there"),
+    "ganun": ("like that", "in that manner"),
+    "ganoon": ("like that", "in that manner"),
+    "jusko": ("(omit colloquial interjection)",),
     "charot": ("(omit slang; keep register clear and respectful)",),
     "chika": ("update", "story", "discussion"),
     "besh": ("(use neutral respectful address)",),
@@ -32,9 +42,17 @@ _PARTICLE_MAP: dict[str, tuple[str, ...]] = {
 }
 _PARTICLE_PATTERNS = compile_phrase_patterns(_PARTICLE_MAP)
 
-# 'raw' is also an English adjective ("raw data"); flag it only in Tagalog enclitic positions.
+# Short particles that collide with English all-caps acronyms (e.g., "BA in Linguistics", "PO Box").
+_ACRONYM_GUARD_PARTICLES: frozenset[str] = frozenset({"po", "ba", "eh"})
+
+# 'raw' and 'din'/'rin' can collide with English words ("raw data", "loud din");
+# flag them only in Tagalog enclitic positions (clause-final or before another particle).
 _TAGALOG_RAW_RE = re.compile(
-    r"(?<![A-Za-z0-9_])(raw)(?=\s*(?:[.,!?;)]|$|\b(?:po|naman|kasi|talaga|pala|eh|ba)\b))",
+    r"(?<![A-Za-z0-9_])(raw)(?=\s*(?:[.,!?;)]|$|\b(?:po|naman|kasi|talaga|pala|eh|ba|nga)\b))",
+    re.IGNORECASE,
+)
+_TAGALOG_DIN_RIN_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(din|rin)(?=\s*(?:[.,!?;)]|$|\b(?:po|naman|kasi|talaga|pala|eh|ba|nga)\b))",
     re.IGNORECASE,
 )
 
@@ -113,7 +131,7 @@ class PUR001TagalogParticleRule(Rule):
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        diagnostics = self.scan_phrase_table(
+        raw_diagnostics = self.scan_phrase_table(
             doc=doc,
             severity=severity,
             entries=_PARTICLE_PATTERNS,
@@ -121,6 +139,12 @@ class PUR001TagalogParticleRule(Rule):
                 "Tagalog discourse particle '{matched}' violates Strictly Standard English register."
             ),
         )
+        # Guard against all-caps English acronyms like "BA" (Bachelor of Arts) or "PO" (Purchase Order / Post Office).
+        diagnostics: list[Diagnostic] = [
+            d
+            for d in raw_diagnostics
+            if not (d.matched_text.isupper() and d.matched_text.lower() in _ACRONYM_GUARD_PARTICLES)
+        ]
         for match in _TAGALOG_RAW_RE.finditer(doc.masked_text):
             matched = doc.raw_text[match.start(1) : match.end(1)]
             diagnostics.append(
@@ -132,6 +156,25 @@ class PUR001TagalogParticleRule(Rule):
                     message=f"Tagalog discourse particle '{matched}' violates Strictly Standard English register.",
                     matched_text=matched,
                     suggestions=("reportedly", "supposedly"),
+                )
+            )
+        for match in _TAGALOG_DIN_RIN_RE.finditer(doc.masked_text):
+            matched = doc.raw_text[match.start(1) : match.end(1)]
+            if matched.isupper():
+                continue
+            # Avoid English noun phrase "a/the/loud/deafening din".
+            prefix_low = doc.masked_text[max(0, match.start(1) - 18) : match.start(1)].lower().rstrip()
+            if matched.lower() == "din" and prefix_low.endswith((" a", " the", " loud", " deafening", " constant")):
+                continue
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=match.start(1),
+                    end=match.end(1),
+                    message=f"Tagalog discourse particle '{matched}' violates Strictly Standard English register.",
+                    matched_text=matched,
+                    suggestions=("also", "as well", "too"),
                 )
             )
         return diagnostics

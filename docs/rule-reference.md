@@ -1,6 +1,6 @@
 # Rule Reference
 
-`pheng-compiler` enforces 26 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
+`pheng-compiler` enforces 37 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
 
 ## Profile Severity Matrix
 
@@ -19,21 +19,32 @@ In addition, only `error` diagnostics trigger `exit_code = 1` in default mode; w
 | `DISC003` | `DISC` | `info` | `warning` | `info` | `disabled` | `warning` | `warning` |
 | `DISC004` | `DISC` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
 | `DISC005` | `DISC` | `warning` | `warning` | `disabled` | `disabled` | `warning` | `warning` |
+| `DISC006` | `DISC` | `disabled` | `warning` | `disabled` | `disabled` | `warning` | `error` |
 | `PRAG001` | `PRAG` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
 | `PRAG003` | `PRAG` | `info` | `warning` | `disabled` | `disabled` | `error` | `error` |
 | `PRAG004` | `PRAG` | `disabled` | `info` | `disabled` | `disabled` | `disabled` | `disabled` |
+| `PRAG005` | `PRAG` | `warning` | `warning` | `disabled` | `disabled` | `warning` | `error` |
 | `LEX002` | `LEX` | `info` | `info` | `disabled` | `info` | `info` | `info` |
 | `LEX003` | `LEX` | `info` | `info` | `info` | `info` | `warning` | `warning` |
 | `LEX004` | `LEX` | `warning` | `error` | `warning` | `warning` | `error` | `error` |
+| `LEX005` | `LEX` | `warning` | `error` | `warning` | `warning` | `error` | `error` |
+| `LEX006` | `LEX` | `warning` | `error` | `warning` | `warning` | `error` | `error` |
+| `LEX007` | `LEX` | `error` | `error` | `error` | `error` | `error` | `error` |
+| `LEX008` | `LEX` | `warning` | `error` | `warning` | `warning` | `error` | `error` |
+| `LEX009` | `LEX` | `warning` | `warning` | `warning` | `warning` | `warning` | `error` |
 | `TENSE001` | `TENSE` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
 | `TENSE002` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
 | `TENSE003` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
 | `TENSE004` | `TENSE` | `error` | `error` | `error` | `error` | `error` | `error` |
 | `TENSE005` | `TENSE` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `TENSE006` | `TENSE` | `warning` | `warning` | `warning` | `disabled` | `warning` | `error` |
+| `TENSE007` | `TENSE` | `warning` | `warning` | `warning` | `disabled` | `warning` | `error` |
+| `TENSE008` | `TENSE` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
 | `ACAD001` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
 | `ACAD002` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
 | `ACAD003` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` |
 | `ACAD004` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
+| `ACAD005` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` |
 
 ## `AI` Family: Anti-AI-Prose and Western Cadence Detox
 
@@ -42,72 +53,83 @@ These rules remove empirically overrepresented LLM stock boilerplate and British
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
 | `AI001` | Generic Western LLM Cliché | Synthetic stock phrases such as `delve into`, `rich tapestry`, `in today's fast-paced world`, and `game-changer`, while excluding formal PhEng markers like `it is important to note that`. | Replace stock metaphors with direct, concrete Standard PhEng wording. |
-| `AI002` | Formulaic LLM Contrast Cadence | Symmetrical negative parallelisms such as `not just X, but Y` and `it is not about X, it is about Y`. | Rewrite using direct coordination or an explicit causal clause. |
-| `AI003` | British/Commonwealth Orthography Drift | Commonwealth spellings such as `colour`, `favour`, `organise`, `centre`, `programme`, and `analyse`. | Convert to American-aligned Standard Philippine English spelling. |
+| `AI002` | Formulaic LLM Contrast Cadence | Symmetrical negative parallelisms including copula and em-dash verb contrasts (`not just X, but Y`, `isn't just X—it unlocks Y`). | Rewrite using direct coordination or an explicit causal clause. |
+| `AI003` | British/Commonwealth Orthography Drift | Commonwealth spellings (`colour`, `organise`, `programme`, `emphasise`, `summarise`, `towards`, `grey`, `practise`, `licence`, `judgement`). | Convert to American-aligned Standard Philippine English spelling. |
 | `AI004` | Structural Rhetorical-Scaffolding Overload | Document-level clustering of 3-item tricolon lists, binary antitheses, and dramatic mid-sentence colon reveals (`stylometry.py`, `disabled` in `terse`). | Break up symmetrical rhetorical templates into varied clauses and direct statements. |
 
 ## `PUR` Family: Pure-English / Anti-Taglish Guard
 
-Grounded in the monolingual acrolectal boundary (Llamzon, 1969; Bautista & Bolton, 2008) and 2026 Outer-Circle caricature findings (Park, Jeong, & Kim, 2026), these rules ensure AI agents do not overcorrect into Taglish or patronizing tropes.
+Grounded in the monolingual acrolectal boundary (Llamzon, 1969; Bautista & Bolton, 2008) and 2026 Outer-Circle caricature findings (Park, Jeong, & Kim, 2026), these rules ensure AI agents do not overcorrect into Taglish or patronizing tropes while guarding all-caps acronyms (`BA`, `PO`) and English homographs (`raw data`, `loud din`).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
-| `PUR001` | Tagalog Discourse Particle in Pure PhEng | Enclitics and particles such as `po`, `opo`, `naman`, `lang`, `kasi`, `daw`, `raw`, `pala`, `yata`, `muna`, and `ba`. | Remove the Tagalog particle and render its nuance via Standard PhEng periphrasis. |
+| `PUR001` | Tagalog Discourse Particle in Pure PhEng | Enclitics and particles (`po`, `opo`, `naman`, `lang`, `kasi`, `daw`, `raw`, `din`/`rin`, `nga`, `pala`, `yata`, `muna`, `ba`, `di ba`, `bale`, `kaso`, `kumbaga`) with acronym and homograph guards. | Remove the Tagalog particle and render its nuance via Standard PhEng periphrasis. |
 | `PUR002` | Tagalog Lexical Code-Switching | Tagalog words mixed into English prose such as `kumusta`, `salamat`, `pero`, `tapos`, `siguro`, and `ingat`. | Replace with educated Standard Philippine English equivalents. |
 | `PUR003` | Patronizing or Stereotypical Cultural Opener | Tokenistic openers such as `Mabuhay!` or `As a Filipino, you know...`. | Open with a natural, respectful greeting or direct topic framing. |
 
 ## `DISC` Family: Discourse Framing and Structural Cadence
 
-These rules enforce cohesive paragraph transitions and prevent synthetic bullet bloat based on Philippine discourse studies and 2026 AI-slop taxonomies (Gonzalez, 1983; Gamad et al., 2024; Shaib et al., 2026).
+These rules enforce cohesive paragraph transitions, explicit formal signposts, and prose synthesis (Gonzalez, 1983; Hyland & Jiang, 2017; Gustilo et al., 2018/2019; Gamad et al., 2024; Shaib et al., 2026).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
-| `DISC001` | Abrupt Unframed Imperative Opening | Responses opening immediately with consecutive unframed bare imperatives (`disabled` in `technical`). | Add a brief contextual framing sentence before issuing steps. |
+| `DISC001` | Abrupt Unframed Imperative Opening | Responses opening immediately with consecutive unframed bare imperatives (`disabled` in `technical` and `terse`). | Add a brief contextual framing sentence before issuing steps. |
 | `DISC003` | Missing Discourse Signposting in Multi-Paragraph Prose | Three or more substantive paragraphs lacking logical connectors (`However`, `In addition`, `Consequently`). | Insert explicit paragraph transitions to show sequence, contrast, or causality. |
 | `DISC004` | Over-Fragmented AI Bullet Bloat | Streaks of bold-lead single-line bullets (`max_bullet_streak`) without prose synthesis. | Synthesize related points into cohesive paragraphs or tighter grouped items. |
 | `DISC005` | Clipped Paratactic Sentence Flatness | Runs of 3+ short, single-clause sentences lacking subordination or opening signposts (`disabled` in `technical` and `terse`). | Combine clipped sentences with subordination or link them with explicit transitions. |
+| `DISC006` | Colloquial Resultative `so` in Formal/Academic Prose | Spoken-register resultative `, so` or sentence-initial `So,` in `formal`, `academic`, and `academic-intl` registers. | Replace colloquial resultative `so` with explicit signposts (`thus`, `therefore`, `consequently`). |
 
 ## `PRAG` Family: Pragmatics and Polite Register
 
-Philippine professional discourse balances interpersonal courtesy with steady register consistency (Gonzalez, 1983; Bautista, 2000; Gustilo et al., 2018/2019).
+Philippine professional discourse balances interpersonal courtesy with clean modern register consistency (Gonzalez, 1983; Bautista, 2000; Gustilo et al., 2018/2019; Borlongan, 2022).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
 | `PRAG001` | Overly Blunt or Brusque Directive | Dismissive Western directives such as `Obviously,`, `Just do`, `Simply run`, and `you failed to`. | Soften into constructive, courteous PhEng (`please`, `kindly`, `it appears that`). |
-| `PRAG003` | Informal Contraction in Educated/Formal Register | Contractions such as `don't`, `can't`, `won't`, and `gonna` (`disabled` in `technical`). | Expand contractions to full forms (`do not`, `cannot`) in formal and academic writing. |
-| `PRAG004` | Abrupt Closing on Formal Correspondence or Advisory | Multi-paragraph formal correspondence ending without a courteous closing (`formal` profile only). | Close concisely with a courteous formula (`Please let me know...`). |
+| `PRAG003` | Informal Contraction in Educated/Formal Register | Contractions such as `don't`, `can't`, `won't`, and `gonna` (`disabled` in `technical` and `terse`). | Expand contractions to full forms (`do not`, `cannot`) in formal and academic writing. |
+| `PRAG004` | Abrupt Closing on Formal Correspondence or Advisory | Multi-paragraph formal correspondence ending without a courteous closing (`formal` profile only; accepts singular and plural closings such as `Please let us know...`). | Close concisely with a courteous formula (`Please let us know...`). |
+| `PRAG005` | Politeness Pleonasm or Bureaucratic Archaism | Stacked courtesy (`kindly please`) and archaic formulas (`as per`, `for your perusal`, `herewith`, `aforementioned`, `duly noted`). | Keep politeness crisp with one marker and use modern Standard PhEng phrasing. |
 
-## `LEX` Family: ICE-PHI Lexical Norms, Whitelist, and Statutory Standards
+## `LEX` Family: ICE-PHI Lexical Norms, Grammar, Whitelist, and Statutory Standards
 
-`pheng-compiler` distinguishes established Standard Philippine English features from non-standard errors (Gonzalez, 1983; Bautista, 2000; Bautista, Lising, & Dayag, 2004) and incorporates statutory Philippine measurement standards (RA 10535; BP Blg. 8).
+`pheng-compiler` distinguishes established Standard Philippine English features from grammatical errors (Gonzalez, 1983; Bautista, 2000; ICE-PHI, 2004; Bautista & Bolton, 2008; Borlongan, 2011, 2022; Salazar, 2015; eWAVE) and enforces Philippine statutory standards (RA 10535; BP Blg. 8).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
-| `LEX002` | Uncontextualized US Units or Timezone | US-only references (`EST`, `PST`, `Fahrenheit`, `miles`) when `PHT` or `UTC+8` is absent (`disabled` in `technical`). | Pair foreign units or timezones with Philippine equivalents (`PHT`, Celsius, km). |
-| `LEX003` | Stiff Corporate Wordiness | Bloated phrases such as `utilize`, `at this point in time`, `in order to`, and `avail yourself of`. | Prefer crisp equivalents (`use`, `currently`, `to`, or standard PhEng `avail of`). |
+| `LEX002` | Uncontextualized US Units or Timezone | Per-sentence US timezones (`EST`, `PST`, case-insensitive `AM`/`PM`) and imperial units (`Fahrenheit`, `°F`, `miles`, `mph`, `lbs`, `inches`, `gallons`) without `PHT`/`UTC+8` or metric equivalents. | Pair foreign units or timezones with Philippine equivalents (`PHT`, Celsius, km, kg). |
+| `LEX003` | Stiff Corporate Wordiness | Bloated phrases (`utilize`, `at this point in time`, `as of the moment`, `in order to`, `avail yourself of`). | Prefer crisp equivalents (`use`, `currently`, `to`, or standard PhEng `avail of`). |
 | `LEX004` | Non-Standard Grammatical Form | Forms such as `irregardless`, `could of`, `should of`, `alot`, and (`formal`/`academic`/`academic-intl`) `cope up with`. | Correct to educated Standard Philippine English forms. |
+| `LEX005` | Uncountable Mass Noun Pluralization | Pluralized mass nouns (`equipments`, `informations`, `feedbacks`, `softwares`, `advices`, `evidences`; plus `researches`/`trainings` in `formal`/`academic-intl`). | Keep uncountable mass nouns singular (`equipment`, `information`, `feedback`, `research`). |
+| `LEX006` | Non-Standard Prepositional Collocation | Divergent verb-preposition pairings (`result to`, `discuss about`, `mention about`, `emphasize on`, `comprise of`, verbal `request for`, and formal `in behalf of`). | Use acrolectal pairings (`result in`, `discuss`, `emphasize`, `comprise`, `on behalf of`). |
+| `LEX007` | Double-Marked Participle or Past Inflection | Double past/participle forms (`taken cared of`, `should had`, `did not went`, `full-pledged`). | Correct to standard verbal morphology (`taken care of`, `should have`, `did not go`, `full-fledged`). |
+| `LEX008` | Transitive Verb Missing Obligatory Complement | Missing objects or prepositions (`assure that`, `avail the...`, `enable to`, bare `cannot afford.`, bare `Did you enjoy?`). | Supply obligatory complements (`assure you that`, `avail of the`, `enable users to`, `cannot afford it`). |
+| `LEX009` | Partitive Number Agreement and `majority of` Norm | Singular noun after `one of the` (`one of the main reason is...`); honors zero-article `majority of` locally and flags it only in `academic-intl`. | Pluralize nouns after `one of the`, and use `the majority of` in international journals. |
 
-The lexical module explicitly whitelists researched ICE-PHI Standard Philippine English expressions in `WHITELISTED_PHENG_FORMS` so they never trigger false positives: `avail of`, `for a while`, `based from`, `fill up`, `in the meantime`, `for the meantime`, `kindly`, `for your reference`, `rest assured`, and `please be advised`.
+The lexical module explicitly whitelists researched ICE-PHI Standard Philippine English expressions in `WHITELISTED_PHENG_FORMS` so they never trigger false positives in local profiles: `avail of`, `for a while`, `based from`, `fill up`, `in the meantime`, `for the meantime`, `kindly`, `for your reference`, `rest assured`, `please be advised`, and `majority of`.
 
-## `TENSE` Family: Temporal Aspect, Calques, Periphrasis, and Topic-Comment Structure
+## `TENSE` Family: Temporal Aspect, Modality, Calques, and Information Structure
 
-Grounded in contrastive Tagalog–English morphosyntax (Schachter & Otanes, 1972; Bautista, 2004; Borlongan, 2022), these rules address how Filipino aspectual and discourse categories map into Standard PhEng.
+Grounded in contrastive Tagalog–English morphosyntax and World Englishes verb studies (Schachter & Otanes, 1972; Bautista, 2004; Dayag, 2004; Borlongan, 2011, 2022; Yao & Collins, 2012; Collins, Borlongan, & Yao, 2014).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
 | `TENSE001` | Flattened Temporal / Aspectual Sequence | Three or more simple-tense verb chains across clauses without perfect aspect or temporal markers (`already`, `still`, `previously`). | Disambiguate completed versus ongoing states using perfect auxiliaries or temporal anchors. |
 | `TENSE002` | Unmotivated Tense-Aspect Shift Across Clauses | Coordinate clauses shifting between past and present without subordination or a temporal anchor. | Align clause tenses or supply an explicit temporal frame (`earlier ... now`). |
-| `TENSE003` | Awkward Evidential / Mirative Calque | Stacked hedging calques such as `it is said that maybe`, `they say apparently`, and `as what they say`. | Use crisp PhEng evidential periphrasis (`reportedly`, `it appears that`, `as it turns out`). |
-| `TENSE004` | Malformed Literal Tagalog-to-English Calque | Literal transfers such as `open the light`, `close the computer`, `for a while only`, `pass the paper already`, and `repeat again`. | Replace with idiomatic Standard Philippine English periphrasis. |
+| `TENSE003` | Awkward Evidential / Mirative Calque | Stacked hedges (`it is said that maybe`, `probably might`, `as what they say`) and unattributed hearsay (`some say that`, `they say that`) in formal/academic prose. | Use accountable PhEng evidentials (`reportedly`, `according to`, `it appears that`). |
+| `TENSE004` | Malformed Literal Tagalog-to-English Calque | Literal transfers (`open the light`, `for a while only`, `can able to`, `although ..., but`, `because ..., so`). | Replace with idiomatic Standard Philippine English periphrasis. |
 | `TENSE005` | Buried Contextual Anchor (Topic-Comment Structure) | Long sentences exceeding the profile word threshold that place `because`, `although`, `since`, `provided that`, or `given that` at the end. | Front the contextual, causal, or conditional frame before presenting the main clause. |
+| `TENSE006` | Present Perfect with Past Anchor or Unanchored Pluperfect | Present perfect paired with definite past time (`has submitted yesterday`) and standalone unanchored pluperfect `had` used as a formal simple past. | Use simple past with definite past times and reserve `had` for events preceding another past anchor. |
+| `TENSE007` | Unconditioned Modal `would` Over-Softening | Factual descriptions softened with unconditioned `would` (`This study would examine...`, `The algorithm would compute...`), while preserving polite `would appreciate`/`would like`. | Use direct present or future verbs for factual descriptions; reserve `would` for requests and conditionals. |
+| `TENSE008` | Tagalog Enclitic Adverb Transfer | Double-scope `only ... only`, clause-final `wait only`, `is finish already`, `also ... as well`, and bare concessive `Even <clause>,`. | Use single-scope English adverbs and explicit `even though` / `even if`. |
 
 ## `ACAD` Family: Philippine Academic and Thesis Prose
 
-Active exclusively in `academic` and `academic-intl`, these rules codify empirical research on Philippine academic stance, informality leakage, thesis lexicogrammar, and mandative subjunctive choices (Mojica, 2005; Borlongan, 2017; Gustilo et al., 2018/2019; Gamad et al., 2024).
+Active exclusively in `academic` and `academic-intl`, codifying Philippine academic stance, informality taxonomy, local thesis conventions, mandative subjunctives, and international lexical clarity (Bautista, 1997; Mojica, 2005; Salazar, 2015; Borlongan, 2017, 2022; Hyland & Jiang, 2017; Gustilo et al., 2018/2019; Gamad et al., 2024).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
 | `ACAD001` | Uncalibrated Academic Over-Boosting | Dogmatic boosters such as `proves beyond doubt`, `undeniably proves`, and `100% confirms`. | Replace with calibrated hedges (`suggests`, `indicates`, `appears to`). |
-| `ACAD002` | Informality Leakage in Academic/Thesis Prose | Colloquial fillers (`a lot of`, `kind of`, `pretty much`, `basically`, `huge`) and exclamation marks `!` in body prose. | Replace with precise academic vocabulary and declarative punctuation. |
+| `ACAD002` | Informality Leakage in Academic/Thesis Prose | Full Gustilo / Hyland & Jiang informality markers: colloquial fillers (`a lot of`, `basically`, `huge`), sentence-initial `And`/`But`/`Or`, 2nd-person `you`/`your`, `etc.`/`and so on`, unattended `This + verb`, direct body questions, and `!`. | Replace with precise academic vocabulary, noun-headed clauses, and declarative statements. |
 | `ACAD003` | Localized Philippine Thesis Lexicogrammar | `wherein`, `the researcher`, and `the researchers` (`disabled` in `academic`; `warning` in `academic-intl`). | For international journals, revise to `in which`/`where` and `this study`/`we`. |
-| `ACAD004` | British Mandative `should` Drift | Recommendation clauses using `should` (`recommended that the unit should adopt`). | Use the American-aligned bare mandative subjunctive (`recommended that the unit adopt`). |
+| `ACAD004` | Non-Subjunctive Mandative Drift | British `should`, indicative `-s`/`is`, and `does not` across verbal (`recommend`), adjectival (`essential`), and nominal (`requirement`) mandative triggers. | Use the American-aligned bare mandative subjunctive (`recommended that the unit adopt`, `essential that it be`). |
+| `ACAD005` | Localized Philippine Lexical False Friends (`academic-intl`) | Local terms and false friends (`masteral`, `take up [degree]`, `batchmate`, `celebrant`, `comfort room`, `fill up [form]`, `based from`, `salvage`) (`disabled` in `academic`; `warning` in `academic-intl`). | Revise to internationally transparent equivalents (`master's`, `pursue`, `fill out`, `based on`). |

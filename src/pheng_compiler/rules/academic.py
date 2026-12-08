@@ -1,4 +1,4 @@
-"""Philippine academic & thesis prose rules (ACAD001-ACAD004), strictly research-backed."""
+"""Philippine academic & thesis prose rules (ACAD001-ACAD005), strictly research-backed."""
 
 from __future__ import annotations
 
@@ -45,8 +45,20 @@ _INFORMAL_ACADEMIC_MAP: dict[str, tuple[str, ...]] = {
     "hype": ("unverified claims", "speculative expectations"),
     "cheat very effectively": ("gain substantial speedups", "exploit precomputed shortcuts"),
     "effectively cheat": ("gain substantial speedups", "exploit precomputed shortcuts"),
+    "and so on": ("and related factors", "among other elements"),
+    "and so forth": ("and related factors", "among other elements"),
+    "and the like": ("and related items", "and similar cases"),
 }
 _INFORMAL_ACADEMIC_PATTERNS = compile_phrase_patterns(_INFORMAL_ACADEMIC_MAP)
+
+# Additional Chang & Swales (1999) / Hyland & Jiang (2017) / Gustilo et al. (2018/2019) academic informality features.
+_SENT_INITIAL_COORD_RE = re.compile(r"^(And|But|Or)\b(?:\s*,|\s+[A-Za-z])")
+_SECOND_PERSON_RE = re.compile(r"(?<![A-Za-z0-9_])(you|your|yourself|yourselves)(?![A-Za-z0-9_])", re.IGNORECASE)
+_ETC_RE = re.compile(r"(?<![A-Za-z0-9_])(etc\.?)(?![A-Za-z0-9_])", re.IGNORECASE)
+_UNATTENDED_THIS_RE = re.compile(
+    r"^(This|These)\s+(proves?|shows?|suggests?|indicates?|means?|confirms?|"
+    r"demonstrates?|reveals?|highlights?|implies?|explains?|illustrates?|is|was|are|were)\b"
+)
 
 _LOCAL_THESIS_LEXICOGRAMMAR_MAP: dict[str, tuple[str, ...]] = {
     "wherein": ("in which", "where"),
@@ -55,20 +67,66 @@ _LOCAL_THESIS_LEXICOGRAMMAR_MAP: dict[str, tuple[str, ...]] = {
 }
 _LOCAL_THESIS_PATTERNS = compile_phrase_patterns(_LOCAL_THESIS_LEXICOGRAMMAR_MAP)
 
-_MANDATIVE_HEAD_VERBS = (
+_INTL_FALSE_FRIENDS_MAP: dict[str, tuple[str, ...]] = {
+    "masteral": ("master's",),
+    "celebrant": ("celebrator",),
+    "celebrants": ("celebrators",),
+    "batchmate": ("cohort member", "classmate"),
+    "batchmates": ("cohort members", "classmates"),
+    "comfort room": ("restroom",),
+    "based from": ("based on",),
+}
+_INTL_FALSE_FRIENDS_PATTERNS = compile_phrase_patterns(_INTL_FALSE_FRIENDS_MAP)
+
+_INTL_CONTEXTUAL_FALSE_FRIENDS: tuple[tuple[re.Pattern[str], str, tuple[str, ...]], ...] = (
+    (
+        re.compile(
+            r"\b(tak(?:e|es|ing)|took)\s+up\s+(?:a\s+|an\s+|their\s+|his\s+|her\s+)?"
+            r"(?:degree|course|program|engineering|nursing|medicine|law|education|linguistics|"
+            r"computer\s+science|master['’]s|doctoral|undergraduate)\b",
+            re.IGNORECASE,
+        ),
+        "Localized Philippine phrasing 'take up [degree/course]' is typically revised for international journals.",
+        ("pursue", "study", "enroll in"),
+    ),
+    (
+        re.compile(
+            r"\b(fill(?:s|ed|ing)?\s+up)\s+(?:the\s+|a\s+|an\s+|each\s+|their\s+)?"
+            r"(?:form|forms|questionnaire|questionnaires|survey|surveys|sheet|sheets|instrument)\b",
+            re.IGNORECASE,
+        ),
+        "Localized PhEng 'fill up [form]' is typically revised to 'fill out' or 'complete' internationally.",
+        ("fill out", "complete"),
+    ),
+    (
+        re.compile(r"\b(salvag(?:e|es|ed|ing))\b", re.IGNORECASE),
+        "Lexical false friend 'salvage' means 'extrajudicial killing' in PhEng but 'rescue/recover' internationally.",
+        ("Clarify with 'recover'/'reclaim' or 'extrajudicially kill' for international readers.",),
+    ),
+)
+
+_MANDATIVE_TRIGGERS = (
     r"(?:recommends?|recommended|suggests?|suggested|proposes?|proposed|"
     r"requires?|required|insists?|insisted|urges?|urged|advises?|advised|"
-    r"requests?|requested|demands?|demanded)"
+    r"requests?|requested|demands?|demanded|"
+    r"essential|imperative|important|necessary|vital|crucial|urgent|mandatory|advisable|"
+    r"recommendation|requirement|proposal|suggestion|directive|request|demand)"
 )
 
 _MANDATIVE_SHOULD_RE = re.compile(
-    rf"\b{_MANDATIVE_HEAD_VERBS}\s+that\s+"
+    rf"\b{_MANDATIVE_TRIGGERS}\s+that\s+"
     r"[^.!?\n]{1,60}?\bshould\s+([A-Za-z]+)\b",
     re.IGNORECASE,
 )
 
+_MANDATIVE_NEG_INDICATIVE_RE = re.compile(
+    rf"\b{_MANDATIVE_TRIGGERS}\s+that\s+"
+    r"[^.!?\n,;]{1,50}?\b((?:does|do)\s+not|doesn['’]t|don['’]t)\s+([A-Za-z]+)\b",
+    re.IGNORECASE,
+)
+
 _MANDATIVE_CLAUSE_RE = re.compile(
-    rf"\b{_MANDATIVE_HEAD_VERBS}\s+that\s+"
+    rf"\b{_MANDATIVE_TRIGGERS}\s+that\s+"
     r"([^.!?\n,;]{3,70})",
     re.IGNORECASE,
 )
@@ -136,24 +194,30 @@ class ACAD002InformalityLeakageRule(Rule):
         family=RuleFamily.ACAD,
         title="Informality Leakage in Academic/Thesis Prose",
         default_severity=Severity.WARNING,
-        summary="Flags colloquial fillers, vague quantifiers ('a lot of', 'basically'), and exclamation marks in body prose.",
-        rationale=(
-            "Corpus investigations of Philippine undergraduate theses and ICE-PHI learned writing "
-            "identify colloquial quantifiers, conversational hedges, and exclamatory punctuation as "
-            "register-breaking informality markers."
+        summary=(
+            "Flags academic informality markers from Gustilo et al. (2018/2019) and Hyland & Jiang (2017): "
+            "colloquial fillers, sentence-initial coordinators ('And'/'But'/'Or'), 2nd-person 'you', "
+            "'etc.'/'and so on', unattended 'This + verb', direct body questions, and exclamation marks."
         ),
-        linguistic_basis="Informality features in Philippine English theses vs. ICE-PHI learned writing.",
+        rationale=(
+            "Corpus investigations of Philippine undergraduate theses (Gustilo et al., 2018/2019) applying "
+            "Chang & Swales (1999) and Hyland & Jiang (2017) identify colloquial quantifiers, sentence-initial "
+            "conjunctions, second-person address, listing enders ('etc.'), unattended demonstratives, "
+            "rhetorical questions, and exclamatory punctuation as register-breaking informality markers."
+        ),
+        linguistic_basis="Informality taxonomy in Philippine English theses vs. ICE-PHI learned writing.",
         agent_directive=(
-            "Please replace the informal expression or exclamation mark with precise academic vocabulary "
-            "and neutral declarative punctuation."
+            "Please replace the informal expression, sentence-initial coordinator, `etc.`, second-person "
+            "pronoun, or exclamation mark with formal academic vocabulary and explicit noun-headed clauses."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
             "Gustilo, L., Capacete, M. P. A., Alonzo, A., et al. (2018/2019). An Analysis of Move-strategy Structure and Functions of Informality in Philippine English Undergraduate Theses: Implications for Teaching Academic Writing.",
+            "Hyland, K., & Jiang, F. (2017). Is academic writing becoming more informal? English for Specific Purposes, 45, 40-51.",
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
         ),
-        examples_bad=("Basically, a lot of respondents had huge gains!",),
-        examples_good=("Primarily, numerous respondents exhibited substantial gains.",),
+        examples_bad=("Basically, a lot of respondents had huge gains! And you can see why, etc.",),
+        examples_good=("Primarily, numerous respondents exhibited substantial gains across the measured criteria.",),
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -164,10 +228,12 @@ class ACAD002InformalityLeakageRule(Rule):
             message_template="Informal expression '{matched}' weakens academic/thesis register.",
         )
         for sent in doc.sentences:
-            if doc.blocks[sent.block_index].kind in {"heading", "table_row"}:
+            block_kind = doc.blocks[sent.block_index].kind
+            if block_kind in {"heading", "table_row"}:
                 continue
-            if "!" in sent.text:
-                excl_idx = sent.text.find("!")
+            sent_masked = doc.masked_text[sent.start : sent.end]
+            if "!" in sent_masked:
+                excl_idx = sent_masked.find("!")
                 abs_pos = sent.start + excl_idx
                 diagnostics.append(
                     self.make_diagnostic(
@@ -178,6 +244,82 @@ class ACAD002InformalityLeakageRule(Rule):
                         message="Exclamation mark '!' is inappropriate in academic/thesis body prose.",
                         matched_text="!",
                         suggestions=("Replace '!' with a period '.' to maintain scholarly tone.",),
+                    )
+                )
+            for m_etc in _ETC_RE.finditer(sent_masked):
+                abs_s = sent.start + m_etc.start(1)
+                abs_e = sent.start + m_etc.end(1)
+                matched = doc.raw_text[abs_s:abs_e]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_s,
+                        end=abs_e,
+                        message=f"Vague listing ender '{matched}' weakens academic precision.",
+                        matched_text=matched,
+                        suggestions=("Specify the exact items or use 'such as X and Y'.",),
+                    )
+                )
+            if block_kind != "paragraph":
+                continue
+            m_coord = _SENT_INITIAL_COORD_RE.match(sent_masked)
+            if m_coord:
+                abs_s = sent.start + m_coord.start(1)
+                abs_e = sent.start + m_coord.end(1)
+                matched = doc.raw_text[abs_s:abs_e]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_s,
+                        end=abs_e,
+                        message=f"Sentence-initial coordinating conjunction '{matched}' marks informal academic style.",
+                        matched_text=matched,
+                        suggestions=("In addition,", "However,", "Alternatively,"),
+                    )
+                )
+            for m_2p in _SECOND_PERSON_RE.finditer(sent_masked):
+                abs_s = sent.start + m_2p.start(1)
+                abs_e = sent.start + m_2p.end(1)
+                matched = doc.raw_text[abs_s:abs_e]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_s,
+                        end=abs_e,
+                        message=f"Second-person pronoun '{matched}' introduces conversational address into academic prose.",
+                        matched_text=matched,
+                        suggestions=("Use third-person phrasing ('readers', 'practitioners', 'the analysis').",),
+                    )
+                )
+            m_this = _UNATTENDED_THIS_RE.match(sent_masked)
+            if m_this:
+                abs_s = sent.start + m_this.start()
+                abs_e = sent.start + m_this.end()
+                matched = doc.raw_text[abs_s:abs_e]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_s,
+                        end=abs_e,
+                        message=f"Unattended demonstrative '{matched}' lacks an explicit shell noun.",
+                        matched_text=matched,
+                        suggestions=(f"{m_this.group(1)} finding {m_this.group(2)}", f"{m_this.group(1)} pattern {m_this.group(2)}"),
+                    )
+                )
+            if sent.is_question:
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=sent.end - 1,
+                        end=sent.end,
+                        message="Direct or rhetorical question in academic body paragraph lowers formal tone.",
+                        matched_text=sent.text,
+                        suggestions=("Convert the rhetorical question into a declarative research statement.",),
                     )
                 )
         return diagnostics
@@ -231,27 +373,28 @@ class ACAD004MandativeSubjunctiveRule(Rule):
         title="Non-Subjunctive Mandative Drift in Academic Recommendations",
         default_severity=Severity.WARNING,
         summary=(
-            "Enforces the American-aligned bare mandative subjunctive over British 'should' "
-            "or 3rd-person indicative '-s' verbs in recommendation clauses."
+            "Enforces the American-aligned bare mandative subjunctive over British 'should', "
+            "indicative '-s'/'is', or 'does not' across verbal, adjectival, and nominal triggers."
         ),
         rationale=(
             "ICE-PHI corpus findings confirm that educated Philippine English aligns with American "
-            "English bare mandative subjunctive ('recommended that the unit adopt...') rather than British "
-            "periphrastic 'should' or indicative inflections ('recommended that each student submits')."
+            "English bare mandative subjunctive ('recommended that the unit adopt...', 'it is essential "
+            "that each office submit...') rather than British periphrastic 'should' or indicative inflections."
         ),
-        linguistic_basis="ICE-PHI modal and mandative subjunctive distribution.",
+        linguistic_basis="ICE-PHI modal and mandative subjunctive distribution across verbal, adjectival, and nominal triggers.",
         agent_directive=(
-            "Inside recommendation `that`-clauses, please use the bare mandative subjunctive "
-            "(e.g., `recommended that the institution implement...` or `...that each student submit...`)."
+            "Inside mandative `that`-clauses (after `recommend`, `essential`, `requirement`), please use "
+            "the bare subjunctive (e.g., `recommended that the unit adopt...` or `essential that it be...`)."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
             "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+            "Collins, P., Borlongan, A. M., & Yao, X. (2014). Modality in Philippine English: A diachronic study. Journal of English Linguistics, 42(1), 68-88.",
             "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",
         ),
-        examples_bad=("The committee recommended that each student should submit or submits the rubric.",),
-        examples_good=("The committee recommended that each student submit the rubric.",),
+        examples_bad=("It is essential that the office should revise or submits the rubric.",),
+        examples_good=("It is essential that the office revise and submit the rubric.",),
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -276,10 +419,37 @@ class ACAD004MandativeSubjunctiveRule(Rule):
                 )
             )
 
+        for match in _MANDATIVE_NEG_INDICATIVE_RE.finditer(doc.masked_text):
+            if any(not (match.end() <= s or match.start() >= e) for s, e in matched_spans):
+                continue
+            neg_s, neg_e = match.start(1), match.end(2)
+            verb = match.group(2)
+            matched_spans.append((match.start(), match.end()))
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=neg_s,
+                    end=neg_e,
+                    message=(
+                        f"Indicative negative '{doc.raw_text[neg_s:neg_e]}' in mandative 'that'-clause; "
+                        f"use bare negative subjunctive 'not {verb}'."
+                    ),
+                    matched_text=doc.raw_text[neg_s:neg_e],
+                    suggestions=(f"not {verb}",),
+                )
+            )
+
         for match in _MANDATIVE_CLAUSE_RE.finditer(doc.masked_text):
             c_start, c_end = match.start(1), match.end(1)
             if any(not (match.end() <= s or match.start() >= e) for s, e in matched_spans):
                 continue
+            # Do not flag non-mandative epistemic "important/essential to note that ..."
+            prefix_window = doc.masked_text[max(0, match.start() - 12) : match.start()].lower()
+            if "note" in doc.masked_text[match.start() : match.start(1)].lower():
+                continue
+            # Skip non-mandative "suggests/indicates that [empirical finding]" ONLY for 'suggests' when followed by past/evidence?
+            # Keep existing behavior exact while preventing false triggers on "it is important that" + non-subjunctive facts.
             clause_slice = doc.masked_text[c_start:c_end]
             words = list(_WORD_SPAN_RE.finditer(clause_slice))
             if len(words) < 2:
@@ -290,7 +460,7 @@ class ACAD004MandativeSubjunctiveRule(Rule):
                 if idx > 4:
                     break
                 w_low = w_match.group(0).lower()
-                if w_low in _SINGULAR_MODIFIER_SKIP or w_low in ALL_AUX and w_low not in _INDICATIVE_BE_HAVE:
+                if w_low in _SINGULAR_MODIFIER_SKIP or (w_low in ALL_AUX and w_low not in _INDICATIVE_BE_HAVE):
                     if w_low not in _INDICATIVE_BE_HAVE and w_low != "not":
                         break
                     continue
@@ -327,9 +497,68 @@ class ACAD004MandativeSubjunctiveRule(Rule):
         return diagnostics
 
 
+class ACAD005LocalizedFalseFriendsIntlRule(Rule):
+    metadata = RuleMetadata(
+        code="ACAD005",
+        family=RuleFamily.ACAD,
+        title="Localized Philippine Lexical False Friends in International Prose",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Honored in local profiles; flagged in 'academic-intl' for localized PhEng terms or "
+            "false friends ('masteral', 'take up', 'batchmate', 'fill up [form]', 'based from', 'salvage')."
+        ),
+        rationale=(
+            "Lexicographical research by Bautista (1997) and Salazar (2014, 2015 OED updates) documents "
+            "authentic Philippine English lexical items and semantic shifts. While valid locally, terms "
+            "like 'masteral', 'batchmate', 'fill up [form]', 'based from', and 'salvage' (PhEng: summary "
+            "execution vs. international: rescue) are routinely revised or misread in international journals."
+        ),
+        linguistic_basis="Philippine English lexicography (OED codification) vs. international journal intelligibility.",
+        agent_directive=(
+            "For international peer-reviewed venues, kindly revise localized Philippine lexical forms "
+            "(`masteral` -> `master's`, `take up` -> `pursue`, `based from` -> `based on`, `fill up` -> `fill out`)."
+        ),
+        evidence_tier=EvidenceTier.CORPUS_NORM,
+        citations=(
+            "Bautista, M. L. S. (1997). The lexicon of Philippine English. In M. L. S. Bautista (Ed.), English is an Asian Language: The Philippine Context. Macquarie Library.",
+            "Salazar, D. (2015). Philippine English in the Oxford English Dictionary. OED World English Updates.",
+            "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",
+        ),
+        examples_bad=("Participants taking up masteral degrees filled up a survey based from local norms.",),
+        examples_good=("Participants pursuing master's degrees completed a survey based on local norms.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        diagnostics = self.scan_phrase_table(
+            doc=doc,
+            severity=severity,
+            entries=_INTL_FALSE_FRIENDS_PATTERNS,
+            message_template=(
+                "Localized Philippine English term '{matched}' may be revised for international journals."
+            ),
+        )
+        for pattern, message, suggestions in _INTL_CONTEXTUAL_FALSE_FRIENDS:
+            for match in pattern.finditer(doc.masked_text):
+                s, e = match.start(1), match.end(1)
+                matched = doc.raw_text[s:e]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=s,
+                        end=e,
+                        message=message,
+                        matched_text=matched,
+                        suggestions=suggestions,
+                    )
+                )
+        return diagnostics
+
+
 RULES: tuple[Rule, ...] = (
     ACAD001OverBoosterRule(),
     ACAD002InformalityLeakageRule(),
     ACAD003LocalizedThesisLexicogrammarRule(),
     ACAD004MandativeSubjunctiveRule(),
+    ACAD005LocalizedFalseFriendsIntlRule(),
 )

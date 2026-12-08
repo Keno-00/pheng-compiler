@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 
 [[package]]
@@ -674,7 +674,7 @@ wheels = [
 
 [[package]]
 name = "pheng-compiler"
-version = "0.3.0"
+version = "0.6.0"
 source = { editable = "." }
 
 [package.optional-dependencies]

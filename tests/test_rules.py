@@ -1,4 +1,4 @@
-"""Unit tests covering all 24 strictly cited rules, citation contract, and PhEng precedence."""
+"""Unit tests covering all 37 strictly cited rules, citation contract, and PhEng precedence."""
 
 import pytest
 
@@ -45,6 +45,7 @@ from pheng_compiler.rules.base import Rule, RuleRegistry
             "The check ran cleanly. It updated the log. The report is ready.",
             "general",
         ),
+        ("DISC006", "The records were incomplete, so the office postponed the audit.", "formal"),
         ("PRAG001", "Obviously, you failed to verify the file. Simply run the reset.", "general"),
         ("PRAG003", "We don't think this option can't work in practice.", "general"),
         (
@@ -56,9 +57,15 @@ from pheng_compiler.rules.base import Rule, RuleRegistry
             ),
             "formal",
         ),
+        ("PRAG005", "Kindly please review the aforementioned memo as per our agreement.", "formal"),
         ("LEX002", "The maintenance window begins at 9:00 AM EST when ambient temperature hits 85 Fahrenheit.", "general"),
         ("LEX003", "At this point in time, you can utilize this portal with regards to your inquiry.", "general"),
         ("LEX004", "Irregardless of the delay, we could of managed to cope up with the load.", "formal"),
+        ("LEX005", "The laboratory acquired new equipments and collected feedbacks.", "formal"),
+        ("LEX006", "This delay will result to issues when we discuss about the budget.", "formal"),
+        ("LEX007", "All pending items have already been taken cared of by the unit.", "formal"),
+        ("LEX008", "We assure that applicants may avail the discount immediately.", "formal"),
+        ("LEX009", "This bottleneck is one of the main reason for the scheduling delay.", "formal"),
         ("TENSE001", "The team deployed the patch, updated the schema, and notified users.", "general"),
         ("TENSE002", "The server crashed at midnight, and the monitor restarts without warning.", "general"),
         ("TENSE003", "It is said that maybe the deadline moved, as what they say.", "general"),
@@ -72,10 +79,14 @@ from pheng_compiler.rules.base import Rule, RuleRegistry
             ),
             "general",
         ),
+        ("TENSE006", "The committee has submitted the endorsement report yesterday.", "formal"),
+        ("TENSE007", "This study would examine how the algorithm would compute latency.", "academic"),
+        ("TENSE008", "Even he was tired, he only had two hours only to finish.", "general"),
         ("ACAD001", "The survey undeniably proves that the intervention 100% confirms our claim.", "academic"),
         ("ACAD002", "Basically, a lot of respondents showed huge improvement!", "academic"),
         ("ACAD003", "The researcher designed an instrument wherein participants rated each item.", "academic-intl"),
         ("ACAD004", "The committee recommended that the university should revise the rubric.", "academic"),
+        ("ACAD005", "Participants taking up masteral degrees filled up a survey based from local norms.", "academic-intl"),
     ],
 )
 def test_every_rule_triggers_on_targeted_input(code: str, sample: str, profile: str) -> None:

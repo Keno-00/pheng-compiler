@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Iterable
 
 from pheng_compiler.models import (
@@ -62,6 +63,7 @@ class PhengCompiler:
 
         doc = parse_document(text, analyzer=self.analyzer)
         stylometry = analyze_stylometry(doc)
+        doc = replace(doc, stylometry=stylometry)
         raw_diagnostics: list[Diagnostic] = []
 
         for rule in self.registry.all_rules():

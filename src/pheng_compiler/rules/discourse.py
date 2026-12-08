@@ -1,4 +1,4 @@
-"""Discourse & structural cadence rules (DISC001, DISC003, DISC004, DISC005)."""
+"""Discourse & structural cadence rules (DISC001, DISC003-DISC006)."""
 
 from __future__ import annotations
 
@@ -28,6 +28,15 @@ _OPENING_SIGNPOST_RE = re.compile(
 )
 
 _BOLD_LEAD_BULLET_RE = re.compile(r"^\*\*[^*\n]{2,50}?(?:[:\-–—]\*\*|\*\*\s*[:\-–—])")
+
+_SENT_INITIAL_SO_RE = re.compile(
+    r"^So(?:\s*,|\s+(?!far\b|long\b|much\b|many\b|few\b|that\b|as\b)[A-Za-z]+)",
+)
+_COORD_RESULTATIVE_SO_RE = re.compile(
+    r",\s+(so)\s+(?!that\b|as\s+to\b|much\b|many\b|far\b|few\b|long\b|well\b|often\b|little\b)"
+    r"(?:the|a|an|this|that|these|those|it|they|we|he|she|there|our|their|its|most|all|many|some|each|every|[A-Z][a-z]+)\b",
+    re.IGNORECASE,
+)
 
 
 class DISC001ImperativeWallRule(Rule):
@@ -280,9 +289,86 @@ class DISC005ParatacticFlatnessRule(Rule):
         )
 
 
+class DISC006ColloquialResultativeSoRule(Rule):
+    metadata = RuleMetadata(
+        code="DISC006",
+        family=RuleFamily.DISC,
+        title="Colloquial Resultative 'so' in Formal/Academic Prose",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags spoken-register resultative ', so' or sentence-initial 'So,' in formal and academic "
+            "registers, guiding toward explicit PhEng signposts ('thus', 'therefore', 'consequently')."
+        ),
+        rationale=(
+            "Tagalog separates resultative conjunction ('kaya'/'samakatuwid') from degree intensification "
+            "('sobra'/'napaka-'), whereas English 'so' overloads both roles. Corpus studies of Philippine "
+            "academic writing confirm that formal Standard PhEng favors explicit conjunctive signposts "
+            "('thus', 'therefore', 'consequently') over colloquial coordinating 'so'."
+        ),
+        linguistic_basis=(
+            "Register-based connector stratification in Philippine academic writing and contrastive "
+            "Tagalog-English causal-resultative mapping."
+        ),
+        agent_directive=(
+            "In formal and academic prose, kindly replace colloquial resultative `so` with an explicit "
+            "logical signpost such as `thus`, `therefore`, or `consequently`."
+        ),
+        evidence_tier=EvidenceTier.CORPUS_NORM,
+        citations=(
+            "Gustilo, L., Capacete, M. P. A., Alonzo, A., et al. (2018/2019). An Analysis of Move-strategy Structure and Functions of Informality in Philippine English Undergraduate Theses: Implications for Teaching Academic Writing.",
+            "Hyland, K., & Jiang, F. (2017). Is academic writing becoming more informal? English for Specific Purposes, 45, 40-51.",
+            "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
+            "Schachter, P., & Otanes, F. T. (1972). Tagalog Reference Grammar. University of California Press.",
+        ),
+        examples_bad=("The data were incomplete, so the panel postponed the review.",),
+        examples_good=("The data were incomplete; thus, the panel postponed the review.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        diagnostics: list[Diagnostic] = []
+        for sent in doc.sentences:
+            if doc.blocks[sent.block_index].kind in {"heading", "table_row"}:
+                continue
+            sent_masked = doc.masked_text[sent.start : sent.end]
+            init_m = _SENT_INITIAL_SO_RE.match(sent_masked)
+            if init_m:
+                abs_start = sent.start + init_m.start()
+                abs_end = abs_start + 2
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_start,
+                        end=abs_end,
+                        message="Sentence-initial colloquial 'So' weakens formal/academic register.",
+                        matched_text=doc.raw_text[abs_start:abs_end],
+                        suggestions=("Thus,", "Therefore,", "Consequently,"),
+                    )
+                )
+            for m in _COORD_RESULTATIVE_SO_RE.finditer(sent_masked):
+                abs_start = sent.start + m.start(1)
+                abs_end = sent.start + m.end(1)
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_start,
+                        end=abs_end,
+                        message=(
+                            "Colloquial resultative ', so' in formal/academic prose; "
+                            "prefer an explicit logical signpost."
+                        ),
+                        matched_text=doc.raw_text[abs_start:abs_end],
+                        suggestions=("; thus,", "; therefore,", "; consequently,"),
+                    )
+                )
+        return diagnostics
+
+
 RULES: tuple[Rule, ...] = (
     DISC001ImperativeWallRule(),
     DISC003SignpostingRule(),
     DISC004BulletBloatRule(),
     DISC005ParatacticFlatnessRule(),
+    DISC006ColloquialResultativeSoRule(),
 )

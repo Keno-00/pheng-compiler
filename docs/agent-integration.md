@@ -23,7 +23,7 @@ uv run pheng explain TENSE004 --format human
 # Load the positive Standard PhEng voice rejuicer brief before drafting
 uv run pheng brief --profile academic --format human
 
-# List all 26 rules and their effective severities for a profile
+# List all 37 rules and their effective severities for a profile
 uv run pheng rules --profile academic --format json
 ```
 
@@ -57,7 +57,8 @@ uv run pheng rules --profile academic --format json
       "DISC": 100,
       "PRAG": 100,
       "LEX": 100,
-      "TENSE": 100
+      "TENSE": 100,
+      "ACAD": 100
     },
     "error_count": 3,
     "warning_count": 0,
@@ -90,7 +91,25 @@ uv run pheng rules --profile academic --format json
     "words": 7,
     "paragraphs": 1,
     "list_items": 0,
-    "headings": 0
+    "headings": 0,
+    "stylometry": {
+      "tricolon_count": 0,
+      "tricolon_per_100_words": 0.0,
+      "antithesis_count": 0,
+      "dramatic_colon_count": 0,
+      "sentence_length_cv": 0.0,
+      "opener_entropy": 1.0,
+      "body_word_count": 7,
+      "body_paragraph_count": 1
+    }
+  },
+  "voice_rejuicer": {
+    "profile": "general",
+    "information_order": "Frame (context, condition, or reason) -> Core Claim -> Supporting Detail...",
+    "exemplar_good": "Commuter volume across Metro Manila continues to exceed existing road capacity...",
+    "targeted_tips": [
+      "Express Filipino pragmatic nuances via pure English periphrasis (`kindly`, `for the meantime`, `reportedly`)."
+    ]
   }
 }
 ```
@@ -114,7 +133,7 @@ In addition, `pheng-compiler` ships a zero-dependency JSON-RPC 2.0 server over `
 
 | Tool Name | Required Arguments | Optional Arguments | Behavior |
 | --- | --- | --- | --- |
-| `check_pheng` | `text` | `profile`, `strict`, `disabled_rules` | Compiles draft text and returns JSON diagnostics, `structuredContent`, plus `voice_rejuicer` when failed. |
+| `check_pheng` | `text` | `profile`, `strict`, `disabled_rules` | Compiles draft text and returns JSON diagnostics, `structuredContent`, plus diagnostic-aware `voice_rejuicer` whenever errors or warnings occur. |
 | `explain_rule` | `code` | `none` | Returns linguistic rationale, directive, and bad/good examples for a rule. |
 | `list_rules` | `none` | `family`, `profile` | Lists rules with effective severities under the chosen profile. |
 | `get_register_brief` | `none` | `profile` | Returns positive PhEng information order, research anchors, and good/bad exemplars. |

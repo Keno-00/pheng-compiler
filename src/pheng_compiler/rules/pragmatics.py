@@ -1,4 +1,4 @@
-"""Pragmatics & polite register rules (PRAG001, PRAG003, PRAG004)."""
+"""Pragmatics & polite register rules (PRAG001, PRAG003-PRAG005)."""
 
 from __future__ import annotations
 
@@ -33,12 +33,28 @@ _CONTRACTION_RE = re.compile(
 )
 
 _WARM_CLOSING_RE = re.compile(
-    r"\b(?:please\s+let\s+me\s+know|feel\s+free\s+to|happy\s+to\s+help|glad\s+to\s+assist|"
+    r"\b(?:please\s+let\s+(?:me|us)\s+know|do\s+let\s+(?:me|us)\s+know|let\s+(?:me|us)\s+know|"
+    r"feel\s+free\s+to|happy\s+to\s+help|glad\s+to\s+assist|we\s+remain\s+available|"
     r"should\s+you\s+need|if\s+you\s+have\s+(?:any\s+)?questions|kindly\s+reach\s+out|"
-    r"do\s+let\s+me\s+know|hope\s+this\s+(?:helps|clarifies)|thank\s+you|best\s+regards|"
-    r"sincerely|respectfully|for\s+your\s+guidance)\b",
+    r"please\s+do\s+not\s+hesitate\s+to|we\s+look\s+forward\s+to|"
+    r"hope\s+this\s+(?:helps|clarifies)|thank\s+you(?:\s+for\s+your)?|best\s+regards|"
+    r"sincerely|respectfully|for\s+your\s+(?:guidance|information\s+and\s+guidance)|"
+    r"your\s+prompt\s+attention)\b",
     re.IGNORECASE,
 )
+
+_PLEONASM_AND_ARCHAISM_MAP: dict[str, tuple[str, ...]] = {
+    "kindly please": ("please", "kindly"),
+    "please kindly": ("please", "kindly"),
+    "as per": ("according to", "under", "in accordance with"),
+    "for your perusal": ("for your review", "for your reference"),
+    "please be guided accordingly": ("for your guidance", "please take note of these guidelines"),
+    "herewith": ("attached", "with this document"),
+    "hereto": ("to this document",),
+    "aforementioned": ("mentioned earlier", "above"),
+    "duly noted": ("noted", "acknowledged"),
+}
+_PLEONASM_AND_ARCHAISM_PATTERNS = compile_phrase_patterns(_PLEONASM_AND_ARCHAISM_MAP)
 
 
 class PRAG001BrusqueDirectiveRule(Rule):
@@ -163,8 +179,49 @@ class PRAG004AbruptClosingRule(Rule):
         return []
 
 
+class PRAG005PolitenessPleonasmAndArchaismRule(Rule):
+    metadata = RuleMetadata(
+        code="PRAG005",
+        family=RuleFamily.PRAG,
+        title="Politeness Pleonasm or Bureaucratic Archaism",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags stacked politeness pleonasms ('kindly please') and archaic bureaucratic "
+            "formulas ('as per', 'for your perusal', 'herewith', 'aforementioned')."
+        ),
+        rationale=(
+            "While single courtesy markers such as 'kindly' and 'for your reference' are established "
+            "Standard Philippine English norms, stacking 'kindly please' or relying on archaic "
+            "office formulas ('for your perusal', 'as per', 'please be guided accordingly') makes "
+            "modern correspondence stiff and redundant."
+        ),
+        linguistic_basis="Modern Standard Philippine English pragmatic economy vs. colonial-era clerical archaisms.",
+        agent_directive=(
+            "Kindly keep politeness crisp using one courtesy marker (`please` or `kindly`) and replace "
+            "archaic office formulas with clear modern Standard Philippine English."
+        ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=(
+            "Gonzalez, A. (1983). When does an error become a feature of Philippine English? In R. B. Noss (Ed.), Varieties of English in Southeast Asia (pp. 150-172). SEAMEO RELC.",
+            "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
+            "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",
+        ),
+        examples_bad=("Kindly please review the aforementioned memo herewith as per our email.",),
+        examples_good=("Please review the attached memo mentioned earlier according to our email.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        return self.scan_phrase_table(
+            doc=doc,
+            severity=severity,
+            entries=_PLEONASM_AND_ARCHAISM_PATTERNS,
+            message_template="Redundant politeness stack or archaic office formula '{matched}' detected.",
+        )
+
+
 RULES: tuple[Rule, ...] = (
     PRAG001BrusqueDirectiveRule(),
     PRAG003CasualContractionRule(),
     PRAG004AbruptClosingRule(),
+    PRAG005PolitenessPleonasmAndArchaismRule(),
 )

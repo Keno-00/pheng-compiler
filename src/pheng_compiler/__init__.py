@@ -12,7 +12,7 @@ from pheng_compiler.models import (
     Severity,
     Span,
 )
-from pheng_compiler.rejuicer import RegisterBrief, get_register_brief
+from pheng_compiler.rejuicer import RegisterBrief, build_diagnostic_rejuicer, get_register_brief
 
 __all__ = [
     "CompileResult",
@@ -26,8 +26,9 @@ __all__ = [
     "ScoreBreakdown",
     "Severity",
     "Span",
+    "build_diagnostic_rejuicer",
     "compile_text",
     "get_register_brief",
 ]
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"

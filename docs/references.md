@@ -11,17 +11,25 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 | Batas Pambansa Blg. 8 (1978) | Established the metric system as the official standard of weights and measures in the Philippines. | `LEX002` |
 | Gonzalez (1983) | Formulated criteria separating stabilized Philippine English features from learners' errors. | `DISC001`, `PRAG001`, `PRAG004`, `LEX003`, `LEX004` |
 | Kachru (1985) | Positioned Philippine English within the institutionalized Outer Circle framework. | Core architecture, `docs/linguistic-foundation.md` |
-| Bautista (2000) | Documented Standard Philippine English grammar, orthography, and discourse collocations. | `AI003`, `DISC001`, `PRAG001`, `PRAG004`, `LEX003`, `LEX004`, `ACAD004` |
-| Bautista (2004) | Analyzed systematic modal and periphrastic verb patterns in Philippine English. | `TENSE001`–`TENSE005` |
-| Bautista, Lising, & Dayag (2004) | Provided the ICE-PHI empirical corpus of educated written and spoken Philippine English. | `AI003`, `DISC003`, `PRAG003`, `LEX003`, `LEX004`, `ACAD002`–`ACAD004` |
+| Bautista (1997) | Cataloged the distinct lexicon and semantic shifts of Philippine English. | `ACAD005` |
+| Bautista (2000) | Documented Standard Philippine English grammar, orthography, prepositions, mass nouns, transitivity, and discourse collocations. | `AI003`, `DISC001`, `PRAG001`, `PRAG004`, `PRAG005`, `LEX003`–`LEX009`, `TENSE008`, `ACAD004` |
+| Bautista (2004) | Analyzed systematic modal `would` and periphrastic verb patterns in Philippine English prose. | `TENSE001`–`TENSE005`, `TENSE007` |
+| Dayag (2004) | Investigated evidentiality and quotative attribution in Philippine English and Filipino newspaper editorials. | `TENSE003` |
+| Bautista, Lising, & Dayag (2004) | Provided the ICE-PHI empirical corpus of educated written and spoken Philippine English. | `AI003`, `DISC003`, `PRAG003`, `LEX003`–`LEX009`, `TENSE006`, `TENSE007`, `ACAD002`–`ACAD004` |
 | Mojica (2005) | Investigated hedges and boosters displaying commitment and detachment in Philippine academic papers. | `ACAD001` |
-| Bautista & Bolton (2008) | Synthesized linguistic, historical, and stylistic perspectives on Philippine English. | `PUR001`–`PUR003` |
+| Bautista & Bolton (2008) | Synthesized linguistic, historical, grammatical, and stylistic perspectives on Philippine English. | `PUR001`–`PUR003`, `LEX006`, `LEX008`, `LEX009` |
+| Borlongan (2011) | Detailed Philippine English verbal grammar, perfect-preterit alternation, and participle morphology. | `LEX007`, `TENSE006` |
+| Yao & Collins (2012) | Analyzed present perfect vs. preterit distribution across World Englishes including ICE-PHI. | `TENSE006` |
 | Republic Act No. 10535 (2013) | Established Philippine Standard Time (`PHT`, `UTC+8`) across Philippine institutions. | `LEX002` |
+| Collins, Borlongan, & Yao (2014) | Tracked diachronic shifts in central modals (`would`, `should`, `must`, `shall`) in Philippine English. | `TENSE007`, `ACAD004` |
+| Salazar (2015) | Documented Philippine English lexicographical codification and OED updates. | `LEX005`, `LEX007`, `ACAD005` |
 | Borlongan (2017) | Documented localized genre conventions and self-reference in Philippine dissertation writing. | `ACAD003` |
-| Gustilo et al. (2018/2019) | Analyzed rhetorical moves and informality markers in Philippine English undergraduate theses. | `PRAG003`, `ACAD002` |
+| Hyland & Jiang (2017) | Codified academic informality markers (initial coordinators, 2nd-person pronouns, listing enders, contractions). | `DISC006`, `ACAD002` |
+| Gustilo et al. (2018/2019) | Analyzed rhetorical moves and informality markers in Philippine English undergraduate theses. | `DISC006`, `PRAG003`, `ACAD002` |
+| Borlongan & Lim (2020) | Compiled the Philippine English morphosyntactic profile in the Electronic World Atlas of Varieties of English (eWAVE 3.0). | `LEX009` |
 | Gustilo et al. (2021) | Mapped metadiscourse markers across rhetorical moves in research article abstracts. | `AI001` (PhEng frame marker precedence) |
-| Borlongan (2022) | Updated structural, pragmatic, and grammatical profiles of Philippine English. | `TENSE001`–`TENSE005`, `ACAD003`, `ACAD004`, `profiles.py` |
-| Gamad et al. (2024) | Compared interactive transitions and hedges in Philippine English vs. American and Chinese research articles. | `AI001` (precedence), `DISC003`, `DISC005`, `ACAD001` |
+| Borlongan (2022) | Updated structural, pragmatic, and grammatical profiles of Philippine English. | `PRAG005`, `LEX005`–`LEX007`, `TENSE001`–`TENSE008`, `ACAD003`–`ACAD005`, `profiles.py` |
+| Gamad et al. (2024) | Compared interactive transitions and hedges in Philippine English vs. American and Chinese research articles. | `AI001` (precedence), `DISC003`, `DISC005`, `DISC006`, `ACAD001` |
 | Model Context Protocol Specification (2024–2025) | Defined JSON-RPC 2.0 `stdio` transport and tool-calling schemas for agent integration. | `mcp_server.py`, `cli.py` |
 | Paech et al. (2026) | Quantified RLHF-induced repetitive lexical tics in LLM outputs (`ICLR 2026`). | `AI001` |
 | Shaib et al. (2026) | Established a formal taxonomy for AI slop including lists-as-responses and rigid scaffolding (`COLM 2026`). | `AI001`, `AI002`, `DISC004` |
@@ -69,31 +77,55 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
     Contemporary handbook synthesizing corpus and sociolinguistic findings on Philippine English verbs, mandative subjunctives, and register variation.
 
 13. **Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024).** "Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines." *BRU ELT Journal*.
-    Compares metadiscourse markers across Philippine English, American English, and Chinese English research articles, grounding `DISC003` and `ACAD001`.
+    Compares metadiscourse markers across Philippine English, American English, and Chinese English research articles, grounding `DISC003`, `DISC006`, and `ACAD001`.
+
+14. **Bautista, M. L. S. (1997).** "The lexicon of Philippine English." In M. L. S. Bautista (Ed.), *English is an Asian Language: The Philippine Context*. Macquarie Library.
+    Maps localized Philippine English vocabulary and semantic shifts, grounding `ACAD005`.
+
+15. **Dayag, D. T. (2004).** "Evidentiality in Philippine English and Filipino newspaper editorials." *Philippine Journal of Linguistics*, 35(2), 91–111.
+    Documents inferential and quotative evidential norms in Philippine English editorial prose, grounding `TENSE003`.
+
+16. **Borlongan, A. M. (2011).** *A Grammar of the Verb in Philippine English*. Manila: De La Salle University.
+    Comprehensive ICE-PHI description of Philippine English verb morphology, tense-aspect distribution, and participle forms, grounding `LEX007` and `TENSE006`.
+
+17. **Yao, X., & Collins, P. (2012).** "The present perfect in World Englishes." *World Englishes*, 31(3), 386–403.
+    Comparative corpus investigation of present perfect versus simple past alternation across ten English varieties including ICE-PHI, grounding `TENSE006`.
+
+18. **Collins, P., Borlongan, A. M., & Yao, X. (2014).** "Modality in Philippine English: A diachronic study." *Journal of English Linguistics*, 42(1), 68–88.
+    Tracks central modal and quasi-modal usage from Phil-Brown to ICE-PHI, grounding `TENSE007` and `ACAD004`.
+
+19. **Salazar, D. (2015).** *Philippine English in the Oxford English Dictionary*. OED World English Updates.
+    Documents the global lexicographical codification of Philippine English vocabulary and usage norms, grounding `LEX005`, `LEX007`, and `ACAD005`.
+
+20. **Hyland, K., & Jiang, F. (2017).** "Is academic writing becoming more informal?" *English for Specific Purposes*, 45, 40–51.
+    Adapts Chang & Swales' (1999) informality taxonomy (sentence-initial conjunctions, second-person pronouns, listing enders, contractions, questions), grounding `DISC006` and `ACAD002`.
+
+21. **Borlongan, A. M., & Lim, J. H. (2020).** *Philippine English profile*. In B. Kortmann, K. Lunkenheimer, & K. Ehret (Eds.), *The Electronic World Atlas of Varieties of English (eWAVE 3.0)*.
+    Catalogs pervasive and intermediate morphosyntactic features of Philippine English including article and partitive variation, grounding `LEX009`.
 
 ### Contrastive Tagalog Grammar and Statutory Standards
 
-14. **Schachter, P., & Otanes, F. T. (1972).** *Tagalog Reference Grammar*. Berkeley: University of California Press.
-    Authoritative reference on Tagalog aspectual morphology, enclitic evidential/mirative particles, and topic-comment clause structure (`PUR001`, `TENSE001`–`TENSE005`).
+22. **Schachter, P., & Otanes, F. T. (1972).** *Tagalog Reference Grammar*. Berkeley: University of California Press.
+    Authoritative reference on Tagalog aspectual morphology, enclitic evidential/mirative particles, and topic-comment clause structure (`PUR001`, `DISC006`, `TENSE001`–`TENSE008`).
 
-15. **Batas Pambansa Blg. 8 (1978).** *An Act Defining the Metric System and Its Units, Providing for Its Implementation and for Other Purposes*. Republic of the Philippines.
+23. **Batas Pambansa Blg. 8 (1978).** *An Act Defining the Metric System and Its Units, Providing for Its Implementation and for Other Purposes*. Republic of the Philippines.
     Establishes metric units nationwide, grounding `LEX002`.
 
-16. **Republic Act No. 10535 (2013).** *The Philippine Standard Time (PST) Act of 2013*. Congress of the Philippines.
+24. **Republic Act No. 10535 (2013).** *The Philippine Standard Time (PST) Act of 2013*. Congress of the Philippines.
     Mandates Philippine Standard Time (`PHT`, `UTC+8`) across Philippine institutions, grounding `LEX002`.
 
 ### Empirical AI-Slop Detection (2025–2026) and Agent Tooling
 
-17. **Paech et al. (2026).** *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. International Conference on Learning Representations (ICLR 2026).
+25. **Paech et al. (2026).** *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. International Conference on Learning Representations (ICLR 2026).
     Quantifies RLHF-driven lexical overrepresentation in LLM outputs relative to human baselines, grounding `AI001`.
 
-18. **Shaib et al. (2026).** *Measuring AI 'Slop' in Text*. Conference on Language Modeling (COLM 2026).
+26. **Shaib et al. (2026).** *Measuring AI 'Slop' in Text*. Conference on Language Modeling (COLM 2026).
     Establishes an empirical taxonomy for AI slop including excessive lists-as-responses (`DISC004`) and repetitive rhetorical scaffolding (`AI001`, `AI002`).
 
-19. **Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).**
+27. **Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).**
     Biber-style multi-dimensional comparison of GPT-4o and Llama 3 corpora against parallel human prose, documenting rigid rhetorical contrast scaffolding (`AI002`).
 
-20. **Park, Jeong, & Kim (2026).** Empirical study on English editing and AI detector false positives against non-native academic writing. *Empirical Methods in Natural Language Processing (EMNLP 2026)*.
+28. **Park, Jeong, & Kim (2026).** Empirical study on English editing and AI detector false positives against non-native academic writing. *Empirical Methods in Natural Language Processing (EMNLP 2026)*.
     Demonstrates why Outer Circle and non-native academic prose must never be judged by naive AI-detector heuristics, underpinning `PhEng > AI-Slop` precedence and `PUR003`.
 
-21. **Model Context Protocol (MCP) Specification (2024–2025).** JSON-RPC 2.0 `stdio` transport and structured tool-calling conventions implemented in `src/pheng_compiler/mcp_server.py`.
+29. **Model Context Protocol (MCP) Specification (2024–2025).** JSON-RPC 2.0 `stdio` transport and structured tool-calling conventions implemented in `src/pheng_compiler/mcp_server.py`.

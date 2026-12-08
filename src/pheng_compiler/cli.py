@@ -11,7 +11,7 @@ from typing import Sequence
 from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.mcp_server import run_stdio_server
 from pheng_compiler.models import ProfileName, RuleFamily
-from pheng_compiler.rejuicer import get_register_brief
+from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brief
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -162,9 +162,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
 
         if args.format == "json":
-            print(result.to_json())
+            payload = result.to_dict()
+            if not result.passed or result.score.warning_count > 0:
+                payload["voice_rejuicer"] = build_diagnostic_rejuicer(
+                    result.profile, result.diagnostics
+                )
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
         else:
             print(result.to_human())
+            if not result.passed:
+                rejuicer = build_diagnostic_rejuicer(result.profile, result.diagnostics)
+                print("")
+                print(f"Voice Rejuicer ({rejuicer['profile']}): {rejuicer['information_order']}")
+                for tip in rejuicer.get("targeted_tips", []):
+                    print(f"  * {tip}")
         return result.exit_code
 
     if args.command == "explain":

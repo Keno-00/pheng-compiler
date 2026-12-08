@@ -85,6 +85,15 @@ _RHETORICAL_CONTRAST_RE: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
     ),
     (
         re.compile(
+            r"\b(?:isn['’]t|aren['’]t|wasn['’]t|weren['’]t|is\s+not|are\s+not|was\s+not|were\s+not)\s+"
+            r"(?:just|only|merely|simply)\s+[^.!?\n]{2,55}?"
+            r"\s*(?:—|--|;)\s*(?:[^.!?\n]{0,30}?,\s*)?(?:it|this|that|they)\s+[A-Za-z]+\b",
+            re.IGNORECASE,
+        ),
+        ("State both qualities or capabilities directly without staged em-dash contrast scaffolding.",),
+    ),
+    (
+        re.compile(
             r"\b(?:shouldn['’]t|should\s+not|mustn['’]t|must\s+not|cannot|can['’]t)\s+be\s+[^.!?\n]{2,65}?"
             r"(?:\s*(?:—|--|;|\.\s+)\s*|,\s+)(?:it|this|that|they)\s+(?:should|must|can)\s+be\b",
             re.IGNORECASE,
@@ -196,6 +205,75 @@ _BRITISH_SPELLING_MAP: dict[str, tuple[str, ...]] = {
     "kilometre": ("kilometer",),
     "kilometres": ("kilometers",),
     "whilst": ("while",),
+    "emphasise": ("emphasize",),
+    "emphasises": ("emphasizes",),
+    "emphasised": ("emphasized",),
+    "emphasising": ("emphasizing",),
+    "summarise": ("summarize",),
+    "summarises": ("summarizes",),
+    "summarised": ("summarized",),
+    "summarising": ("summarizing",),
+    "minimise": ("minimize",),
+    "minimises": ("minimizes",),
+    "minimised": ("minimized",),
+    "minimising": ("minimizing",),
+    "maximise": ("maximize",),
+    "maximises": ("maximizes",),
+    "maximised": ("maximized",),
+    "maximising": ("maximizing",),
+    "standardise": ("standardize",),
+    "standardises": ("standardizes",),
+    "standardised": ("standardized",),
+    "standardising": ("standardizing",),
+    "normalise": ("normalize",),
+    "normalises": ("normalizes",),
+    "normalised": ("normalized",),
+    "normalising": ("normalizing",),
+    "criticise": ("criticize",),
+    "criticises": ("criticizes",),
+    "criticised": ("criticized",),
+    "criticising": ("criticizing",),
+    "customise": ("customize",),
+    "customises": ("customizes",),
+    "customised": ("customized",),
+    "customising": ("customizing",),
+    "visualise": ("visualize",),
+    "visualises": ("visualizes",),
+    "visualised": ("visualized",),
+    "visualising": ("visualizing",),
+    "categorise": ("categorize",),
+    "categorises": ("categorizes",),
+    "categorised": ("categorized",),
+    "categorising": ("categorizing",),
+    "characterise": ("characterize",),
+    "characterises": ("characterizes",),
+    "characterised": ("characterized",),
+    "characterising": ("characterizing",),
+    "apologise": ("apologize",),
+    "apologises": ("apologizes",),
+    "apologised": ("apologized",),
+    "apologising": ("apologizing",),
+    "utilised": ("used", "utilized"),
+    "utilising": ("using", "utilizing"),
+    "towards": ("toward",),
+    "grey": ("gray",),
+    "cheque": ("check",),
+    "cheques": ("checks",),
+    "judgement": ("judgment",),
+    "judgements": ("judgments",),
+    "acknowledgement": ("acknowledgment",),
+    "acknowledgements": ("acknowledgments",),
+    "artefact": ("artifact",),
+    "artefacts": ("artifacts",),
+    "learnt": ("learned",),
+    "spelt": ("spelled",),
+    "practise": ("practice",),
+    "practised": ("practiced",),
+    "practising": ("practicing",),
+    "licence": ("license",),
+    "licences": ("licenses",),
+    "aeroplane": ("airplane",),
+    "aeroplanes": ("airplanes",),
 }
 _BRITISH_PATTERNS = compile_phrase_patterns(_BRITISH_SPELLING_MAP)
 
@@ -375,7 +453,7 @@ class AI004StructuralSlopCadenceRule(Rule):
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        stylometry = analyze_stylometry(doc)
+        stylometry = doc.stylometry if doc.stylometry is not None else analyze_stylometry(doc)
         diagnostics: list[Diagnostic] = []
 
         if len(stylometry.tricolon_matches) >= 4 and stylometry.tricolon_per_100_words >= 0.65:

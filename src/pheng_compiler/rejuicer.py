@@ -1,12 +1,12 @@
-"""Research-grounded Standard Philippine English (PhEng) voice rejuicer."""
+"""Research-grounded Standard Philippine English (PhEng) diagnostic-aware voice rejuicer."""
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Iterable
 
-from pheng_compiler.models import ProfileName
+from pheng_compiler.models import Diagnostic, ProfileName, RuleFamily
 from pheng_compiler.profiles import get_profile
 
 _FOUNDATION_CITATIONS: tuple[str, ...] = (
@@ -16,6 +16,57 @@ _FOUNDATION_CITATIONS: tuple[str, ...] = (
     "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
     "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
 )
+
+# Positive Standard PhEng reframing tips keyed by rule code or rule family for diagnostic-aware recovery.
+_CODE_TIPS: dict[str, str] = {
+    "AI001": "State mechanisms and causes plainly without Western LLM stock metaphors.",
+    "AI002": "Replace staged negative-parallelism (`not X—it is Y`) with direct claims or plain coordination.",
+    "AI003": "Use American-aligned Philippine English orthography (`-or`, `-ize`, `-er`, `program`, `defense`).",
+    "AI004": "Vary sentence rhythm and list lengths rather than stacking 3-item tricolons or dramatic colon reveals.",
+    "PUR001": "Express Filipino pragmatic nuances via pure English periphrasis (`kindly`, `for the meantime`, `reportedly`).",
+    "PUR002": "Keep vocabulary monolingual Standard PhEng rather than code-switching into Tagalog.",
+    "PUR003": "Open with grounded, respectful Standard PhEng framing rather than cultural caricatures.",
+    "DISC001": "Introduce a brief contextual framing sentence before issuing consecutive imperative steps.",
+    "DISC003": "Link multi-paragraph sections with explicit PhEng transitions (`In addition`, `However`, `Consequently`).",
+    "DISC004": "Synthesize long streaks of bold-lead bullets into tighter cohesive paragraphs.",
+    "DISC005": "Combine clipped short sentences through explicit subordination or logical transitions.",
+    "DISC006": "Use explicit formal resultative signposts (`thus`, `therefore`, `consequently`) instead of casual `so`.",
+    "PRAG001": "Soften abrupt directives with courteous PhEng framing (`please`, `kindly`, `it appears that`).",
+    "PRAG003": "Expand informal contractions (`do not`, `cannot`, `it is`) in formal and academic registers.",
+    "PRAG004": "Close multi-paragraph formal correspondence with a brief courteous line (`Please let us know...`).",
+    "PRAG005": "Keep politeness crisp (`kindly` or `please`, not stacked `kindly please`) and avoid stiff archaisms (`as per`).",
+    "LEX002": "Pair foreign timezones or imperial units with Philippine Standard Time (`PHT`, `UTC+8`) and metric equivalents.",
+    "LEX003": "Prefer crisp Standard PhEng wording (`use`, `currently`, `avail of`) over corporate padding.",
+    "LEX004": "Use acrolectal Standard PhEng grammar (`regardless`, `could have`, `cope with`).",
+    "LEX005": "Keep uncountable mass nouns singular (`equipment`, `information`, `feedback`, `software`, `research`).",
+    "LEX006": "Use standard verb-preposition pairings (`result in`, `discuss`, `emphasize`, `comprise`, `request`).",
+    "LEX007": "Avoid double-marked participles or past inflections (`taken care of`, `did not go`, `full-fledged`).",
+    "LEX008": "Supply obligatory objects for transitive verbs (`assure you that`, `avail of`, `enable users to`).",
+    "LEX009": "Pair `one of the` with a plural noun (`one of the main reasons`), and use `the majority of` for international journals.",
+    "TENSE001": "Anchor multi-event sequences with explicit aspectual cues (`has already`, `is still`, `previously`, `afterward`).",
+    "TENSE002": "Keep verb tense consistent across coordinate clauses or add an explicit temporal anchor (`earlier ... now`).",
+    "TENSE003": "Use accountable evidential phrasing (`reportedly`, `according to`, `data indicate`) without stacked hedges.",
+    "TENSE004": "Replace literal Tagalog-to-English transfers (`open the light`, `although ... but`) with idiomatic PhEng.",
+    "TENSE005": "Front causal or conditional context (`Because...`, `Given that...`) on long multi-clause sentences.",
+    "TENSE006": "Use simple past with definite past times (`submitted yesterday`) and reserve `had` for events preceding another past anchor.",
+    "TENSE007": "Reserve `would` for polite requests or conditionals; use direct present/future verbs for factual descriptions.",
+    "TENSE008": "Avoid clause-final `only`/`finish already` transfers and pair concessive `even` with `though` or `if`.",
+    "ACAD001": "Calibrate scholarly claims with measured hedges (`suggests`, `indicates`, `appears to`) rather than absolute boosters.",
+    "ACAD002": "Remove academic informality markers (colloquial fillers, sentence-initial `And`/`But`/`So`, `etc.`, `you`, `!`).",
+    "ACAD003": "For international journals, revise local thesis forms (`wherein`, `the researcher`) to `in which` and `this study`/`we`.",
+    "ACAD004": "Use the American-aligned bare mandative subjunctive (`recommended that the unit adopt`, `essential that it be`).",
+    "ACAD005": "Revise localized Philippine lexical false friends (`masteral`, `take up`, `batchmate`, `fill up`) for international readers.",
+}
+
+_FAMILY_FALLBACK_TIPS: dict[RuleFamily, str] = {
+    RuleFamily.AI: "Write direct, concrete Standard PhEng without synthetic LLM clichés, British spelling, or repetitive scaffolding.",
+    RuleFamily.PUR: "Maintain pure, respectful monolingual Standard PhEng without Taglish particles or cultural caricatures.",
+    RuleFamily.DISC: "Structure explanations with explicit transitions, subordinate clauses, and synthesized paragraphs.",
+    RuleFamily.PRAG: "Balance courteous PhEng framing with clean register consistency.",
+    RuleFamily.LEX: "Apply acrolectal ICE-PHI grammar, standard prepositions, singular mass nouns, and PHT/metric norms.",
+    RuleFamily.TENSE: "Keep tense-aspect sequences anchored, idiomatic, and topic-fronted where sentences run long.",
+    RuleFamily.ACAD: "Balance hedged empirical claims, formal register discipline, and bare mandative subjunctives.",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,13 +91,20 @@ class RegisterBrief:
             "exemplar_good": self.exemplar_good,
         }
 
-    def to_compact_rejuicer(self) -> dict[str, Any]:
-        """Return a minimal (~120-token) positive voice anchor for failed check_pheng responses."""
-        return {
+    def to_compact_rejuicer(
+        self,
+        diagnostics: Iterable[Diagnostic] = (),
+    ) -> dict[str, Any]:
+        """Return a compact, diagnostic-aware positive voice anchor for recovery loops."""
+        payload: dict[str, Any] = {
             "profile": self.profile.value,
             "information_order": self.information_order,
             "exemplar_good": self.exemplar_good,
         }
+        tips = _select_targeted_tips(diagnostics)
+        if tips:
+            payload["targeted_tips"] = tips
+        return payload
 
     def to_human(self) -> str:
         """Render a readable Standard PhEng voice brief for CLI display."""
@@ -65,19 +123,33 @@ class RegisterBrief:
         return "\n".join(lines)
 
 
+def _select_targeted_tips(diagnostics: Iterable[Diagnostic], max_tips: int = 4) -> list[str]:
+    """Select concise, deduplicated positive reframing tips matching active diagnostics."""
+    tips: list[str] = []
+    seen: set[str] = set()
+    for diag in diagnostics:
+        tip = _CODE_TIPS.get(diag.code) or _FAMILY_FALLBACK_TIPS.get(diag.family)
+        if tip and tip not in seen:
+            seen.add(tip)
+            tips.append(tip)
+            if len(tips) >= max_tips:
+                break
+    return tips
+
+
 REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.GENERAL: RegisterBrief(
         profile=ProfileName.GENERAL,
         information_order=(
             "Frame (context, condition, or reason) -> Core Claim -> Supporting Detail. "
-            "Anchor completed versus ongoing actions naturally, keep pure US-aligned PhEng, "
-            "and state causes directly without rhetorical theater."
+            "Keep completed versus ongoing states explicit, stay in pure US-aligned PhEng, "
+            "and vary sentence openings naturally."
         ),
         voice_principles=(
             "Front conditional or causal context before presenting the main point (Schachter & Otanes, 1972).",
-            "Distinguish completed ('has already'), ongoing ('is still'), and pending states naturally rather than chaining bare verbs (Bautista, 2004).",
+            "Distinguish completed (`has already`), ongoing (`is still`), and pending states naturally rather than chaining bare verbs (Bautista, 2004).",
             "Maintain educated monolingual English without Taglish particles or condescending tropes (Llamzon, 1969; Park et al., 2026).",
-            "Avoid LLM contrast templates ('not X, but Y'), stock clichés, and stacked rule-of-three padding (Paech et al., 2026; Shaib et al., 2026).",
+            "Avoid LLM contrast templates (`not X, but Y`), stock clichés, and repeated rule-of-three padding (Paech et al., 2026; Shaib et al., 2026).",
         ),
         research_anchors=_FOUNDATION_CITATIONS
         + (
@@ -89,22 +161,24 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "Wait muna, let's delve into why commuters suffer po."
         ),
         exemplar_good=(
-            "Because commuter volume across Metro Manila continues to exceed existing road capacity, "
-            "even minor bottlenecks quickly stall adjacent corridors. Although rail lines and busways already carry "
-            "millions of passengers daily, uneven feeder connections still push many riders toward private vehicles."
+            "Commuter volume across Metro Manila continues to exceed existing road capacity, "
+            "causing even minor bottlenecks to stall adjacent corridors quickly. Although rail lines and busways "
+            "have already expanded daily ridership, uneven feeder connections still push many travelers toward "
+            "private vehicles. Consequently, targeted last-mile transit upgrades offer a practical path forward."
         ),
     ),
     ProfileName.FORMAL: RegisterBrief(
         profile=ProfileName.FORMAL,
         information_order=(
             "Context / Reference -> Institutional Action or Finding -> Courteous Next Step. "
-            "Expand all contractions, keep Philippine statutory units (PHT, metric), and end multi-paragraph notices politely."
+            "Expand all contractions, prefer explicit transitions (`thus`, `therefore`), include PHT/metric units, "
+            "and close multi-paragraph advisories politely."
         ),
         voice_principles=(
-            "Open with clear situational or memorandum framing before stating directives or requests (Bautista, 2000).",
-            "Use full uncontracted forms ('cannot', 'do not') and established ICE-PHI collocations such as 'for your reference' or 'avail of' where fitting (Gonzalez, 1983; ICE-PHI, 2004).",
-            "Pair any foreign timezones or measurements with Philippine Standard Time (PHT, UTC+8) and metric units (RA 10535; BP Blg. 8).",
-            "Close multi-paragraph advisories with a brief, courteous offer of assistance.",
+            "Begin with clear situational or memorandum framing before stating institutional directives (Bautista, 2000).",
+            "Use full uncontracted forms (`cannot`, `do not`) and established ICE-PHI collocations such as `for your reference` or `avail of` where fitting (Gonzalez, 1983; ICE-PHI, 2004).",
+            "Pair any foreign timezones or measurements with Philippine Standard Time (`PHT`, `UTC+8`) and metric units (RA 10535; BP Blg. 8).",
+            "Close multi-paragraph advisories with a brief, courteous offer of assistance such as `Please let us know...`.",
         ),
         research_anchors=_FOUNDATION_CITATIONS
         + (
@@ -115,9 +189,11 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "Obviously, we can't process irregardless forms. Just fill up the portal by 5 PM EST."
         ),
         exemplar_good=(
-            "Because the quarterly audit window closes at 5:00 PM PHT (UTC+8) on Friday, the secretariat has already "
+            "Pursuant to the quarterly audit schedule closing at 5:00 PM PHT (UTC+8) on Friday, the secretariat has already "
             "posted the revised clearance forms for your reference. Offices that have not yet submitted their endorsement "
             "sheets may still avail of the online counter until noon.\n\n"
+            "In addition, regional coordinators are currently validating all uploaded attachments so that review panels "
+            "can finalize compliance logs without delay. Units facing technical constraints should notify the help desk early.\n\n"
             "Please let us know if your unit requires any further clarification regarding the updated schedule."
         ),
     ),
@@ -125,7 +201,7 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         profile=ProfileName.TECHNICAL,
         information_order=(
             "Precondition / Scope -> Exact Mechanism or Procedure -> Verification Outcome. "
-            "State causes and steps directly without filler phrases or staged contrasts."
+            "State causes and steps directly without filler phrases, staged contrasts, or unconditioned `would`."
         ),
         voice_principles=(
             "State the environment, constraint, or failure trigger first before giving the fix or command (Schachter & Otanes, 1972).",
@@ -143,7 +219,7 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         exemplar_good=(
             "When an AST node preserves exact character spans, diagnostics map straight back to the source line "
             "without altering code blocks or URLs. You may run `pheng check` against Markdown files to inspect "
-            "every rule violation before integrating the JSON payload into CI."
+            "every violation locally. After the check passes, integrate the JSON payload directly into CI."
         ),
     ),
     ProfileName.TERSE: RegisterBrief(
@@ -154,8 +230,8 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         ),
         voice_principles=(
             "Use direct, courteous Standard PhEng phrasing that fits narrow slide or interface space.",
-            "Include Philippine Standard Time (PHT) or metric labels whenever notices cite time or distance (RA 10535; BP Blg. 8).",
-            "Avoid patronizing cultural tropes, contractions-free stiffness where unnecessary, and Western marketing clichés.",
+            "Include Philippine Standard Time (`PHT`) or metric labels whenever notices cite time or distance (RA 10535; BP Blg. 8).",
+            "Avoid patronizing cultural tropes, redundant politeness stacks, and Western marketing clichés.",
         ),
         research_anchors=(
             "Llamzon, T. A. (1969). Standard Filipino English. Ateneo de Manila University Press.",
@@ -173,13 +249,13 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         profile=ProfileName.ACADEMIC,
         information_order=(
             "Contextual Grounding / Scope -> Calibrated Empirical Finding -> Methodological Implication. "
-            "Balance commitment and caution, expand contractions, and honor documented Philippine thesis norms."
+            "Keep claims hedged, contractions expanded, and Philippine thesis conventions consistent."
         ),
         voice_principles=(
-            "Calibrate scholarly claims with measured hedges ('suggests', 'indicates', 'appears to') rather than absolute boosters (Mojica, 2005; Gamad et al., 2024).",
-            "Maintain formal academic register without informal quantifiers ('a lot of', 'huge'), exclamation marks, or contractions (Gustilo et al., 2018/2019).",
-            "Use the bare mandative subjunctive inside recommendation clauses ('recommended that the unit adopt') (ICE-PHI, 2004; Borlongan, 2022).",
-            "Local Philippine thesis conventions such as 'wherein' and third-person 'the researcher' remain valid here when applied consistently (Borlongan, 2017).",
+            "Calibrate scholarly claims with measured hedges (`suggests`, `indicates`, `appears to`) rather than absolute boosters (Mojica, 2005; Gamad et al., 2024).",
+            "Maintain formal academic register without informal quantifiers (`a lot of`, `huge`), sentence-initial coordinators (`So`, `But`), `etc.`, exclamation marks, or contractions (Gustilo et al., 2018/2019; Hyland & Jiang, 2017).",
+            "Use the bare mandative subjunctive inside recommendation clauses (`recommended that the unit adopt`) (ICE-PHI, 2004; Borlongan, 2022).",
+            "Local Philippine thesis conventions such as `wherein`, `majority of`, and third-person `the researcher` remain valid here when applied consistently (Bautista, 2000; Borlongan, 2017).",
         ),
         research_anchors=(
             "Mojica, L. A. (2005). Filipino authors' ways of showing detachment/commitment in their English academic papers. Linguistic Society of the Philippines.",
@@ -192,26 +268,27 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "It isn't hype—the committee recommended that schools should adopt it."
         ),
         exemplar_good=(
-            "Because corpus evaluations reveal uneven calibration across student drafts, the researcher designed a "
-            "rubric wherein raters scored hedging and transition clarity separately. The preliminary scores indicate "
-            "that explicit discourse modeling improves analytical cohesion, and the panel recommended that the "
-            "department adopt the revised checklist next semester."
+            "Corpus evaluations of Philippine undergraduate theses have already revealed uneven calibration across student drafts; "
+            "accordingly, the researcher designed a rubric wherein raters scored hedging and transition clarity separately. "
+            "The preliminary scores indicate that explicit discourse modeling improves analytical cohesion. "
+            "Consequently, the panel recommended that the department adopt the revised checklist next semester."
         ),
     ),
     ProfileName.ACADEMIC_INTL: RegisterBrief(
         profile=ProfileName.ACADEMIC_INTL,
         information_order=(
             "Research Context -> Hedged Empirical Claim -> Generalizable Contribution. "
-            "Write for international peer-reviewed copyediting standards without localized thesis markers."
+            "Write for international peer-reviewed copyediting standards without localized thesis markers or false friends."
         ),
         voice_principles=(
-            "Deploy interactive transitions and calibrated hedges ('suggests', 'is consistent with') without dogmatic boosters (Mojica, 2005; Gamad et al., 2024).",
-            "Replace localized Philippine thesis markers ('wherein', 'the researcher') with international copyediting equivalents ('in which'/'where', 'this study'/'we') (Borlongan, 2017; Borlongan, 2022).",
-            "Enforce bare mandative subjunctive ('proposed that the framework require'), zero contractions, and zero informalities (ICE-PHI, 2004).",
+            "Interactive transitions (`thus`, `however`, `accordingly`) and calibrated hedges (`suggests`, `is consistent with`) keep international research claims grounded (Mojica, 2005; Gamad et al., 2024).",
+            "Replace localized Philippine thesis markers (`wherein`, `the researcher`, zero-article `majority of`, `masteral`) with international copyediting equivalents (`in which`, `this study`/`we`, `the majority of`, `master's`) (Bautista, 2000; Salazar, 2015; Borlongan, 2017).",
+            "Enforce bare mandative subjunctive (`proposed that the framework require`), singular mass nouns (`research`, `equipment`), zero contractions, and zero informalities (ICE-PHI, 2004; Hyland & Jiang, 2017).",
             "Eliminate synthetic LLM contrast scaffolding, tricolon clusters, and rhetorical colon reveals (Shaib et al., 2026).",
         ),
         research_anchors=(
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+            "Salazar, D. (2015). Philippine English in the Oxford English Dictionary. OED World English Updates.",
             "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",
             "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges in Research Articles. BRU ELT Journal.",
             "Park, Jeong, & Kim (EMNLP 2026). Empirical study on English editing and AI detector false positives against non-native academic writing.",
@@ -221,10 +298,10 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "it 100% proves that every metric improves!"
         ),
         exemplar_good=(
-            "Because uncalibrated certainty claims frequently trigger editorial revision in peer-reviewed venues, "
-            "this study has evaluated an interactive rubric in which reviewers scored metadiscourse balance across "
-            "methods and discussion sections. Overall, the results indicate that structured hedging clarifies empirical "
-            "scope. Accordingly, the authors recommend that future benchmark suites include multi-variety academic baselines."
+            "Uncalibrated certainty claims frequently trigger editorial revision in peer-reviewed venues. "
+            "To address this gap, this study has evaluated an interactive rubric in which reviewers scored metadiscourse "
+            "balance across methods and discussion sections; overall, the results indicate that structured hedging clarifies "
+            "empirical scope. Accordingly, the authors recommend that future benchmark suites include multi-variety baselines."
         ),
     ),
 }
@@ -234,6 +311,14 @@ def get_register_brief(profile: str | ProfileName = ProfileName.GENERAL) -> Regi
     """Resolve a profile name or enum into its positive PhEng RegisterBrief."""
     cfg = get_profile(profile)
     return REGISTER_BRIEFS[cfg.name]
+
+
+def build_diagnostic_rejuicer(
+    profile: str | ProfileName,
+    diagnostics: Iterable[Diagnostic] = (),
+) -> dict[str, Any]:
+    """Build a compact, diagnostic-aware positive PhEng voice rejuicer payload."""
+    return get_register_brief(profile).to_compact_rejuicer(diagnostics=diagnostics)
 
 
 def register_brief_to_json(profile: str | ProfileName = ProfileName.GENERAL) -> str:

@@ -170,9 +170,9 @@ IRREGULAR_PARTICIPLE: frozenset[str] = frozenset(
 # Common verbs frequently appearing in event/state-change prose and imperatives.
 COMMON_BASE_VERBS: frozenset[str] = frozenset(
     {
-        "accept", "add", "adjust", "adopt", "advise", "allow", "analyze", "apply",
+        "accept", "add", "adjust", "adopt", "advise", "allow", "analyze", "anchor", "apply",
         "approve", "arrange", "ask", "assign", "assist", "attach", "attempt", "attend",
-        "avail", "avoid", "begin", "bring", "build", "buy", "call", "cancel", "change",
+        "avail", "avoid", "balance", "begin", "bring", "build", "buy", "call", "cancel", "change",
         "check", "choose", "clarify", "clean", "click", "close", "collect", "combine",
         "come", "compare", "complete", "confirm", "connect", "consider", "construct",
         "contact", "continue", "contribute", "convert", "coordinate", "copy", "correct",
@@ -183,8 +183,8 @@ COMMON_BASE_VERBS: frozenset[str] = frozenset(
         "evaluate", "examine", "exchange", "execute", "expand", "expect", "explain",
         "explore", "export", "expose", "extend", "extract", "fail", "file", "fill", "finalize",
         "find", "finish", "fix", "focus", "follow", "forget", "form", "format",
-        "forward", "gather", "generate", "get", "give", "go", "grant", "grow",
-        "handle", "hear", "help", "hide", "highlight", "hold", "identify", "ignore",
+        "forward", "frame", "front", "gather", "generate", "get", "give", "go", "grant", "grow",
+        "handle", "hear", "help", "hide", "highlight", "hold", "honor", "identify", "ignore",
         "implement", "import", "improve", "include", "increase", "indicate", "inform",
         "initiate", "input", "insert", "inspect", "install", "integrate", "interpret",
         "introduce", "investigate", "invite", "issue", "join", "keep", "know", "launch",
@@ -193,25 +193,25 @@ COMMON_BASE_VERBS: frozenset[str] = frozenset(
         "measure", "meet", "mention", "merge", "migrate", "minimize", "modify",
         "monitor", "move", "name", "navigate", "need", "note", "notify", "obtain",
         "offer", "open", "operate", "optimize", "order", "organize", "outline",
-        "output", "override", "pack", "parse", "pass", "pay", "perform", "permit",
+        "output", "override", "pack", "pair", "parse", "pass", "pay", "perform", "permit",
         "pick", "place", "plan", "play", "point", "post", "prepare", "present",
         "prevent", "print", "proceed", "process", "produce", "provide", "publish",
         "pull", "push", "put", "query", "raise", "reach", "read", "realize", "receive",
         "recognize", "recommend", "record", "recover", "reduce", "refer", "reflect",
         "refresh", "register", "reject", "release", "rely", "remain", "remember",
         "remove", "rename", "render", "repair", "repeat", "replace", "reply", "report",
-        "request", "require", "reset", "resolve", "respond", "restart", "restore",
+        "request", "require", "reserve", "reset", "resolve", "respond", "restart", "restore",
         "restrict", "result", "resume", "retain", "return", "review", "revise",
         "rewrite", "rise", "run", "save", "say", "scale", "scan", "schedule", "search",
         "see", "seek", "select", "sell", "send", "separate", "serve", "set", "settle",
-        "share", "shift", "show", "shut", "sign", "simplify", "skip", "solve", "sort",
+        "share", "shift", "show", "shut", "sign", "simplify", "skip", "soften", "solve", "sort",
         "speak", "specify", "spend", "split", "stand", "start", "state", "stay",
         "step", "stop", "store", "strengthen", "submit", "succeed", "suggest",
         "summarize", "supply", "support", "switch", "sync", "take", "talk", "target",
         "teach", "tell", "test", "thank", "think", "throw", "track", "transfer",
         "transform", "transition", "translate", "transmit", "treat", "trigger", "try",
         "turn", "understand", "undo", "unify", "unlock", "unpack", "update", "upgrade",
-        "upload", "use", "validate", "verify", "view", "visit", "wait", "walk", "want",
+        "upload", "use", "validate", "vary", "verify", "view", "visit", "wait", "walk", "want",
         "warn", "watch", "wear", "win", "withdraw", "work", "write",
     }
 )
@@ -236,8 +236,9 @@ DETERMINERS_AND_PREPS: frozenset[str] = frozenset(
     {
         "the", "a", "an", "this", "that", "these", "those", "my", "your", "his",
         "her", "its", "our", "their", "some", "any", "no", "every", "each", "in",
-        "on", "at", "by", "for", "with", "from", "of", "into", "onto", "upon",
-        "under", "over", "through", "between", "among", "about", "as", "to",
+        "on", "at", "by", "for", "with", "without", "within", "from", "of", "into",
+        "onto", "upon", "under", "over", "through", "between", "among", "about",
+        "across", "against", "around", "beyond", "despite", "toward", "via", "as", "to",
     }
 )
 
@@ -280,6 +281,45 @@ _COPULAR_LINKING_VERBS: frozenset[str] = frozenset(
         "remain", "remains", "remained", "seem", "seems", "seemed",
         "become", "becomes", "became", "appear", "appears", "appeared",
         "stay", "stays", "stayed",
+    }
+)
+
+# Common pre-nominal participial adjectives frequently misread as finite past verbs
+# in bare plural/mass NPs or post-verb/conjunction modifier positions.
+_COMMON_ATTRIBUTIVE_PARTICIPLES: frozenset[str] = frozenset(
+    {
+        "accepted", "adapted", "affected", "aligned", "anchored", "applied", "approved",
+        "attached", "automated", "backed", "based", "boosted", "buried", "cached",
+        "calibrated", "cited", "clipped", "closed", "codified", "combined", "completed",
+        "computed", "connected", "contracted", "derived", "detailed", "detected",
+        "documented", "embedded", "emitted", "established", "evaluated", "expanded",
+        "expected", "expedited", "extracted", "filtered", "fixed", "flagged", "flattened",
+        "framed", "fronted", "generated", "grounded", "grouped", "hedged", "identified",
+        "influenced", "informed", "institutionalized", "integrated", "intended", "labeled",
+        "layered", "limited", "linked", "loaded", "localized", "marked", "masked",
+        "matched", "measured", "mixed", "named", "nested", "notarized", "observed",
+        "opened", "ordered", "organized", "paired", "parsed", "planned", "prepared",
+        "proposed", "published", "quoted", "recognized", "recommended", "recorded",
+        "related", "reported", "requested", "required", "returned", "revised", "rooted",
+        "saved", "scheduled", "scoped", "selected", "shaped", "shared", "signed", "sorted",
+        "stacked", "staged", "standardized", "stored", "structured", "submitted",
+        "suggested", "tagged", "tuned", "unanchored", "uncontextualized", "unframed",
+        "unlinked", "unmarked", "updated", "verified",
+    }
+)
+
+# Plural nouns whose base form also exists in COMMON_BASE_VERBS; when immediately
+# preceded by an adjective/participle/preposition, treat them as nouns, not finite verbs.
+_PLURAL_NOUN_HOMOGRAPHS: frozenset[str] = frozenset(
+    {
+        "actions", "aspects", "barriers", "cases", "changes", "checks", "claims", "clauses",
+        "drafts", "drivers", "elements", "errors", "files", "forms", "frames", "gains",
+        "issues", "items", "kinds", "levels", "lines", "lists", "logs", "markers", "means",
+        "methods", "metrics", "models", "modules", "needs", "norms", "notes", "options",
+        "orders", "parts", "patterns", "plans", "points", "policies", "programs", "projects",
+        "records", "reports", "requests", "results", "rules", "scores", "sentences", "shifts", "sources",
+        "standards", "states", "steps", "studies", "systems", "terms", "types", "units",
+        "updates", "uses", "values", "warnings", "works",
     }
 )
 
@@ -435,15 +475,26 @@ class RuleBasedSyntaxAnalyzer:
                 prev_lower = low
 
         # Disambiguate pre-nominal participial adjectives (e.g., "25 cited rule classes",
-        # "a detailed report", "research-backed rules") before clause extraction.
+        # "a detailed report", "research-backed rules", "completed states",
+        # "documented Philippine thesis norms", "stacked rule-of-three padding") before clause extraction.
         n_tok = len(tokens)
-        for idx in range(1, n_tok - 1):
+        for idx in range(0, n_tok - 1):
             tok = tokens[idx]
             if tok.pos_hint != "VBD" or not tok.lower.endswith("ed") or tok.lower in IRREGULAR_PAST:
                 continue
-            prev = tokens[idx - 1]
+            prev = tokens[idx - 1] if idx > 0 else None
             nxt = tokens[idx + 1]
             if not nxt.text[0].isalpha():
+                continue
+            if nxt.lower in {"versus", "vs"} and tok.lower in _COMMON_ATTRIBUTIVE_PARTICIPLES:
+                tokens[idx] = Token(
+                    text=tok.text,
+                    lower=tok.lower,
+                    start=tok.start,
+                    end=tok.end,
+                    pos_hint="ADJ",
+                    is_finite=False,
+                )
                 continue
             if nxt.lower in DETERMINERS_AND_PREPS or nxt.lower in {
                 "and", "or", "but", "which", "that", "who", "whom", "whose"
@@ -451,15 +502,59 @@ class RuleBasedSyntaxAnalyzer:
                 continue
             if nxt.pos_hint in {"MODAL", "AUX", "ADV_ASP", "VBD", "ADV"}:
                 continue
-            strict_trigger = prev.pos_hint == "NUM" or prev.text == "-" or prev.lower in _SINGULAR_DET_OR_POSS
-            plural_trigger = prev.lower in _PLURAL_QUANTIFIERS and nxt.pos_hint != "VBP"
-            if strict_trigger or plural_trigger:
+            strict_trigger = (
+                prev is not None
+                and (
+                    prev.pos_hint == "NUM"
+                    or prev.text == "-"
+                    or prev.lower in _SINGULAR_DET_OR_POSS
+                    or prev.lower in DETERMINERS_AND_PREPS
+                )
+            )
+            plural_trigger = (
+                prev is not None
+                and prev.lower in _PLURAL_QUANTIFIERS
+                and nxt.pos_hint != "VBP"
+            )
+            attributive_trigger = (
+                tok.lower in _COMMON_ATTRIBUTIVE_PARTICIPLES
+                and (
+                    prev is None
+                    or (
+                        prev.lower not in SUBJECT_PRONOUNS
+                        and prev.pos_hint != "VBD"
+                        and (
+                            prev.pos_hint in {"VBP", "VBG", "ADJ"}
+                            or prev.lower in {"and", "or", "versus", "vs"}
+                            or prev.text in {",", "(", ":"}
+                        )
+                    )
+                )
+            )
+            if strict_trigger or plural_trigger or attributive_trigger:
                 tokens[idx] = Token(
                     text=tok.text,
                     lower=tok.lower,
                     start=tok.start,
                     end=tok.end,
                     pos_hint="ADJ",
+                    is_finite=False,
+                )
+
+        # Disambiguate plural-noun homographs immediately preceded by an adjective/participle
+        # or preposition (e.g., "completed states", "preliminary results", "explicit norms").
+        for idx in range(1, n_tok):
+            tok = tokens[idx]
+            if tok.pos_hint != "VBP" or tok.lower not in _PLURAL_NOUN_HOMOGRAPHS:
+                continue
+            prev = tokens[idx - 1]
+            if prev.pos_hint in {"ADJ", "NUM"} or prev.lower in DETERMINERS_AND_PREPS:
+                tokens[idx] = Token(
+                    text=tok.text,
+                    lower=tok.lower,
+                    start=tok.start,
+                    end=tok.end,
+                    pos_hint="OTHER",
                     is_finite=False,
                 )
 
