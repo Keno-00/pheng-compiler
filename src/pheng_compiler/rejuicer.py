@@ -23,6 +23,8 @@ _CODE_TIPS: dict[str, str] = {
     "AI002": "Replace staged negative-parallelism (`not X—it is Y`) with direct claims or plain coordination.",
     "AI003": "Use American-aligned Philippine English orthography (`-or`, `-ize`, `-er`, `program`, `defense`).",
     "AI004": "Vary sentence rhythm and list lengths rather than stacking 3-item tricolons or dramatic colon reveals.",
+    "AI005": "Redraft monotonous or buzzword-dense paragraphs with varied sentence lengths, distinct openers, and concrete Standard PhEng wording.",
+    "AI006": "Discard the previously flagged sentence skeleton completely and rewrite the concrete claim from scratch instead of swapping synonyms.",
     "PUR001": "Express Filipino pragmatic nuances via pure English periphrasis (`kindly`, `for the meantime`, `reportedly`).",
     "PUR002": "Keep vocabulary monolingual Standard PhEng rather than code-switching into Tagalog.",
     "PUR003": "Open with grounded, respectful Standard PhEng framing rather than cultural caricatures.",
@@ -31,6 +33,7 @@ _CODE_TIPS: dict[str, str] = {
     "DISC004": "Synthesize long streaks of bold-lead bullets into tighter cohesive paragraphs.",
     "DISC005": "Combine clipped short sentences through explicit subordination or logical transitions.",
     "DISC006": "Use explicit formal resultative signposts (`thus`, `therefore`, `consequently`) instead of casual `so`.",
+    "DISC007": "Revise the second half of the draft so it matches the Standard PhEng discipline of your opening paragraphs.",
     "PRAG001": "Soften abrupt directives with courteous PhEng framing (`please`, `kindly`, `it appears that`).",
     "PRAG003": "Expand informal contractions (`do not`, `cannot`, `it is`) in formal and academic registers.",
     "PRAG004": "Close multi-paragraph formal correspondence with a brief courteous line (`Please let us know...`).",
@@ -69,9 +72,11 @@ _FAMILY_FALLBACK_TIPS: dict[RuleFamily, str] = {
 }
 
 
-_PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset({"AI004", "DISC003", "DISC004", "DISC005"})
+_PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset(
+    {"AI004", "AI005", "DISC003", "DISC004", "DISC005", "DISC007"}
+)
 _SENTENCE_REWRITE_CODES: frozenset[str] = frozenset(
-    {"AI001", "AI002", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
+    {"AI001", "AI002", "AI006", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
 )
 
 
@@ -97,7 +102,7 @@ def _select_anti_shortcuts(diagnostics: Iterable[Diagnostic], rewrite_scope: str
     """Return explicit guardrails blocking lazy LLM patch shortcuts for active diagnostics."""
     codes = {d.code for d in diagnostics}
     rules: list[str] = []
-    if codes & {"AI001", "ACAD001"}:
+    if codes & {"AI001", "AI006", "ACAD001"}:
         rules.append(
             "Do not Mad-Libs synonym-swap the flagged hype metaphor inside the same sentence; "
             "discard the rhetorical stunt and rewrite the sentence directly around the concrete fact or mechanism."
@@ -107,10 +112,10 @@ def _select_anti_shortcuts(diagnostics: Iterable[Diagnostic], rewrite_scope: str
             "Do not dodge contrast rules by swapping em-dashes for commas or periods, and never invent "
             "a phantom foil ('not Y', 'many people assume') that the reader never raised."
         )
-    if codes & {"AI004", "DISC004", "DISC005"}:
+    if codes & {"AI004", "AI005", "DISC004", "DISC005", "DISC007"}:
         rules.append(
-            "Do not patch one bullet or slap a stray transition onto clipped lines; redraft the affected "
-            "paragraph from scratch with natural subordination and varied rhythm."
+            "Do not patch one bullet or slap a stray transition onto clipped or drifting lines; redraft the affected "
+            "paragraph from scratch with natural subordination, varied rhythm, and concrete wording."
         )
     if codes & {"DISC001", "PRAG001"}:
         rules.append(

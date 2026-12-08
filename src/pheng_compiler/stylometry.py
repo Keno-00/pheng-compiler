@@ -106,6 +106,19 @@ _OPENER_FUNCTION_PREFIXES: frozenset[str] = frozenset(
     {"the", "a", "an", "in", "on", "at", "for", "to", "by", "this", "that"}
 )
 
+# Empirically overrepresented RLHF stance/hype lexical markers (Paech et al., ICLR 2026;
+# Shaib et al., COLM 2026). Evaluated strictly as document-level density, never single-word bans.
+_RLHF_BUZZWORD_RE = re.compile(
+    r"\b(?:bolster(?:s|ed|ing)?|catalyz(?:e|es|ed|ing)|comprehensive|crucial|"
+    r"delv(?:e|es|ed|ing)|elevat(?:e|es|ed|ing)|embark(?:s|ed|ing)?|empower(?:s|ed|ing)?|"
+    r"foster(?:s|ed|ing)?|harness(?:es|ed|ing)?|holistic|interplay|intricate|landscape|"
+    r"leverag(?:e|es|ed|ing)|meticulous(?:ly)?|multifaceted|myriad|navigat(?:e|es|ed|ing)|"
+    r"nuanced|paradigm|pivotal|realm|resonat(?:e|es|ed|ing)|robust|seamless(?:ly)?|"
+    r"spearhead(?:s|ed|ing)?|streamlin(?:e|es|ed|ing)|synergy|tapestry|testament|"
+    r"transformative|underscor(?:e|es|ed|ing)|vibrant)\b",
+    re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True, slots=True)
 class StylometricMatch:
@@ -129,6 +142,9 @@ class StylometricProfile:
     opener_entropy: float
     body_word_count: int
     body_paragraph_count: int
+    body_sentence_count: int = 0
+    ai_buzzword_matches: tuple[StylometricMatch, ...] = ()
+    ai_buzzword_per_100_words: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize quantitative counts and metrics for CompileResult.stats."""
@@ -139,8 +155,11 @@ class StylometricProfile:
             "dramatic_colon_count": len(self.dramatic_colon_matches),
             "sentence_length_cv": round(self.sentence_length_cv, 3),
             "opener_entropy": round(self.opener_entropy, 3),
+            "ai_buzzword_count": len(self.ai_buzzword_matches),
+            "ai_buzzword_per_100_words": round(self.ai_buzzword_per_100_words, 3),
             "body_word_count": self.body_word_count,
             "body_paragraph_count": self.body_paragraph_count,
+            "body_sentence_count": self.body_sentence_count,
         }
 
 
@@ -309,6 +328,26 @@ def _extract_dramatic_colons(doc: ProseDocument) -> tuple[StylometricMatch, ...]
     return tuple(matches)
 
 
+def _extract_ai_buzzwords(doc: ProseDocument) -> tuple[StylometricMatch, ...]:
+    matches: list[StylometricMatch] = []
+    for block in doc.blocks:
+        if block.kind != "paragraph":
+            continue
+        block_masked = doc.masked_text[block.start : block.end]
+        for m in _RLHF_BUZZWORD_RE.finditer(block_masked):
+            abs_start = block.start + m.start()
+            abs_end = block.start + m.end()
+            matches.append(
+                StylometricMatch(
+                    kind="ai_buzzword",
+                    start=abs_start,
+                    end=abs_end,
+                    text=doc.raw_text[abs_start:abs_end],
+                )
+            )
+    return tuple(matches)
+
+
 def analyze_stylometry(doc: ProseDocument) -> StylometricProfile:
     """Compute deterministic stylometric and rhetorical-scaffolding metrics."""
     para_blocks = [b for b in doc.blocks if b.kind == "paragraph"]
@@ -318,8 +357,10 @@ def analyze_stylometry(doc: ProseDocument) -> StylometricProfile:
     tricolons = _extract_tricolons(doc)
     antitheses = _extract_antitheses(doc)
     dramatic_colons = _extract_dramatic_colons(doc)
+    buzzwords = _extract_ai_buzzwords(doc)
 
     tricolon_per_100 = (len(tricolons) * 100.0 / body_word_count) if body_word_count > 0 else 0.0
+    buzzword_per_100 = (len(buzzwords) * 100.0 / body_word_count) if body_word_count > 0 else 0.0
 
     # Sentence-length coefficient of variation (CV) across body paragraphs.
     lengths = [s.word_count for s in para_sentences if s.word_count > 0]
@@ -368,4 +409,7 @@ def analyze_stylometry(doc: ProseDocument) -> StylometricProfile:
         opener_entropy=opener_entropy,
         body_word_count=body_word_count,
         body_paragraph_count=len(para_blocks),
+        body_sentence_count=len(para_sentences),
+        ai_buzzword_matches=buzzwords,
+        ai_buzzword_per_100_words=buzzword_per_100,
     )

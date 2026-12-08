@@ -151,11 +151,13 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         severity_overrides={
             **_NON_ACADEMIC_OVERRIDES,
             "AI004": None,
+            "AI005": None,
             "DISC001": None,
             "DISC003": None,
             "DISC004": None,
             "DISC005": None,
             "DISC006": None,
+            "DISC007": None,
             "PRAG003": None,
             "PRAG004": None,
             "PRAG005": None,

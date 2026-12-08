@@ -24,9 +24,9 @@ def test_every_register_brief_exemplar_passes_strict_self_hosting(profile: Profi
     assert bad_res.passed is False, f"{profile.value} exemplar_bad unexpectedly passed"
 
 
-def test_all_37_rule_agent_directives_pass_strict_pheng_self_hosting() -> None:
+def test_all_40_rule_agent_directives_pass_strict_pheng_self_hosting() -> None:
     registry = build_default_registry()
-    assert len(registry.all_rules()) == 37
+    assert len(registry.all_rules()) == 40
     for rule in registry.all_rules():
         for profile in ("technical", "general"):
             res = compile_text(rule.metadata.agent_directive, profile=profile, strict=True)

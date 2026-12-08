@@ -1,4 +1,4 @@
-"""AI-prose detox rules (AI001-AI004) with PhEng > AI-Slop precedence."""
+"""AI-prose detox and distributional stylometry rules (AI001-AI006) with PhEng > AI-Slop precedence."""
 
 from __future__ import annotations
 
@@ -559,9 +559,161 @@ class AI004StructuralSlopCadenceRule(Rule):
         return diagnostics
 
 
+class AI005DistributionalDriftRule(Rule):
+    metadata = RuleMetadata(
+        code="AI005",
+        family=RuleFamily.AI,
+        title="Distributional Stylometric Monotony or RLHF Lexical Drift",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags whole-document statistical AI signatures without relying on phrase blacklists: "
+            "metronomic sentence-length uniformity (low CV), repetitive opener collapse (low entropy), "
+            "or dense RLHF buzzword clustering per 100 words."
+        ),
+        rationale=(
+            "Even when a draft avoids every multi-word cliché, instruction-tuned LLMs leave "
+            "measurable distributional fingerprints: uniform sentence lengths, repetitive syntactic "
+            "openers, and elevated densities of RLHF-overrepresented stance adjectives and verbs."
+        ),
+        linguistic_basis="Quantitative stylometry and distributional RLHF overrepresentation baselines (2026).",
+        agent_directive=(
+            "Please redraft the affected paragraphs with varied sentence lengths, distinct sentence "
+            "openings, and concrete Standard Philippine English vocabulary rather than clustered buzzwords."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Paech et al. (ICLR 2026). Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models.",
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
+            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+        ),
+        examples_bad=(
+            "Our robust, holistic framework leverages meticulous design to foster nuanced interplay across multifaceted realms.",
+        ),
+        examples_good=(
+            "The framework pairs deterministic parsing with explicit corpus citations so writers can verify each rule directly.",
+        ),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        stylometry = doc.stylometry if doc.stylometry is not None else analyze_stylometry(doc)
+        diagnostics: list[Diagnostic] = []
+        para_sents = [s for s in doc.sentences if doc.blocks[s.block_index].kind == "paragraph"]
+
+        if (
+            stylometry.body_sentence_count >= 5
+            and stylometry.body_word_count >= 40
+            and stylometry.sentence_length_cv < 0.20
+            and para_sents
+        ):
+            anchor = para_sents[0]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=anchor.start,
+                    end=para_sents[-1].end,
+                    message=(
+                        f"Metronomic sentence-length uniformity across {stylometry.body_sentence_count} body "
+                        f"sentences (CV={stylometry.sentence_length_cv:.2f} < 0.20)."
+                    ),
+                    matched_text=anchor.text,
+                    suggestions=(
+                        "Vary sentence length naturally by combining short clauses and mixing concise claims with subordinate explanations.",
+                    ),
+                )
+            )
+
+        if (
+            stylometry.body_sentence_count >= 5
+            and stylometry.body_word_count >= 35
+            and stylometry.opener_entropy < 0.72
+            and para_sents
+        ):
+            anchor = para_sents[0]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=anchor.start,
+                    end=para_sents[-1].end,
+                    message=(
+                        f"Repetitive sentence-opener collapse across {stylometry.body_sentence_count} body "
+                        f"sentences (opener_entropy={stylometry.opener_entropy:.2f} < 0.72)."
+                    ),
+                    matched_text=anchor.text,
+                    suggestions=(
+                        "Vary sentence openings instead of repeating the same subject or framing starter.",
+                    ),
+                )
+            )
+
+        if (
+            len(stylometry.ai_buzzword_matches) >= 4
+            and stylometry.ai_buzzword_per_100_words >= 2.2
+        ):
+            anchor = stylometry.ai_buzzword_matches[3]
+            sample_words = ", ".join(sorted({m.text.lower() for m in stylometry.ai_buzzword_matches})[:6])
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=anchor.start,
+                    end=anchor.end,
+                    message=(
+                        f"Elevated RLHF buzzword density: {len(stylometry.ai_buzzword_matches)} markers "
+                        f"({stylometry.ai_buzzword_per_100_words:.2f} per 100 words; e.g., {sample_words})."
+                    ),
+                    matched_text=anchor.text,
+                    suggestions=(
+                        "Redraft the paragraph with concrete, domain-specific Standard PhEng verbs and nouns instead of clustered buzzwords.",
+                    ),
+                )
+            )
+
+        return diagnostics
+
+
+class AI006ShallowPatchRule(Rule):
+    metadata = RuleMetadata(
+        code="AI006",
+        family=RuleFamily.AI,
+        title="Shallow Synonym-Patch on Rewrite-Required Sentence",
+        default_severity=Severity.ERROR,
+        summary=(
+            "Enforced in multi-turn session or diff-aware checks (`CompileSession`, `pheng-mcp`, "
+            "`--prev-draft`) when an agent swaps words inside a previously flagged hype or phantom-foil "
+            "sentence instead of genuinely rewriting it."
+        ),
+        rationale=(
+            "Under Goodhart's Law, AI agents optimizing for a passing exit code frequently substitute "
+            "synonyms inside the exact same Western hype sentence skeleton rather than discarding the "
+            "rhetorical stunt. Comparing revisions against previously flagged rewrite-required sentences "
+            "blocks shallow Mad-Libs patches deterministically."
+        ),
+        linguistic_basis="Anti-reward-hacking revision enforcement for deterministic prose compilation loops.",
+        agent_directive=(
+            "Kindly discard the previously flagged sentence skeleton and rewrite the idea directly "
+            "around the concrete fact rather than swapping a few words."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Paech et al. (ICLR 2026). Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models.",
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
+        ),
+        examples_bad=("Can a quantum volume representation actually carry its own weight? (after failing 'earn its keep')",),
+        examples_good=("This study evaluates the circuit overhead and scalability of a 3D quantum volume representation.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        # Evaluated across revisions by CompileSession / detect_shallow_patches().
+        return []
+
+
 RULES: tuple[Rule, ...] = (
     AI001ClicheDetoxRule(),
     AI002RhetoricalContrastRule(),
     AI003BritishSpellingRule(),
     AI004StructuralSlopCadenceRule(),
+    AI005DistributionalDriftRule(),
+    AI006ShallowPatchRule(),
 )

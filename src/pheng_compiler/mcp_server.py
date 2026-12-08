@@ -9,9 +9,10 @@ from typing import Any, TextIO
 from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.models import ProfileName, RuleFamily
 from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brief
+from pheng_compiler.session import CompileSession
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "pheng-compiler", "version": "0.6.0"}
+SERVER_INFO = {"name": "pheng-compiler", "version": "0.7.0"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -41,6 +42,19 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "items": {"type": "string"},
                     "default": [],
                     "description": "Optional list of rule codes to disable.",
+                },
+                "session_id": {
+                    "type": "string",
+                    "default": "default",
+                    "description": (
+                        "Session key for diff-aware anti-shallow-patch checking (AI006) "
+                        "and rolling multi-turn momentum tracking."
+                    ),
+                },
+                "reset_session": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Clear prior revision history for session_id when starting a new document.",
                 },
             },
             "required": ["text"],
@@ -102,10 +116,17 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 
 
 class PhengMcpServer:
-    """Stateless JSON-RPC 2.0 handler exposing pheng-compiler tools over MCP."""
+    """Session-aware JSON-RPC 2.0 handler exposing pheng-compiler tools over MCP."""
 
     def __init__(self, compiler: PhengCompiler | None = None) -> None:
         self.compiler = compiler or PhengCompiler()
+        self._sessions: dict[str, CompileSession] = {}
+
+    def _get_session(self, session_id: str) -> CompileSession:
+        key = session_id.strip() or "default"
+        if key not in self._sessions:
+            self._sessions[key] = CompileSession(compiler=self.compiler)
+        return self._sessions[key]
 
     def handle_request(self, message: dict[str, Any]) -> dict[str, Any] | None:
         """Process a single JSON-RPC 2.0 request or notification."""
@@ -148,14 +169,21 @@ class PhengMcpServer:
         if tool_name == "check_pheng":
             if "text" not in arguments or not isinstance(arguments["text"], str):
                 raise ValueError("Missing required string argument 'text'.")
-            result = self.compiler.compile(
+            session_id = str(arguments.get("session_id", "default"))
+            session = self._get_session(session_id)
+            if bool(arguments.get("reset_session", False)):
+                session.reset()
+            result = session.compile(
                 arguments["text"],
                 profile=arguments.get("profile", ProfileName.GENERAL.value),
                 strict=bool(arguments.get("strict", False)),
                 disabled_rules=arguments.get("disabled_rules", ()),
             )
             structured = result.to_dict()
-            if not result.passed or result.score.warning_count > 0:
+            momentum_decay = bool(
+                result.stats.get("session_momentum", {}).get("momentum_decay", False)
+            )
+            if not result.passed or result.score.warning_count > 0 or momentum_decay:
                 structured["voice_rejuicer"] = build_diagnostic_rejuicer(
                     result.profile, result.diagnostics
                 )

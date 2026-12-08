@@ -1,4 +1,4 @@
-"""Rule registry assembling all seven Standard Philippine English rule families (37 rules)."""
+"""Rule registry assembling all seven Standard Philippine English rule families (40 rules)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ ALL_RULES: tuple[Rule, ...] = (
 
 
 def build_default_registry() -> RuleRegistry:
-    """Construct the default RuleRegistry containing all 37 strictly cited PhEng rules."""
+    """Construct the default RuleRegistry containing all 40 strictly cited PhEng rules."""
     return RuleRegistry(ALL_RULES)
 
 

@@ -12,6 +12,7 @@ from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.mcp_server import run_stdio_server
 from pheng_compiler.models import ProfileName, RuleFamily
 from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brief
+from pheng_compiler.session import CompileSession
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -56,6 +57,14 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=("builtin", "spacy"),
         default="builtin",
         help="Syntax analyzer backend (default: builtin).",
+    )
+    check_p.add_argument(
+        "--prev-draft",
+        default=None,
+        help=(
+            "Optional path to the previous failed draft; enables diff-aware AI006 "
+            "shallow synonym-patch detection."
+        ),
     )
 
     explain_p = sub.add_parser("explain", help="Explain the linguistic basis and directive for a rule.")
@@ -151,12 +160,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "check":
         try:
             text = _read_input_text(args.file)
-            result = compiler.compile(
-                text,
-                profile=args.profile,
-                strict=args.strict,
-                disabled_rules=_parse_disabled(args.disable),
-            )
+            disabled = _parse_disabled(args.disable)
+            if args.prev_draft:
+                prev_text = _read_input_text(args.prev_draft)
+                session = CompileSession(compiler=compiler)
+                session.seed_from_previous_draft(
+                    prev_text,
+                    profile=args.profile,
+                    strict=args.strict,
+                    disabled_rules=disabled,
+                )
+                result = session.compile(
+                    text,
+                    profile=args.profile,
+                    strict=args.strict,
+                    disabled_rules=disabled,
+                )
+            else:
+                result = compiler.compile(
+                    text,
+                    profile=args.profile,
+                    strict=args.strict,
+                    disabled_rules=disabled,
+                )
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2

@@ -1,6 +1,6 @@
 # Rule Reference
 
-`pheng-compiler` enforces 37 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
+`pheng-compiler` enforces 40 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
 
 ## Profile Severity Matrix
 
@@ -12,6 +12,8 @@ In addition, only `error` diagnostics trigger `exit_code = 1` in default mode; w
 | `AI002` | `AI` | `error` | `error` | `error` | `error` | `error` | `error` |
 | `AI003` | `AI` | `error` | `error` | `error` | `error` | `error` | `error` |
 | `AI004` | `AI` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `AI005` | `AI` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `AI006` | `AI` | `error` | `error` | `error` | `error` | `error` | `error` |
 | `PUR001` | `PUR` | `error` | `error` | `error` | `error` | `error` | `error` |
 | `PUR002` | `PUR` | `error` | `error` | `error` | `error` | `error` | `error` |
 | `PUR003` | `PUR` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
@@ -20,6 +22,7 @@ In addition, only `error` diagnostics trigger `exit_code = 1` in default mode; w
 | `DISC004` | `DISC` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
 | `DISC005` | `DISC` | `warning` | `warning` | `disabled` | `disabled` | `warning` | `warning` |
 | `DISC006` | `DISC` | `disabled` | `warning` | `disabled` | `disabled` | `warning` | `error` |
+| `DISC007` | `DISC` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
 | `PRAG001` | `PRAG` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
 | `PRAG003` | `PRAG` | `info` | `warning` | `disabled` | `disabled` | `error` | `error` |
 | `PRAG004` | `PRAG` | `disabled` | `info` | `disabled` | `disabled` | `disabled` | `disabled` |
@@ -56,6 +59,8 @@ These rules remove empirically overrepresented LLM stock boilerplate and British
 | `AI002` | Formulaic LLM Contrast Cadence | Symmetrical negative parallelisms (`not just X, but Y`, `isn't just X—it unlocks Y`) and unprompted phantom foils (`many people assume`, `far from being merely`, `unlike generic approaches that merely`). | Discard unprompted phantom foils and rewrite the sentence directly around the actual claim. |
 | `AI003` | British/Commonwealth Orthography Drift | Commonwealth spellings (`colour`, `organise`, `programme`, `emphasise`, `summarise`, `towards`, `grey`, `practise`, `licence`, `judgement`). | Convert to American-aligned Standard Philippine English spelling. |
 | `AI004` | Structural Rhetorical-Scaffolding Overload | Document-level clustering of 3-item tricolon lists, binary antitheses, and dramatic mid-sentence colon reveals (`stylometry.py`, `disabled` in `terse`). | Break up symmetrical rhetorical templates into varied clauses and direct statements. |
+| `AI005` | Distributional Stylometric Monotony or RLHF Lexical Drift | Whole-document statistical AI signatures: metronomic sentence-length uniformity (`CV < 0.20`), repetitive opener collapse (`opener_entropy < 0.72`), or dense RLHF buzzword clusters (`>= 4` markers and `>= 2.2 / 100 words`, `disabled` in `terse`). | Redraft monotonous or buzzword-dense paragraphs with varied sentence lengths, distinct openers, and concrete Standard PhEng wording. |
+| `AI006` | Shallow Synonym-Patch on Rewrite-Required Sentence | Enforced via `CompileSession`, `pheng-mcp`, or `pheng check --prev-draft`: flags lazy synonym swaps (`>= 72%` skeleton overlap) inside previously flagged hype or phantom-foil sentences. | Discard the previously flagged sentence skeleton completely and rewrite directly around the concrete fact. |
 
 ## `PUR` Family: Pure-English / Anti-Taglish Guard
 
@@ -78,6 +83,7 @@ These rules enforce cohesive paragraph transitions, explicit formal signposts, a
 | `DISC004` | Over-Fragmented AI Bullet Bloat | Streaks of bold-lead single-line bullets (`max_bullet_streak`) without prose synthesis. | Synthesize related points into cohesive paragraphs or tighter grouped items. |
 | `DISC005` | Clipped Paratactic Sentence Flatness | Runs of 3+ short, single-clause sentences lacking subordination or opening signposts (`disabled` in `technical` and `terse`). | Combine clipped sentences with subordination or link them with explicit transitions. |
 | `DISC006` | Colloquial Resultative `so` in Formal/Academic Prose | Spoken-register resultative `, so` or sentence-initial `So,` in `formal`, `academic`, and `academic-intl` registers. | Replace colloquial resultative `so` with explicit signposts (`thus`, `therefore`, `consequently`). |
+| `DISC007` | Register Momentum Decay Across Long Prose | Compares opening-half versus tail-half diagnostic density across 4+ substantive paragraphs (`disabled` in `terse`) to catch long-context drift back into RLHF defaults. | Revise the second half of the draft to maintain the Standard PhEng discipline of the opening paragraphs. |
 
 ## `PRAG` Family: Pragmatics and Polite Register
 

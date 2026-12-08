@@ -77,6 +77,25 @@ class PhengCompiler:
                 effective_severity = Severity.ERROR
             raw_diagnostics.extend(rule.check(doc, profile_cfg, effective_severity))
 
+        disc007_rule = self.registry.get("DISC007")
+        disc007_sev: Severity | None = None
+        if disc007_rule is not None and "DISC007" not in disabled:
+            disc007_sev = profile_cfg.resolve_severity("DISC007", disc007_rule.metadata.default_severity)
+            if strict and disc007_sev == Severity.WARNING:
+                disc007_sev = Severity.ERROR
+        momentum_summary: dict[str, object] = {
+            "opening_paragraphs": 0,
+            "tail_paragraphs": 0,
+            "opening_issues": 0,
+            "tail_issues": 0,
+            "tail_drift_detected": False,
+        }
+        if disc007_rule is not None and hasattr(disc007_rule, "evaluate_momentum"):
+            momentum_summary, momentum_diags = disc007_rule.evaluate_momentum(
+                doc, raw_diagnostics, disc007_sev
+            )
+            raw_diagnostics.extend(momentum_diags)
+
         ordered = tuple(
             sorted(
                 raw_diagnostics,
@@ -96,6 +115,7 @@ class PhengCompiler:
             "list_items": sum(1 for b in doc.blocks if b.kind == "list_item"),
             "headings": sum(1 for b in doc.blocks if b.kind == "heading"),
             "stylometry": stylometry.to_dict(),
+            "momentum": momentum_summary,
         }
 
         return CompileResult(

@@ -13,9 +13,11 @@ from pheng_compiler.models import (
     Span,
 )
 from pheng_compiler.rejuicer import RegisterBrief, build_diagnostic_rejuicer, get_register_brief
+from pheng_compiler.session import CompileSession, detect_shallow_patches, extract_rewrite_targets
 
 __all__ = [
     "CompileResult",
+    "CompileSession",
     "Diagnostic",
     "EvidenceTier",
     "PhengCompiler",
@@ -28,7 +30,9 @@ __all__ = [
     "Span",
     "build_diagnostic_rejuicer",
     "compile_text",
+    "detect_shallow_patches",
+    "extract_rewrite_targets",
     "get_register_brief",
 ]
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"

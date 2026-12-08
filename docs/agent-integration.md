@@ -23,7 +23,7 @@ uv run pheng explain TENSE004 --format human
 # Load the positive Standard PhEng voice rejuicer brief before drafting
 uv run pheng brief --profile academic --format human
 
-# List all 37 rules and their effective severities for a profile
+# List all 40 rules and their effective severities for a profile
 uv run pheng rules --profile academic --format json
 ```
 
@@ -37,6 +37,7 @@ uv run pheng rules --profile academic --format json
 | `--format` | `check`, `explain`, `rules`, `brief` | Outputs `human` text or structured `json`. |
 | `--disable` | `check` | Comma-separated rule codes to skip (repeatable). |
 | `--backend` | `check` | Selects `builtin` (zero-dependency) or `spacy` syntax analyzer. |
+| `--prev-draft` | `check` | Optional path to a prior failed draft to enforce diff-aware `AI006` shallow-patch detection. |
 | Exit `0` | All | Compilation passed (`error_count == 0`). |
 | Exit `1` | `check` | Compilation failed (`error_count > 0`). |
 | Exit `2` | All | Invalid CLI argument, missing file, or unavailable backend. |
@@ -134,7 +135,7 @@ In addition, `pheng-compiler` ships a zero-dependency JSON-RPC 2.0 server over `
 
 | Tool Name | Required Arguments | Optional Arguments | Behavior |
 | --- | --- | --- | --- |
-| `check_pheng` | `text` | `profile`, `strict`, `disabled_rules` | Compiles draft text and returns JSON diagnostics, `structuredContent`, plus diagnostic-aware `voice_rejuicer` whenever errors or warnings occur. |
+| `check_pheng` | `text` | `profile`, `strict`, `disabled_rules`, `session_id`, `reset_session` | Compiles draft text in a session-aware loop, enforcing `AI006` anti-shallow-patch checks, tracking `session_momentum`, and attaching diagnostic-aware `voice_rejuicer` (`rewrite_scope`, `targeted_tips`, `anti_shortcuts`). |
 | `explain_rule` | `code` | `none` | Returns linguistic rationale, directive, and bad/good examples for a rule. |
 | `list_rules` | `none` | `family`, `profile` | Lists rules with effective severities under the chosen profile. |
 | `get_register_brief` | `none` | `profile` | Returns positive PhEng information order, research anchors, and good/bad exemplars. |

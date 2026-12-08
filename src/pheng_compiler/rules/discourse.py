@@ -1,4 +1,4 @@
-"""Discourse & structural cadence rules (DISC001, DISC003-DISC006)."""
+"""Discourse & structural cadence rules (DISC001, DISC003-DISC007)."""
 
 from __future__ import annotations
 
@@ -365,10 +365,113 @@ class DISC006ColloquialResultativeSoRule(Rule):
         return diagnostics
 
 
+class DISC007MomentumDecayRule(Rule):
+    metadata = RuleMetadata(
+        code="DISC007",
+        family=RuleFamily.DISC,
+        title="Register Momentum Decay Across Long Prose",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags multi-paragraph drafts (4+ substantive paragraphs) that open cleanly in Standard "
+            "PhEng but drift back into RLHF slop or non-standard errors in the second half."
+        ),
+        rationale=(
+            "Instruction-tuned LLMs frequently honor style constraints in opening paragraphs before "
+            "regressing toward default Western AI cadences or grammatical lapses as context length grows. "
+            "Comparing opening-half versus tail-half diagnostic density enforces steady register momentum."
+        ),
+        linguistic_basis="Long-context register stability and discourse consistency in extended Standard PhEng prose.",
+        agent_directive=(
+            "Your opening paragraphs stayed aligned with Standard PhEng, while the later paragraphs "
+            "drifted; please revise the second half to maintain consistent register and clarity."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
+        ),
+        examples_bad=("Clean PhEng paragraphs 1-2 followed by AI clichés and calques in paragraphs 3-4.",),
+        examples_good=("Consistent Standard PhEng register, transitions, and clarity from opening through conclusion.",),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        # Evaluated by PhengCompiler.compile() once paragraph-level diagnostics are collected.
+        return []
+
+    def evaluate_momentum(
+        self,
+        doc: ProseDocument,
+        diagnostics: list[Diagnostic],
+        severity: Severity | None,
+    ) -> tuple[dict[str, object], list[Diagnostic]]:
+        """Compare opening-half vs tail-half diagnostic density across 4+ substantive paragraphs."""
+        body_paras = [b for b in doc.blocks if b.kind == "paragraph" and len(b.text.split()) >= 12]
+        if len(body_paras) < 4:
+            return (
+                {
+                    "opening_paragraphs": len(body_paras),
+                    "tail_paragraphs": 0,
+                    "opening_issues": 0,
+                    "tail_issues": 0,
+                    "tail_drift_detected": False,
+                },
+                [],
+            )
+
+        mid = len(body_paras) // 2
+        opening_paras = body_paras[:mid]
+        tail_paras = body_paras[mid:]
+        opening_end = opening_paras[-1].end
+        tail_start = tail_paras[0].start
+
+        scoped = [
+            d
+            for d in diagnostics
+            if d.severity in {Severity.ERROR, Severity.WARNING}
+            and d.code not in {"DISC003", "DISC007", "PRAG004"}
+        ]
+        opening_diags = [d for d in scoped if d.span.start <= opening_end]
+        tail_diags = [d for d in scoped if d.span.start >= tail_start]
+
+        opening_count = len(opening_diags)
+        tail_count = len(tail_diags)
+        tail_drift = (opening_count == 0 and tail_count >= 2) or (
+            opening_count > 0 and tail_count >= 3 and tail_count >= opening_count * 2.5
+        )
+        summary: dict[str, object] = {
+            "opening_paragraphs": len(opening_paras),
+            "tail_paragraphs": len(tail_paras),
+            "opening_issues": opening_count,
+            "tail_issues": tail_count,
+            "tail_drift_detected": tail_drift,
+        }
+        if not tail_drift or severity is None:
+            return summary, []
+
+        first_tail = tail_diags[0]
+        anchor_para = next((p for p in tail_paras if p.start <= first_tail.span.start <= p.end), tail_paras[0])
+        diag = self.make_diagnostic(
+            doc=doc,
+            severity=severity,
+            start=anchor_para.start,
+            end=min(anchor_para.end, anchor_para.start + 80),
+            message=(
+                f"Register momentum decay: opening half had {opening_count} issue(s), "
+                f"while the tail half accumulated {tail_count} issue(s)."
+            ),
+            matched_text=anchor_para.text[:80],
+            suggestions=(
+                "Redraft the second half of the document to match the Standard PhEng discipline of the opening paragraphs.",
+            ),
+        )
+        return summary, [diag]
+
+
 RULES: tuple[Rule, ...] = (
     DISC001ImperativeWallRule(),
     DISC003SignpostingRule(),
     DISC004BulletBloatRule(),
     DISC005ParatacticFlatnessRule(),
     DISC006ColloquialResultativeSoRule(),
+    DISC007MomentumDecayRule(),
 )
