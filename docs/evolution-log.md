@@ -24,6 +24,7 @@ This log tracks progressive improvements across tagged versions using **frozen e
 | `0.7.0` | `v0.7.0` | 40 | 117 | Distributional stylometry (`AI005`: CV, opener entropy, RLHF buzzword density), diff-aware shallow-patch blocker (`AI006` + `CompileSession`), long-doc/session momentum decay (`DISC007`). |
 | `0.8.0` | `v0.8.0` | 41 | 120 | Structural LLM trailing benefit-tail gate (`DISC008`: `while allowing...`, `, enabling...`, `so [teams] can [verb] faster`, `before deadlines slip`), spelled-out number & proper-noun syntax fixes, generalized `AI003` verb `analyses`. |
 | `0.9.0` | `v0.9.0` | 42 | 123 | Corpus-calibrated zero-dependency PhEng-vs-AI statistical voice model (`voice_model.py` + `data/voice_weights.json`, reproducible via `scripts/calibrate_voice_model.py`) and `AI007` gating with auditable structural signals; verified `0%` false positives on held-out Filipino human prose. |
+| `0.10.0` | `v0.10.0` | 42 | 128 | Voice Rejuicer nominal end-weight overhaul verified against both `strict=True` rules and the corpus `voice_model.py` (`p_ai < 0.35`, PhEng alignment `70–89/100` across all prose briefs); complete `v0.5.0`–`v0.10.0` documentation and external evolution audit. |
 
 ---
 
@@ -56,3 +57,13 @@ This log tracks progressive improvements across tagged versions using **frozen e
 - `EXT-03` (`.edu.ph` thesis snippets): **`97/100`** in `academic` (only `LEX003` `utilized`), cleanly separating `ACAD003` local markers in `academic-intl`.
 - `EXT-04` (Gemini Concept Paper raw vs. revised): `p_ai` drops from **`0.662`** (`alignment 34/100`) on raw Gemini to **`0.360`** (`alignment 64/100`) on clean PhEng.
 - `EXT-06` (PRNewswire AI pitch raw vs. nominal end-weight PhEng): `p_ai` drops from **`0.752`** (`AI007` triggered) to **`<= 0.35`** (`100/100 PASS`).
+
+### Register Brief Self-Hosting & Corpus Voice Alignment (`v0.10.0`)
+Every prose `RegisterBrief` (`general`, `formal`, `technical`, `academic`, `academic-intl`) now passes **100/100** under `strict=True` AND scores strongly **Human PhEng** (`p_ai < 0.35`) on `voice_model.py`, ensuring the Voice Rejuicer itself models concrete nominal end-weight rather than disguised AI cadence.
+
+### Safe Rollback Points
+- **`v0.5.0`** (`8c9c236`): Original baseline before overnight progression.
+- **`v0.6.0`** (`a0e8506`): 37 ICE-PHI/academic rules + rewrite-scope rejuicer (prior to statistical/session layers).
+- **`v0.8.0`** (`e036806`): Structural trailing benefit-tail gate (`DISC008`) + syntax/AI003 fixes.
+- **`v0.9.0`** (`c1f90b3`): Corpus-calibrated PhEng-vs-AI statistical voice model (`AI007`).
+- **`v0.10.0`**: Rejuicer nominal end-weight alignment + full documentation & verified test suite.

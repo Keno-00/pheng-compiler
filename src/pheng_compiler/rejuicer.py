@@ -216,13 +216,13 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         profile=ProfileName.GENERAL,
         information_order=(
             "Consequential Context (only when a real condition, constraint, or cause changes the claim; "
-            "skip decorative warm-up framing when shared context is obvious) -> Direct Claim -> Concrete Detail. "
-            "Never invent unprompted strawman foils (`not Y`), and keep pure US-aligned PhEng."
+            "skip decorative warm-up framing when shared context is obvious) -> Direct Claim -> Concrete Noun Landing. "
+            "Never invent unprompted strawman foils (`not Y`) or trailing benefit tails (`so teams can...`, `while allowing...`)."
         ),
         voice_principles=(
             "Front conditional or causal context only when consequential to the claim; otherwise start directly with the point (Schachter & Otanes, 1972).",
+            "End key sentences on concrete noun phrases (nominal end-weight) rather than breathless AI benefit tails (`so teams can...`, `while allowing...`) (ICE-PHI, 2004; Dense and Disconnected, 2026).",
             "Distinguish completed (`has already`), ongoing (`is still`), and pending states naturally rather than chaining bare verbs (Bautista, 2004).",
-            "Maintain educated monolingual English without Taglish particles or condescending tropes (Llamzon, 1969; Park et al., 2026).",
             "Rewrite hype metaphors and phantom-foil contrasts (`not X, but Y`, `many people assume`) from scratch rather than synonym-swapping words (Paech et al., 2026; Shaib et al., 2026).",
         ),
         research_anchors=_FOUNDATION_CITATIONS
@@ -236,9 +236,9 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         ),
         exemplar_good=(
             "Commuter volume across Metro Manila continues to exceed existing road capacity, "
-            "causing even minor bottlenecks to stall adjacent corridors quickly. Although rail lines and busways "
+            "creating severe bottlenecks along major thoroughfares. Although rail lines and busways "
             "have already expanded daily ridership, uneven feeder connections still push many travelers toward "
-            "private vehicles. Consequently, targeted last-mile transit upgrades offer a practical path forward."
+            "private vehicles. Consequently, targeted last-mile transit upgrades remain a practical priority for urban planners."
         ),
     ),
     ProfileName.FORMAL: RegisterBrief(
@@ -266,8 +266,9 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "Pursuant to the quarterly audit schedule closing at 5:00 PM PHT (UTC+8) on Friday, the secretariat has already "
             "posted the revised clearance forms for your reference. Offices that have not yet submitted their endorsement "
             "sheets may still avail of the online counter until noon.\n\n"
-            "In addition, regional coordinators are currently validating all uploaded attachments so that review panels "
-            "can finalize compliance logs without delay. Units facing technical constraints should notify the help desk early.\n\n"
+            "In addition, regional coordinators are currently validating all uploaded attachments for compliance "
+            "verification across provincial units. Offices experiencing technical constraints should notify the help desk "
+            "prior to the Friday deadline.\n\n"
             "Please let us know if your unit requires any further clarification regarding the updated schedule."
         ),
     ),
@@ -292,8 +293,9 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         ),
         exemplar_good=(
             "When an AST node preserves exact character spans, diagnostics map straight back to the source line "
-            "without altering code blocks or URLs. You may run `pheng check` against Markdown files to inspect "
-            "every violation locally. After the check passes, integrate the JSON payload directly into CI."
+            "without altering code blocks or URLs. Specifically, engineers run `pheng check` against Markdown files "
+            "for local rule verification across prose sections. Consequently, verified JSON outputs integrate cleanly "
+            "into continuous integration pipelines."
         ),
     ),
     ProfileName.TERSE: RegisterBrief(
