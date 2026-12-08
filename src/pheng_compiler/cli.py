@@ -173,9 +173,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not result.passed:
                 rejuicer = build_diagnostic_rejuicer(result.profile, result.diagnostics)
                 print("")
-                print(f"Voice Rejuicer ({rejuicer['profile']}): {rejuicer['information_order']}")
+                print(
+                    f"Voice Rejuicer ({rejuicer['profile']}, scope={rejuicer['rewrite_scope']}): "
+                    f"{rejuicer['information_order']}"
+                )
                 for tip in rejuicer.get("targeted_tips", []):
                     print(f"  * {tip}")
+                for rule_guard in rejuicer.get("anti_shortcuts", []):
+                    print(f"  ! {rule_guard}")
         return result.exit_code
 
     if args.command == "explain":

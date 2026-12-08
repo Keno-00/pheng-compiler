@@ -67,6 +67,11 @@ _LOCAL_THESIS_LEXICOGRAMMAR_MAP: dict[str, tuple[str, ...]] = {
 }
 _LOCAL_THESIS_PATTERNS = compile_phrase_patterns(_LOCAL_THESIS_LEXICOGRAMMAR_MAP)
 
+_ZERO_ARTICLE_MAJORITY_RE = re.compile(
+    r"(?<!\bthe\s)(?<!\ba\s)\b(majority\s+of)\b",
+    re.IGNORECASE,
+)
+
 _INTL_FALSE_FRIENDS_MAP: dict[str, tuple[str, ...]] = {
     "masteral": ("master's",),
     "celebrant": ("celebrator",),
@@ -75,6 +80,9 @@ _INTL_FALSE_FRIENDS_MAP: dict[str, tuple[str, ...]] = {
     "batchmates": ("cohort members", "classmates"),
     "comfort room": ("restroom",),
     "based from": ("based on",),
+    "in behalf of": ("on behalf of",),
+    "researches": ("research", "studies"),
+    "trainings": ("training", "training sessions"),
 }
 _INTL_FALSE_FRIENDS_PATTERNS = compile_phrase_patterns(_INTL_FALSE_FRIENDS_MAP)
 
@@ -347,16 +355,18 @@ class ACAD003LocalizedThesisLexicogrammarRule(Rule):
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
+            "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
             "Borlongan, A. M. (2017). Dissertation Acknowledgements in Philippine English. Komaba Journal of English Education.",
+            "Borlongan, A. M., & Lim, J. H. (2020). Philippine English profile. Electronic World Atlas of Varieties of English (eWAVE 3.0).",
             "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",
         ),
-        examples_bad=("The researcher designed a framework wherein respondents rated each item.",),
-        examples_good=("This study designed a framework in which respondents rated each item.",),
+        examples_bad=("Majority of respondents rated the framework wherein the researcher tested items.",),
+        examples_good=("The majority of respondents rated the framework in which this study tested items.",),
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        return self.scan_phrase_table(
+        diagnostics = self.scan_phrase_table(
             doc=doc,
             severity=severity,
             entries=_LOCAL_THESIS_PATTERNS,
@@ -364,6 +374,24 @@ class ACAD003LocalizedThesisLexicogrammarRule(Rule):
                 "Localized Philippine thesis phrasing '{matched}' is often revised for international journals."
             ),
         )
+        for match in _ZERO_ARTICLE_MAJORITY_RE.finditer(doc.masked_text):
+            s, e = match.start(1), match.end(1)
+            matched = doc.raw_text[s:e]
+            diagnostics.append(
+                self.make_diagnostic(
+                    doc=doc,
+                    severity=severity,
+                    start=s,
+                    end=e,
+                    message=(
+                        f"Zero-article '{matched}' is standard locally but usually revised to "
+                        "'the majority of' in international journals."
+                    ),
+                    matched_text=matched,
+                    suggestions=("the majority of", "most of"),
+                )
+            )
+        return diagnostics
 
 
 class ACAD004MandativeSubjunctiveRule(Rule):

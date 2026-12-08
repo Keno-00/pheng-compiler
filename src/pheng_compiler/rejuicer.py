@@ -69,6 +69,62 @@ _FAMILY_FALLBACK_TIPS: dict[RuleFamily, str] = {
 }
 
 
+_PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset({"AI004", "DISC003", "DISC004", "DISC005"})
+_SENTENCE_REWRITE_CODES: frozenset[str] = frozenset(
+    {"AI001", "AI002", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
+)
+
+
+def _compute_rewrite_scope(diagnostics: Iterable[Diagnostic]) -> str:
+    """Classify whether the agent should make a local edit, rewrite sentences, or redraft paragraphs."""
+    diag_list = list(diagnostics)
+    if not diag_list:
+        return "local_edit"
+    codes = {d.code for d in diag_list}
+    if codes & _PARAGRAPH_REWRITE_CODES:
+        return "rewrite_paragraph"
+    structural_hits = sum(
+        1 for d in diag_list if d.family in {RuleFamily.AI, RuleFamily.PUR, RuleFamily.DISC}
+    )
+    if structural_hits >= 3:
+        return "rewrite_paragraph"
+    if codes & _SENTENCE_REWRITE_CODES:
+        return "rewrite_sentence"
+    return "local_edit"
+
+
+def _select_anti_shortcuts(diagnostics: Iterable[Diagnostic], rewrite_scope: str) -> list[str]:
+    """Return explicit guardrails blocking lazy LLM patch shortcuts for active diagnostics."""
+    codes = {d.code for d in diagnostics}
+    rules: list[str] = []
+    if codes & {"AI001", "ACAD001"}:
+        rules.append(
+            "Do not Mad-Libs synonym-swap the flagged hype metaphor inside the same sentence; "
+            "discard the rhetorical stunt and rewrite the sentence directly around the concrete fact or mechanism."
+        )
+    if "AI002" in codes:
+        rules.append(
+            "Do not dodge contrast rules by swapping em-dashes for commas or periods, and never invent "
+            "a phantom foil ('not Y', 'many people assume') that the reader never raised."
+        )
+    if codes & {"AI004", "DISC004", "DISC005"}:
+        rules.append(
+            "Do not patch one bullet or slap a stray transition onto clipped lines; redraft the affected "
+            "paragraph from scratch with natural subordination and varied rhythm."
+        )
+    if codes & {"DISC001", "PRAG001"}:
+        rules.append(
+            "Do not merely spray 'Kindly' or 'Please' onto blunt commands or invent decorative warm-up filler; "
+            "add context only when it carries a real condition or reason."
+        )
+    if rewrite_scope != "local_edit":
+        rules.append(
+            "Omit non-consequential warm-up framing when shared context is already obvious; "
+            "front a context clause only if it changes or qualifies the main claim."
+        )
+    return rules
+
+
 @dataclass(frozen=True, slots=True)
 class RegisterBrief:
     """Compact positive PhEng conditioning anchor for pre-drafting and post-lint recovery."""
@@ -96,14 +152,20 @@ class RegisterBrief:
         diagnostics: Iterable[Diagnostic] = (),
     ) -> dict[str, Any]:
         """Return a compact, diagnostic-aware positive voice anchor for recovery loops."""
+        diag_list = list(diagnostics)
+        rewrite_scope = _compute_rewrite_scope(diag_list)
         payload: dict[str, Any] = {
             "profile": self.profile.value,
+            "rewrite_scope": rewrite_scope,
             "information_order": self.information_order,
             "exemplar_good": self.exemplar_good,
         }
-        tips = _select_targeted_tips(diagnostics)
+        tips = _select_targeted_tips(diag_list)
         if tips:
             payload["targeted_tips"] = tips
+        anti_shortcuts = _select_anti_shortcuts(diag_list, rewrite_scope)
+        if anti_shortcuts:
+            payload["anti_shortcuts"] = anti_shortcuts
         return payload
 
     def to_human(self) -> str:
@@ -141,15 +203,15 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.GENERAL: RegisterBrief(
         profile=ProfileName.GENERAL,
         information_order=(
-            "Frame (context, condition, or reason) -> Core Claim -> Supporting Detail. "
-            "Keep completed versus ongoing states explicit, stay in pure US-aligned PhEng, "
-            "and vary sentence openings naturally."
+            "Consequential Context (only when a real condition, constraint, or cause changes the claim; "
+            "skip decorative warm-up framing when shared context is obvious) -> Direct Claim -> Concrete Detail. "
+            "Never invent unprompted strawman foils (`not Y`), and keep pure US-aligned PhEng."
         ),
         voice_principles=(
-            "Front conditional or causal context before presenting the main point (Schachter & Otanes, 1972).",
+            "Front conditional or causal context only when consequential to the claim; otherwise start directly with the point (Schachter & Otanes, 1972).",
             "Distinguish completed (`has already`), ongoing (`is still`), and pending states naturally rather than chaining bare verbs (Bautista, 2004).",
             "Maintain educated monolingual English without Taglish particles or condescending tropes (Llamzon, 1969; Park et al., 2026).",
-            "Avoid LLM contrast templates (`not X, but Y`), stock clichés, and repeated rule-of-three padding (Paech et al., 2026; Shaib et al., 2026).",
+            "Rewrite hype metaphors and phantom-foil contrasts (`not X, but Y`, `many people assume`) from scratch rather than synonym-swapping words (Paech et al., 2026; Shaib et al., 2026).",
         ),
         research_anchors=_FOUNDATION_CITATIONS
         + (
@@ -200,8 +262,8 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.TECHNICAL: RegisterBrief(
         profile=ProfileName.TECHNICAL,
         information_order=(
-            "Precondition / Scope -> Exact Mechanism or Procedure -> Verification Outcome. "
-            "State causes and steps directly without filler phrases, staged contrasts, or unconditioned `would`."
+            "Consequential Precondition or Constraint (omit obvious warm-up framing) -> Exact Mechanism or Procedure -> Verification Outcome. "
+            "State causes and steps directly without filler phrases, phantom foils, or unconditioned `would`."
         ),
         voice_principles=(
             "State the environment, constraint, or failure trigger first before giving the fix or command (Schachter & Otanes, 1972).",
@@ -248,7 +310,7 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.ACADEMIC: RegisterBrief(
         profile=ProfileName.ACADEMIC,
         information_order=(
-            "Contextual Grounding / Scope -> Calibrated Empirical Finding -> Methodological Implication. "
+            "Consequential Research Scope (omit generic throat-clearing) -> Calibrated Empirical Finding -> Methodological Implication. "
             "Keep claims hedged, contractions expanded, and Philippine thesis conventions consistent."
         ),
         voice_principles=(
@@ -277,8 +339,8 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.ACADEMIC_INTL: RegisterBrief(
         profile=ProfileName.ACADEMIC_INTL,
         information_order=(
-            "Research Context -> Hedged Empirical Claim -> Generalizable Contribution. "
-            "Write for international peer-reviewed copyediting standards without localized thesis markers or false friends."
+            "Consequential Research Scope -> Hedged Empirical Claim -> Generalizable Contribution. "
+            "Write for international peer-reviewed copyediting standards without decorative warm-up framing, phantom foils, or localized false friends."
         ),
         voice_principles=(
             "Interactive transitions (`thus`, `however`, `accordingly`) and calibrated hedges (`suggests`, `is consistent with`) keep international research claims grounded (Mojica, 2005; Gamad et al., 2024).",

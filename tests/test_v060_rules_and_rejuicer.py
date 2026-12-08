@@ -30,19 +30,29 @@ def test_lex005_mass_nouns_and_local_vs_intl_researches_split() -> None:
     core = compile_text("The laboratory bought new equipments and gathered feedbacks.", profile="general")
     assert any(d.code == "LEX005" for d in core.diagnostics)
 
+    # Local PhEng 'researches'/'trainings' pass academic and emit advisory ACAD005 warning in non-strict academic-intl.
     local_acad = compile_text(
         "Prior researches and regional trainings support this curriculum framework.",
         profile="academic",
         strict=True,
     )
-    assert not any(d.code == "LEX005" for d in local_acad.diagnostics)
+    assert not any(d.code in {"LEX005", "ACAD005"} for d in local_acad.diagnostics)
 
-    intl_acad = compile_text(
+    intl_non_strict = compile_text(
+        "Prior researches and regional trainings support this curriculum framework.",
+        profile="academic-intl",
+        strict=False,
+    )
+    assert intl_non_strict.passed is True
+    assert any(d.code == "ACAD005" for d in intl_non_strict.diagnostics)
+
+    intl_strict = compile_text(
         "Prior researches and regional trainings support this curriculum framework.",
         profile="academic-intl",
         strict=True,
     )
-    assert any(d.code == "LEX005" for d in intl_acad.diagnostics)
+    assert intl_strict.passed is False
+    assert any(d.code == "ACAD005" for d in intl_strict.diagnostics)
 
 
 def test_lex006_prepositions_and_noun_guards() -> None:
@@ -56,9 +66,13 @@ def test_lex006_prepositions_and_noun_guards() -> None:
     good_res = compile_text(good, profile="formal", strict=True)
     assert not any(d.code == "LEX006" for d in good_res.diagnostics)
 
-    # 'in behalf of' flags in formal/academic-intl.
-    behalf_res = compile_text("We write in behalf of the regional secretariat.", profile="formal")
-    assert any(d.code == "LEX006" for d in behalf_res.diagnostics)
+    # Official Philippine '.gov.ph' 'in behalf of' is honored in formal and advisory-warned in academic-intl.
+    behalf_formal = compile_text("We write in behalf of the regional secretariat.", profile="formal", strict=True)
+    assert not any(d.code == "LEX006" for d in behalf_formal.diagnostics)
+
+    behalf_intl = compile_text("We write in behalf of the regional secretariat.", profile="academic-intl", strict=False)
+    assert behalf_intl.passed is True
+    assert any(d.code == "ACAD005" for d in behalf_intl.diagnostics)
 
 
 def test_lex007_double_marked_morphology() -> None:
@@ -90,12 +104,13 @@ def test_lex009_partitive_one_of_the_and_majority_of_split() -> None:
     compound = compile_text("The parser is one of the system components under review.", profile="formal", strict=True)
     assert not any(d.code == "LEX009" for d in compound.diagnostics)
 
-    # Zero-article 'Majority of' is honored in academic, flagged only in academic-intl.
+    # Zero-article 'Majority of' is honored in academic, and emits advisory ACAD003 warning in academic-intl.
     maj_local = compile_text("Majority of the respondents reported consistent gains.", profile="academic", strict=True)
-    assert not any(d.code == "LEX009" for d in maj_local.diagnostics)
+    assert not any(d.code in {"LEX009", "ACAD003"} for d in maj_local.diagnostics)
 
-    maj_intl = compile_text("Majority of the respondents reported consistent gains.", profile="academic-intl", strict=True)
-    assert any(d.code == "LEX009" for d in maj_intl.diagnostics)
+    maj_intl = compile_text("Majority of the respondents reported consistent gains.", profile="academic-intl", strict=False)
+    assert maj_intl.passed is True
+    assert any(d.code == "ACAD003" for d in maj_intl.diagnostics)
 
 
 def test_prag004_plural_closings_and_prag005_pleonasms() -> None:
@@ -112,6 +127,17 @@ def test_prag004_plural_closings_and_prag005_pleonasms() -> None:
 
     pleonasm = compile_text("Kindly please review the memo herewith as per the notice.", profile="formal")
     assert len([d for d in pleonasm.diagnostics if d.code == "PRAG005"]) >= 3
+
+    # Official Philippine institutional formulas ('for your perusal', 'Please be guided accordingly') pass formal cleanly.
+    gov_memo = (
+        "Pursuant to Memorandum Circular No. 12 closing at 5:00 PM PHT (UTC+8), the revised guidelines "
+        "are attached for your perusal.\n\n"
+        "In addition, regional directors should verify compliance rosters prior to Friday noon.\n\n"
+        "Please be guided accordingly."
+    )
+    res_gov = compile_text(gov_memo, profile="formal", strict=True)
+    assert res_gov.passed is True
+    assert res_gov.diagnostics == ()
 
 
 def test_tense006_present_perfect_past_anchor_and_unanchored_had() -> None:
@@ -281,9 +307,33 @@ def test_voice_rejuicer_quality_diversity_and_cli_parity(tmp_path, capsys) -> No
     tech_bad = compile_text(get_register_brief("technical").exemplar_bad, profile="technical", strict=True)
     assert any(d.code == "AI002" for d in tech_bad.diagnostics)
 
-    # Diagnostic-aware rejuicer emits targeted_tips tailored to active diagnostics.
+    # Diagnostic-aware rejuicer emits rewrite_scope, targeted_tips, and anti_shortcuts.
     rejuicer = build_diagnostic_rejuicer("formal", formal_bad.diagnostics)
     assert rejuicer["targeted_tips"]
+    assert rejuicer["rewrite_scope"] in {"local_edit", "rewrite_sentence", "rewrite_paragraph"}
+
+    # Surface-only fix -> local_edit; hype metaphor -> rewrite_sentence + anti_shortcuts; structural slop -> rewrite_paragraph.
+    local_res = compile_text("Please check the colour palette.", profile="general")
+    assert build_diagnostic_rejuicer("general", local_res.diagnostics)["rewrite_scope"] == "local_edit"
+
+    hype_res = compile_text("Can this architecture actually earn its keep?", profile="general")
+    hype_rej = build_diagnostic_rejuicer("general", hype_res.diagnostics)
+    assert hype_rej["rewrite_scope"] == "rewrite_sentence"
+    assert any("Mad-Libs" in s for s in hype_rej["anti_shortcuts"])
+
+    flat_res = compile_text("The check ran cleanly. It updated the log. The report is ready.", profile="general")
+    flat_rej = build_diagnostic_rejuicer("general", flat_res.diagnostics)
+    assert flat_rej["rewrite_scope"] == "rewrite_paragraph"
+    assert flat_rej["anti_shortcuts"]
+
+    # Phantom-foil and warm-up filler checks in AI001 / AI002.
+    foil_res = compile_text(
+        "When it comes to compilers, many people assume speed matters most. "
+        "Far from being merely a linter, it works rather than simply flagging typos.",
+        profile="general",
+    )
+    foil_codes = {d.code for d in foil_res.diagnostics}
+    assert {"AI001", "AI002"}.issubset(foil_codes)
 
     # CLI emits voice_rejuicer even on non-strict warnings.
     warn_file = tmp_path / "warn.md"
@@ -293,3 +343,4 @@ def test_voice_rejuicer_quality_diversity_and_cli_parity(tmp_path, capsys) -> No
     payload = json.loads(capsys.readouterr().out)
     assert "voice_rejuicer" in payload
     assert payload["voice_rejuicer"]["targeted_tips"]
+    assert payload["voice_rejuicer"]["rewrite_scope"] == "local_edit"

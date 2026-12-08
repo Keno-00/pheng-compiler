@@ -23,6 +23,8 @@ WHITELISTED_PHENG_FORMS: frozenset[str] = frozenset(
         "for your reference",
         "rest assured",
         "please be advised",
+        "please be guided accordingly",
+        "for your perusal",
         "majority of",
     }
 )
@@ -103,13 +105,6 @@ _MASS_NOUN_CORE_MAP: dict[str, tuple[str, ...]] = {
 }
 _MASS_NOUN_CORE_PATTERNS = compile_phrase_patterns(_MASS_NOUN_CORE_MAP)
 
-# 'researches' and 'trainings' have partial local PhEng currency; flag only in formal/academic-intl.
-_MASS_NOUN_INTL_MAP: dict[str, tuple[str, ...]] = {
-    "researches": ("research", "studies"),
-    "trainings": ("training", "training sessions"),
-}
-_MASS_NOUN_INTL_PATTERNS = compile_phrase_patterns(_MASS_NOUN_INTL_MAP)
-
 _PREPOSITION_DIVERGENCE_MAP: dict[str, tuple[str, ...]] = {
     "result to": ("result in",),
     "results to": ("results in",),
@@ -150,8 +145,6 @@ _VERBAL_REDUNDANT_PREP_RE: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] =
         ("Use transitive 'stress' directly without 'on' (e.g., 'stress the need').",),
     ),
 )
-
-_IN_BEHALF_OF_PATTERNS = compile_phrase_patterns({"in behalf of": ("on behalf of",)})
 
 _DOUBLE_MARKED_MORPHOLOGY_MAP: dict[str, tuple[str, ...]] = {
     "taken cared of": ("taken care of",),
@@ -221,11 +214,6 @@ _ONE_OF_THE_SINGULAR_RE = re.compile(
     rf"\bone\s+of\s+the\s+(?:[a-z]+\s+){{0,2}}({_SINGULAR_PARTITIVE_NOUNS})\b"
     r"(?=\s*(?:is|was|are|were|has|have|had|can|could|will|would|should|may|might|"
     r"that|which|who|in|of|for|to|on|at|with|behind|from|by|and|or|[.,;!?]))",
-    re.IGNORECASE,
-)
-
-_ZERO_ARTICLE_MAJORITY_RE = re.compile(
-    r"(?<!\bthe\s)(?<!\ba\s)\b(majority\s+of)\b",
     re.IGNORECASE,
 )
 
@@ -399,24 +387,12 @@ class LEX005MassNounPluralizationRule(Rule):
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        diagnostics = self.scan_phrase_table(
+        return self.scan_phrase_table(
             doc=doc,
             severity=severity,
             entries=_MASS_NOUN_CORE_PATTERNS,
             message_template="Uncountable mass noun '{matched}' should remain singular in Standard PhEng.",
         )
-        if profile.name.value in {"formal", "academic-intl"}:
-            diagnostics.extend(
-                self.scan_phrase_table(
-                    doc=doc,
-                    severity=severity,
-                    entries=_MASS_NOUN_INTL_PATTERNS,
-                    message_template=(
-                        "Pluralized mass noun '{matched}' is avoided in formal and international academic registers."
-                    ),
-                )
-            )
-        return diagnostics
 
 
 class LEX006PrepositionalCollocationRule(Rule):
@@ -471,15 +447,6 @@ class LEX006PrepositionalCollocationRule(Rule):
                         suggestions=suggestions,
                     )
                 )
-        if profile.name.value in {"formal", "academic-intl"}:
-            diagnostics.extend(
-                self.scan_phrase_table(
-                    doc=doc,
-                    severity=severity,
-                    entries=_IN_BEHALF_OF_PATTERNS,
-                    message_template="Prefer standard formal preposition 'on behalf of' over '{matched}'.",
-                )
-            )
         return diagnostics
 
 
@@ -635,24 +602,6 @@ class LEX009PartitiveAndArticleNormRule(Rule):
                     suggestions=(f"Pluralize '{noun}' after 'one of the'.",),
                 )
             )
-        if profile.name.value == "academic-intl":
-            for match in _ZERO_ARTICLE_MAJORITY_RE.finditer(doc.masked_text):
-                s, e = match.start(1), match.end(1)
-                matched = doc.raw_text[s:e]
-                diagnostics.append(
-                    self.make_diagnostic(
-                        doc=doc,
-                        severity=severity,
-                        start=s,
-                        end=e,
-                        message=(
-                            f"Zero-article '{matched}' is standard locally but usually revised to "
-                            "'the majority of' in international journals."
-                        ),
-                        matched_text=matched,
-                        suggestions=("the majority of", "most of"),
-                    )
-                )
         return diagnostics
 
 

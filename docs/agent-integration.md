@@ -105,7 +105,8 @@ uv run pheng rules --profile academic --format json
   },
   "voice_rejuicer": {
     "profile": "general",
-    "information_order": "Frame (context, condition, or reason) -> Core Claim -> Supporting Detail...",
+    "rewrite_scope": "local_edit",
+    "information_order": "Consequential Context (only when a real condition, constraint, or cause changes the claim) -> Direct Claim -> Concrete Detail...",
     "exemplar_good": "Commuter volume across Metro Manila continues to exceed existing road capacity...",
     "targeted_tips": [
       "Express Filipino pragmatic nuances via pure English periphrasis (`kindly`, `for the meantime`, `reportedly`)."

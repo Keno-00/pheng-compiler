@@ -39,7 +39,7 @@ _WARM_CLOSING_RE = re.compile(
     r"please\s+do\s+not\s+hesitate\s+to|we\s+look\s+forward\s+to|"
     r"hope\s+this\s+(?:helps|clarifies)|thank\s+you(?:\s+for\s+your)?|best\s+regards|"
     r"sincerely|respectfully|for\s+your\s+(?:guidance|information\s+and\s+guidance)|"
-    r"your\s+prompt\s+attention)\b",
+    r"please\s+be\s+guided\s+accordingly|your\s+prompt\s+attention)\b",
     re.IGNORECASE,
 )
 
@@ -47,8 +47,6 @@ _PLEONASM_AND_ARCHAISM_MAP: dict[str, tuple[str, ...]] = {
     "kindly please": ("please", "kindly"),
     "please kindly": ("please", "kindly"),
     "as per": ("according to", "under", "in accordance with"),
-    "for your perusal": ("for your review", "for your reference"),
-    "please be guided accordingly": ("for your guidance", "please take note of these guidelines"),
     "herewith": ("attached", "with this document"),
     "hereto": ("to this document",),
     "aforementioned": ("mentioned earlier", "above"),
@@ -186,14 +184,13 @@ class PRAG005PolitenessPleonasmAndArchaismRule(Rule):
         title="Politeness Pleonasm or Bureaucratic Archaism",
         default_severity=Severity.WARNING,
         summary=(
-            "Flags stacked politeness pleonasms ('kindly please') and archaic bureaucratic "
-            "formulas ('as per', 'for your perusal', 'herewith', 'aforementioned')."
+            "Flags stacked politeness pleonasms ('kindly please') and stiff clerical "
+            "formulas ('as per', 'herewith', 'aforementioned', 'duly noted')."
         ),
         rationale=(
-            "While single courtesy markers such as 'kindly' and 'for your reference' are established "
-            "Standard Philippine English norms, stacking 'kindly please' or relying on archaic "
-            "office formulas ('for your perusal', 'as per', 'please be guided accordingly') makes "
-            "modern correspondence stiff and redundant."
+            "While single courtesy markers ('kindly') and official Philippine formulas ('for your perusal', "
+            "'please be guided accordingly') are established locally, stacking 'kindly please' or "
+            "relying on 'as per', 'herewith', and 'aforementioned' adds unnecessary stiffness."
         ),
         linguistic_basis="Modern Standard Philippine English pragmatic economy vs. colonial-era clerical archaisms.",
         agent_directive=(

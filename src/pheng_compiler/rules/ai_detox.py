@@ -10,58 +10,69 @@ from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
 from pheng_compiler.stylometry import analyze_stylometry
 
+_REWRITE_HYPE_HINT: tuple[str, ...] = (
+    "Drop this Western hype metaphor and rewrite the sentence directly around the concrete fact or mechanism.",
+)
+_REWRITE_WARMUP_HINT: tuple[str, ...] = (
+    "Omit decorative warm-up framing and start directly with the concrete claim.",
+)
+
 # Under PhEng > AI-Slop precedence, legitimate formal PhEng metadiscourse frame markers
 # (e.g., "it is important to note that", "it is worth noting that", "furthermore", "moreover")
 # are strictly excluded.
 _CLICHE_MAP: dict[str, tuple[str, ...]] = {
-    "delve into": ("examine", "look closely at", "review"),
+    "delve into": ("examine", "review"),
     "delved into": ("examined", "reviewed"),
     "delving into": ("examining", "reviewing"),
-    "rich tapestry": ("varied background", "broad mix", "complex reality"),
-    "tapestry of": ("range of", "mix of"),
-    "in today's fast-paced world": ("at present", "today", "in current practice"),
-    "in today's digital age": ("today", "in current digital practice"),
-    "ever-evolving landscape": ("changing environment", "shifting context"),
-    "beacon of": ("example of", "model of"),
-    "symphony of": ("combination of", "mix of"),
-    "unlock the full potential": ("make full use of", "improve"),
+    "rich tapestry": _REWRITE_HYPE_HINT,
+    "tapestry of": _REWRITE_HYPE_HINT,
+    "in today's fast-paced world": _REWRITE_WARMUP_HINT,
+    "in today's digital age": _REWRITE_WARMUP_HINT,
+    "in the context of modern": _REWRITE_WARMUP_HINT,
+    "in an era of": _REWRITE_WARMUP_HINT,
+    "when it comes to": _REWRITE_WARMUP_HINT,
+    "it is easy to assume": _REWRITE_WARMUP_HINT,
+    "ever-evolving landscape": _REWRITE_HYPE_HINT,
+    "beacon of": _REWRITE_HYPE_HINT,
+    "symphony of": _REWRITE_HYPE_HINT,
+    "unlock the full potential": _REWRITE_HYPE_HINT,
     "harness the power of": ("use", "apply"),
-    "embark on a journey": ("begin", "start"),
-    "transformative journey": ("major shift", "transition"),
+    "embark on a journey": _REWRITE_HYPE_HINT,
+    "transformative journey": _REWRITE_HYPE_HINT,
     "cutting-edge": ("modern", "current", "advanced"),
-    "paradigm shift": ("major change", "fundamental shift"),
+    "paradigm shift": _REWRITE_HYPE_HINT,
     "foster a culture of": ("encourage", "support"),
-    "seamless integration": ("smooth integration", "direct integration"),
-    "game-changer": ("major shift", "significant improvement"),
-    "game changer": ("major shift", "significant improvement"),
-    "testament to": ("clear evidence of", "reflection of"),
-    "navigate the complexities": ("work through the details", "address the requirements"),
-    "navigating the complexities": ("working through the details", "handling the requirements"),
+    "seamless integration": ("direct integration",),
+    "game-changer": _REWRITE_HYPE_HINT,
+    "game changer": _REWRITE_HYPE_HINT,
+    "testament to": _REWRITE_HYPE_HINT,
+    "navigate the complexities": ("address the requirements",),
+    "navigating the complexities": ("handling the requirements",),
     "realm of": ("field of", "area of"),
-    "without further ado": ("to begin,", "here is the breakdown:"),
-    "let's dive in": ("let us look at the details", "here is how it works"),
+    "without further ado": _REWRITE_WARMUP_HINT,
+    "let's dive in": _REWRITE_WARMUP_HINT,
     "dive into": ("examine", "review"),
-    "unpack this": ("break this down", "explain this clearly"),
-    "double-edged sword": ("mixed blessing", "trade-off"),
-    "at the end of the day": ("ultimately", "in the end"),
+    "unpack this": ("explain this clearly",),
+    "double-edged sword": _REWRITE_HYPE_HINT,
+    "at the end of the day": ("ultimately",),
     "play an important role in": ("contribute substantially to", "support"),
     "plays an important role in": ("contributes substantially to", "supports"),
-    "play a crucial role in": ("are central to", "strongly influence"),
-    "plays a crucial role in": ("is central to", "strongly influences"),
-    "plays a pivotal role in": ("is central to", "strongly shapes"),
+    "play a crucial role in": ("strongly influence",),
+    "plays a crucial role in": ("strongly influences",),
+    "plays a pivotal role in": ("strongly shapes",),
     "highlights the importance of": ("shows the value of", "underscores the need for"),
     "highlight the importance of": ("show the value of", "point to the need for"),
     "underscores the importance of": ("shows the value of", "points to the need for"),
-    "cannot be overstated": ("is substantial", "remains critical"),
+    "cannot be overstated": _REWRITE_HYPE_HINT,
     "embrace digital transformation": ("adopt digital tools", "modernize operations"),
-    "seamless connections": ("smooth transfers", "direct connections"),
-    "seamless experience": ("smooth experience", "consistent experience"),
-    "at its core": ("fundamentally", "primarily", "in essence"),
-    "earn its keep": ("justify its cost", "deliver measurable value"),
-    "refuses to stay quiet": ("naturally arises", "remains unresolved"),
-    "quietly loses": ("underperforms", "falls short"),
-    "head-on": ("directly", "explicitly"),
-    "from first principles": ("from foundational assumptions", "from the ground up"),
+    "seamless connections": ("direct connections", "reliable transfers"),
+    "seamless experience": ("consistent experience",),
+    "at its core": _REWRITE_HYPE_HINT,
+    "earn its keep": _REWRITE_HYPE_HINT,
+    "refuses to stay quiet": _REWRITE_HYPE_HINT,
+    "quietly loses": _REWRITE_HYPE_HINT,
+    "head-on": _REWRITE_HYPE_HINT,
+    "from first principles": _REWRITE_HYPE_HINT,
     "opens the door to": ("enables", "allows"),
 }
 _CLICHE_PATTERNS = compile_phrase_patterns(_CLICHE_MAP)
@@ -143,6 +154,37 @@ _RHETORICAL_CONTRAST_RE: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
             re.IGNORECASE,
         ),
         ("Name the concrete function or role directly.",),
+    ),
+    (
+        re.compile(
+            r"\b(?:many\s+people\s+assume|people\s+often\s+(?:think|assume)|"
+            r"contrary\s+to\s+(?:popular\s+belief|common\s+misconception)|"
+            r"is\s+often\s+mistaken\s+for)\b",
+            re.IGNORECASE,
+        ),
+        ("Remove the unprompted strawman misconception and state the concrete claim directly.",),
+    ),
+    (
+        re.compile(
+            r"\bfar\s+from\s+being\s+(?:just|merely|simply|a\s+simple)\b",
+            re.IGNORECASE,
+        ),
+        ("Drop the phantom-foil negation and rewrite the sentence around what the subject actually does.",),
+    ),
+    (
+        re.compile(
+            r"\brather\s+than\s+(?:merely|simply|just)\s+[A-Za-z]+",
+            re.IGNORECASE,
+        ),
+        ("Discard the strawman contrast and state the positive mechanism directly.",),
+    ),
+    (
+        re.compile(
+            r"\bunlike\s+(?:generic|traditional|typical|conventional)\s+"
+            r"(?:approaches|solutions|tools|methods|models)\s+that\s+(?:merely|simply|only|just)\b",
+            re.IGNORECASE,
+        ),
+        ("Omit the generic phantom foil and describe the concrete behavior directly.",),
     ),
 )
 
@@ -302,8 +344,8 @@ class AI001ClicheDetoxRule(Rule):
             "Philippine metadiscourse research."
         ),
         agent_directive=(
-            "Kindly replace the flagged LLM stock phrase with plain, specific Standard Philippine English "
-            "that states the idea directly."
+            "Kindly discard the hype metaphor or warm-up filler and rewrite the sentence directly "
+            "around the concrete fact rather than swapping words inside the same rhetorical frame."
         ),
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
@@ -337,8 +379,8 @@ class AI002RhetoricalContrastRule(Rule):
         ),
         linguistic_basis="2026 comparative LLM vs. human discourse scaffolding analyses.",
         agent_directive=(
-            "Please state the positive claim directly or use plain causal and additive coordination "
-            "without staged `not X—it is Y` antithesis."
+            "Please discard unprompted phantom foils (`not X—it is Y`, `many people assume`, "
+            "`far from being merely`) and rewrite the sentence directly around the actual claim."
         ),
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
