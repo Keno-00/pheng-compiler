@@ -321,8 +321,8 @@ _BRITISH_PATTERNS = compile_phrase_patterns(_BRITISH_SPELLING_MAP)
 
 # 'analyses' is a valid US/PhEng plural noun ("corpus analyses"); flag ONLY 3rd-person verb usage.
 _BRITISH_ANALYSES_VERB_RE = re.compile(
-    r"\b(?:he|she|it|this\s+(?:paper|study|model|compiler|section|chapter)|"
-    r"the\s+(?:paper|study|model|compiler|author|researcher))\s+(analyses)\b",
+    r"\b(?:he|she|it|this\s+(?:paper|study|model|compiler|section|chapter|platform|tool|engine|system|framework|service|module|pipeline|script|algorithm|report|article)|"
+    r"the\s+(?:paper|study|model|compiler|author|researcher|platform|tool|engine|system|framework|service|module|pipeline|script|algorithm|report|article|review|committee|office|agency|department))\s+(analyses)\b",
     re.IGNORECASE,
 )
 

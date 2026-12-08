@@ -22,6 +22,7 @@ This log tracks progressive improvements across tagged versions using **frozen e
 | `0.5.0` | `v0.5.0` | 26 | 82 | Baseline zero-dep compiler, stylometry metrics, static voice rejuicer. |
 | `0.6.0` | `v0.6.0` | 37 | 111 | +11 ICE-PHI/academic rules (`DISC006`, `PRAG005`, `LEX005`–`LEX009`, `TENSE006`–`TENSE008`, `ACAD005`), `.gov.ph` & `academic-intl` symmetry, `rewrite_scope` + `anti_shortcuts` rejuicer. |
 | `0.7.0` | `v0.7.0` | 40 | 117 | Distributional stylometry (`AI005`: CV, opener entropy, RLHF buzzword density), diff-aware shallow-patch blocker (`AI006` + `CompileSession`), long-doc/session momentum decay (`DISC007`). |
+| `0.8.0` | `v0.8.0` | 41 | 120 | Structural LLM trailing benefit-tail gate (`DISC008`: `while allowing...`, `, enabling...`, `so [teams] can [verb] faster`, `before deadlines slip`), spelled-out number & proper-noun syntax fixes, generalized `AI003` verb `analyses`. |
 
 ---
 
@@ -40,7 +41,12 @@ This log tracks progressive improvements across tagged versions using **frozen e
   > The platform analyses real-time industry trending topics using AI to instantaneously surface the most compelling story angles for brands, augmenting intuition with actionable data and driving a robust, holistic campaign strategy. Using generative AI, Create+ instantly generates videos, blog posts, and personalized media pitches in a seamless workspace so teams can leverage transformative workflows.
 - **`v0.5.0` / `v0.6.0` behavior:** Zero `AI001` hits (no multi-word clichés matched).
 - **`v0.7.0` behavior:** Caught **`AI005`** (*5 RLHF buzzwords, 9.09 per 100 words: `holistic`, `leverage`, `robust`, `seamless`, `transformative`*).
-- **Known `v0.7.0` gap queued for `v0.8.0`:** Even after removing buzzwords, an LLM revision still slipped into a trailing benefit clause (`"...so communications teams can publish faster"` / `"...while allowing engineers to surface blockers before deadlines slip"`), and `The platform analyses` missed `AI003`.
+- **Known `v0.7.0` gap resolved in `v0.8.0`:** In `v0.7.0`, an AI rewrite (`"...so communications teams can publish faster"` and `"...while allowing engineers to surface blockers before deadlines slip"`) passed `100/100` despite obvious LLM trailing benefit clauses, and `The platform analyses` missed `AI003`.
+- **`v0.8.0` behavior:** Catches `AI003` (`The platform analyses`), `AI005` (5 RLHF buzzwords), and **`DISC008`** (trailing participial & `so [teams] can [verb]` tails + `before deadlines slip`), driving genuine nominal end-weight rewrites:
+  - *PRNewswire (`v0.8.0` nominal end-weight, `100/100 PASS`):*
+    > The platform analyzes current industry news to identify relevant story angles from live topic data. From a single press release, Create+ drafts videos, articles, and targeted media pitches in one shared workspace for faster publication.
+  - *Remote work (`v0.8.0` nominal end-weight, `100/100 PASS`):*
+    > When distributed teams cannot rely on hallway conversations, clear written updates prevent misunderstandings and reduce duplicate work. Regular check-ins also build trust across time zones and give engineers a direct channel for early issue reports ahead of project deadlines.
 
 ### External Human Controls (`EXT-01`, `EXT-02`, `EXT-03`)
 - `EXT-01` (Bautista verbatim): **`100/100 PASS`** in both `academic` and `academic-intl` (`v0.5.0` → `v0.7.0`).

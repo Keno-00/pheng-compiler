@@ -35,7 +35,7 @@ def test_cli_check_explain_and_rules(tmp_path: Path, capsys) -> None:
     rc_rules = cli_main(["rules", "--format", "json"])
     assert rc_rules == 0
     rules_list = json.loads(capsys.readouterr().out)
-    assert len(rules_list) == 40
+    assert len(rules_list) == 41
 
     rc_explain = cli_main(["explain", "ACAD001", "--format", "json"])
     assert rc_explain == 0
@@ -82,7 +82,7 @@ def test_mcp_stdio_round_trip() -> None:
     assert len(responses) == 5
     assert responses[0]["id"] == 1
     assert responses[0]["result"]["serverInfo"]["name"] == "pheng-compiler"
-    assert responses[0]["result"]["serverInfo"]["version"] == "0.7.0"
+    assert responses[0]["result"]["serverInfo"]["version"] == "0.8.0"
 
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
     assert tool_names == {"check_pheng", "explain_rule", "list_rules", "get_register_brief"}

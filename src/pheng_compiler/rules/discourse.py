@@ -1,4 +1,4 @@
-"""Discourse & structural cadence rules (DISC001, DISC003-DISC007)."""
+"""Discourse & structural cadence rules (DISC001, DISC003-DISC008)."""
 
 from __future__ import annotations
 
@@ -35,6 +35,37 @@ _SENT_INITIAL_SO_RE = re.compile(
 _COORD_RESULTATIVE_SO_RE = re.compile(
     r",\s+(so)\s+(?!that\b|as\s+to\b|much\b|many\b|far\b|few\b|long\b|well\b|often\b|little\b)"
     r"(?:the|a|an|this|that|these|those|it|they|we|he|she|there|our|their|its|most|all|many|some|each|every|[A-Z][a-z]+)\b",
+    re.IGNORECASE,
+)
+
+# Structural LLM "Trailing Benefit Tail" patterns (Dense and Disconnected, 2026; Shaib et al., COLM 2026):
+# post-verbal participial appendages ("while allowing...", ", enabling...", "thereby ...")
+# and unasked-for benefit clauses ("...so [teams] can [verb] faster", "...before deadlines slip").
+_TRAILING_PARTICIPIAL_BENEFIT_RE = re.compile(
+    r"(?:,\s+(?:allowing|enabling|ensuring|helping|empowering|fostering|boosting|maximizing|"
+    r"minimizing|streamlining|eliminating|enhancing|strengthening|transforming|unlocking|"
+    r"augmenting|driving|delivering|bridging|paving)\b"
+    r"|\bwhile\s+(?:allowing|enabling|ensuring|helping|providing|delivering|driving|creating|"
+    r"maintaining|preserving|reducing|improving|building|keeping)\b"
+    r"|\bthereby\s+[a-z]{4,}ing\b)"
+    r"[^.!?\n]{3,90}[.!?]?",
+    re.IGNORECASE,
+)
+
+_TRAILING_SO_BENEFIT_RE = re.compile(
+    r"(?:,?\s+\bso\s+(?:that\s+)?(?:[a-z]+\s+){1,3}(?:can|could|may)\s+[a-z]+(?:\s+[a-z]+){0,3}\s+"
+    r"(?:faster|better|easier|more\s+(?:easily|quickly|effectively|efficiently|reliably)|"
+    r"smoothly|seamlessly|effortlessly|confidently|safely|effectively|efficiently)"
+    r"|,?\s+\bso\s+(?!that\b)(?:[a-z]+\s+){0,2}"
+    r"(?:teams?|users?|engineers?|developers?|readers?|writers?|students?|clients?|"
+    r"organizations?|companies?|businesses?|leaders?|managers?|staff|people|everyone)\s+"
+    r"(?:can|could|may)\s+[a-z]+(?:\s+[a-z]+){0,5})\s*[.!?]?",
+    re.IGNORECASE,
+)
+
+_DRAMATIC_VERB_ENDING_RE = re.compile(
+    r"\bbefore\s+(?:deadlines|schedules|timelines|costs|issues|problems|errors|bugs|risks|bottlenecks)\s+"
+    r"(?:slip|escalate|compound|spiral|balloon|snowball|pile\s+up)\b",
     re.IGNORECASE,
 )
 
@@ -467,6 +498,92 @@ class DISC007MomentumDecayRule(Rule):
         return summary, [diag]
 
 
+class DISC008TrailingBenefitTailRule(Rule):
+    metadata = RuleMetadata(
+        code="DISC008",
+        family=RuleFamily.DISC,
+        title="LLM Trailing Benefit Appendage & Weak Verb Ending",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags synthetic LLM right-branching benefit tails ('while allowing...', ', enabling...', "
+            "'...so teams can publish faster', '...before deadlines slip') and guides toward "
+            "concise Philippine English nominal end-weight."
+        ),
+        rationale=(
+            "Empirical analyses of instruction-tuned LLM prose (Dense and Disconnected, 2026; Shaib et al., 2026) "
+            "identify post-verbal participial appendages ('while allowing...', ', enabling...') and trailing "
+            "'so [teams] can [verb] faster' payoff clauses as primary syntactic markers of AI voice. "
+            "By contrast, educated Standard Philippine English prose favors concrete nominal end-weight "
+            "('for faster publication', 'ahead of project deadlines') rather than breathless verb-clause tails."
+        ),
+        linguistic_basis=(
+            "Post-verbal participial appendage density in LLM corpora vs. nominal end-weight in "
+            "ICE-PHI and Philippine institutional prose."
+        ),
+        agent_directive=(
+            "Please remove the trailing AI benefit appendage (`while allowing...`, `, enabling...`, "
+            "`so teams can...`) and end the sentence cleanly on a concrete noun phrase or stop at the core fact."
+        ),
+        evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
+        citations=(
+            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
+            "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+        ),
+        examples_bad=(
+            "Create+ drafts media pitches inside one shared workspace so communications teams can publish faster.",
+            "Regular check-ins build trust across time zones while allowing engineers to surface blockers before deadlines slip.",
+        ),
+        examples_good=(
+            "Create+ drafts media pitches in one shared workspace for faster publication.",
+            "Regular check-ins build trust across time zones and give engineers a direct channel for early issue reports.",
+        ),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        diagnostics: list[Diagnostic] = []
+        for sent in doc.sentences:
+            if doc.blocks[sent.block_index].kind != "paragraph":
+                continue
+            sent_masked = doc.masked_text[sent.start : sent.end]
+            occupied: list[tuple[int, int]] = []
+            for pattern, msg, sugg in (
+                (
+                    _TRAILING_PARTICIPIAL_BENEFIT_RE,
+                    "Synthetic LLM trailing participial benefit appendage detected.",
+                    "Stop at the concrete fact or rephrase with a concrete noun phrase ('for early issue reports').",
+                ),
+                (
+                    _TRAILING_SO_BENEFIT_RE,
+                    "Synthetic LLM trailing 'so [X] can [verb]' benefit clause detected.",
+                    "Drop the trailing benefit clause or condense it into a concise nominal phrase ('for faster publication').",
+                ),
+                (
+                    _DRAMATIC_VERB_ENDING_RE,
+                    "Corporate-blog verb-ending cadence ('before deadlines slip') detected.",
+                    "Land the sentence on a concrete noun phrase ('ahead of project deadlines').",
+                ),
+            ):
+                for m in pattern.finditer(sent_masked):
+                    s, e = sent.start + m.start(), sent.start + m.end()
+                    if any(not (e <= os or s >= oe) for os, oe in occupied):
+                        continue
+                    occupied.append((s, e))
+                    matched = doc.raw_text[s:e].strip()
+                    diagnostics.append(
+                        self.make_diagnostic(
+                            doc=doc,
+                            severity=severity,
+                            start=s,
+                            end=e,
+                            message=msg,
+                            matched_text=matched,
+                            suggestions=(sugg,),
+                        )
+                    )
+        return diagnostics
+
+
 RULES: tuple[Rule, ...] = (
     DISC001ImperativeWallRule(),
     DISC003SignpostingRule(),
@@ -474,4 +591,5 @@ RULES: tuple[Rule, ...] = (
     DISC005ParatacticFlatnessRule(),
     DISC006ColloquialResultativeSoRule(),
     DISC007MomentumDecayRule(),
+    DISC008TrailingBenefitTailRule(),
 )

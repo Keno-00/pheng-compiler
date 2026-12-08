@@ -23,7 +23,7 @@ _WORD_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 # Only rhetorical/hype/caricature rules trigger the shallow-patch guard.
 # Genuine local_edit fixes (spelling AI003, mass nouns LEX005, units LEX002, etc.) are never blocked.
 _SHALLOW_PATCH_GUARD_CODES: frozenset[str] = frozenset(
-    {"AI001", "AI002", "PUR003", "ACAD001"}
+    {"AI001", "AI002", "DISC008", "PUR003", "ACAD001"}
 )
 
 _STOPWORDS: frozenset[str] = frozenset(

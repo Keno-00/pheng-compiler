@@ -268,12 +268,15 @@ _MODIFIER_PREPOSITIONS: frozenset[str] = frozenset(
 
 _SINGULAR_DET_OR_POSS: frozenset[str] = frozenset(
     {
-        "a", "an", "the", "this", "that", "each", "every",
+        "a", "an", "the", "this", "that", "each", "every", "one",
         "my", "your", "his", "her", "its", "our", "their",
     }
 )
 _PLURAL_QUANTIFIERS: frozenset[str] = frozenset(
-    {"these", "those", "many", "several", "all", "both", "more", "most", "some", "any", "no"}
+    {
+        "these", "those", "many", "several", "all", "both", "more", "most", "some", "any", "no",
+        "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    }
 )
 _COPULAR_LINKING_VERBS: frozenset[str] = frozenset(
     {
@@ -288,23 +291,30 @@ _COPULAR_LINKING_VERBS: frozenset[str] = frozenset(
 # in bare plural/mass NPs or post-verb/conjunction modifier positions.
 _COMMON_ATTRIBUTIVE_PARTICIPLES: frozenset[str] = frozenset(
     {
-        "accepted", "adapted", "affected", "aligned", "anchored", "applied", "approved",
-        "attached", "automated", "backed", "based", "boosted", "buried", "cached",
-        "calibrated", "cited", "clipped", "closed", "codified", "combined", "completed",
-        "computed", "connected", "contracted", "derived", "detailed", "detected",
-        "documented", "embedded", "emitted", "established", "evaluated", "expanded",
-        "expected", "expedited", "extracted", "filtered", "fixed", "flagged", "flattened",
-        "framed", "fronted", "generated", "grounded", "grouped", "hedged", "identified",
-        "influenced", "informed", "institutionalized", "integrated", "intended", "labeled",
-        "layered", "limited", "linked", "loaded", "localized", "marked", "masked",
-        "matched", "measured", "mixed", "named", "nested", "notarized", "observed",
-        "opened", "ordered", "organized", "paired", "parsed", "planned", "prepared",
-        "proposed", "published", "quoted", "recognized", "recommended", "recorded",
-        "related", "reported", "requested", "required", "returned", "revised", "rooted",
-        "saved", "scheduled", "scoped", "selected", "shaped", "shared", "signed", "sorted",
-        "stacked", "staged", "standardized", "stored", "structured", "submitted",
-        "suggested", "tagged", "tuned", "unanchored", "uncontextualized", "unframed",
-        "unlinked", "unmarked", "updated", "verified",
+        "abolished", "accepted", "accredited", "adapted", "affected", "aligned", "allocated",
+        "amended", "anchored", "annotated", "applied", "approved", "archived", "assigned",
+        "attached", "audited", "authorized", "automated", "backed", "based", "batched",
+        "boosted", "buried", "cached", "calibrated", "certified", "cited", "clipped",
+        "closed", "codified", "combined", "compiled", "completed", "computed", "connected",
+        "contracted", "curated", "customized", "deployed", "derived", "designated",
+        "detailed", "detected", "distributed", "documented", "embedded", "emitted",
+        "enacted", "encrypted", "established", "evaluated", "expanded", "expected",
+        "expedited", "extracted", "federated", "filtered", "fixed", "flagged", "flattened",
+        "framed", "fronted", "generated", "grounded", "grouped", "hedged", "hosted",
+        "identified", "indexed", "influenced", "informed", "institutionalized", "integrated",
+        "intended", "isolated", "labeled", "layered", "limited", "linked", "loaded",
+        "localized", "managed", "mandated", "marked", "masked", "matched", "measured",
+        "mixed", "named", "nested", "normalized", "notarized", "observed", "opened",
+        "ordered", "organized", "paired", "parsed", "partitioned", "personalized", "planned",
+        "precomputed", "prepared", "pretrained", "proposed", "published", "quantized",
+        "queued", "quoted", "recognized", "recommended", "recorded", "regularized",
+        "related", "rendered", "replicated", "reported", "requested", "required", "resumed",
+        "returned", "revised", "rooted", "saved", "scheduled", "scoped", "selected",
+        "shaped", "shared", "signed", "sorted", "stacked", "staged", "standardized",
+        "stored", "streamed", "structured", "submitted", "suggested", "suspended", "tagged",
+        "tailored", "targeted", "tokenized", "tuned", "unanchored", "uncontextualized",
+        "unframed", "unlinked", "unmarked", "updated", "validated", "vectorized", "verified",
+        "weighted",
     }
 )
 
@@ -462,6 +472,10 @@ class RuleBasedSyntaxAnalyzer:
             txt = m.group(0)
             low = txt.lower()
             pos = _classify_pos_hint(low, prev_lower)
+            # Mid-sentence capitalized words (e.g., product/proper names like "Create+" or "Grant")
+            # are proper nouns rather than finite base verbs.
+            if tokens and txt[0].isupper() and pos == "VBP":
+                pos = "OTHER"
             tokens.append(
                 Token(
                     text=txt,

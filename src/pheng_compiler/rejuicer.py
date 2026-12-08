@@ -34,6 +34,7 @@ _CODE_TIPS: dict[str, str] = {
     "DISC005": "Combine clipped short sentences through explicit subordination or logical transitions.",
     "DISC006": "Use explicit formal resultative signposts (`thus`, `therefore`, `consequently`) instead of casual `so`.",
     "DISC007": "Revise the second half of the draft so it matches the Standard PhEng discipline of your opening paragraphs.",
+    "DISC008": "Remove trailing AI benefit clauses (`while allowing...`, `, enabling...`, `so teams can...`) and land sentences on concrete nouns.",
     "PRAG001": "Soften abrupt directives with courteous PhEng framing (`please`, `kindly`, `it appears that`).",
     "PRAG003": "Expand informal contractions (`do not`, `cannot`, `it is`) in formal and academic registers.",
     "PRAG004": "Close multi-paragraph formal correspondence with a brief courteous line (`Please let us know...`).",
@@ -76,7 +77,7 @@ _PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset(
     {"AI004", "AI005", "DISC003", "DISC004", "DISC005", "DISC007"}
 )
 _SENTENCE_REWRITE_CODES: frozenset[str] = frozenset(
-    {"AI001", "AI002", "AI006", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
+    {"AI001", "AI002", "AI006", "DISC008", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
 )
 
 
@@ -121,6 +122,11 @@ def _select_anti_shortcuts(diagnostics: Iterable[Diagnostic], rewrite_scope: str
         rules.append(
             "Do not merely spray 'Kindly' or 'Please' onto blunt commands or invent decorative warm-up filler; "
             "add context only when it carries a real condition or reason."
+        )
+    if "DISC008" in codes:
+        rules.append(
+            "Do not reword a trailing benefit tail into another 'so X can Y' or 'while V-ing' appendage; "
+            "end the sentence on the concrete fact or a grounded noun phrase."
         )
     if rewrite_scope != "local_edit":
         rules.append(
