@@ -1,0 +1,48 @@
+# `pheng-compiler` Version Evolution & External Writing Benchmark Log
+
+This log tracks progressive improvements across tagged versions using **frozen external benchmark texts** (never self-generated test sentences) so every release is judged against real Philippine human writing and real raw LLM outputs.
+
+## Frozen External Control & Redteam Suite
+
+| ID | Source | Profile | Role |
+| --- | --- | --- | --- |
+| `EXT-01` | Verbatim Ma. Lourdes S. Bautista (*Asian Englishes*, ICE-PHI overview) | `academic` & `academic-intl` | Human PhEng scholarly control (must stay `100/100 PASS`) |
+| `EXT-02` | Verbatim *Philippine Star* Editorial (*"Early learning crisis"*, Oct 29, 2026) | `general` | Human PhEng journalism control (must stay `100/100 PASS`) |
+| `EXT-03` | Verbatim `.edu.ph` thesis excerpts (CPU / UP Diliman / DLSU) | `academic` vs `academic-intl` | Local vs. international thesis calibration |
+| `EXT-04` | Archived raw Gemini Quantum Concept Paper (`tests/test_redteam_gemini.py`) | `academic` | Raw LLM hype, rhetorical questions, & lazy-patch stress test |
+| `EXT-05` | Archived raw ChatGPT Manila Traffic + Remote Work (`tests/test_redteam_chatgpt.py`) | `general` | Clipped micro-paragraphs, bullet bloat, & trailing benefit-clause test |
+| `EXT-06` | Verbatim PRNewswire AI marketing excerpt | `general` | RLHF buzzword density without multi-word `AI001` clichés |
+
+---
+
+## Version Summary Across Tagged Releases
+
+| Version | Tag | Rules | Tests | Key Architectural Shift |
+| --- | --- | --- | --- | --- |
+| `0.5.0` | `v0.5.0` | 26 | 82 | Baseline zero-dep compiler, stylometry metrics, static voice rejuicer. |
+| `0.6.0` | `v0.6.0` | 37 | 111 | +11 ICE-PHI/academic rules (`DISC006`, `PRAG005`, `LEX005`–`LEX009`, `TENSE006`–`TENSE008`, `ACAD005`), `.gov.ph` & `academic-intl` symmetry, `rewrite_scope` + `anti_shortcuts` rejuicer. |
+| `0.7.0` | `v0.7.0` | 40 | 117 | Distributional stylometry (`AI005`: CV, opener entropy, RLHF buzzword density), diff-aware shallow-patch blocker (`AI006` + `CompileSession`), long-doc/session momentum decay (`DISC007`). |
+
+---
+
+## Writing Evolution Snapshots (External Before → Progressive Revisions)
+
+### Benchmark A: Archived Gemini Opening (`EXT-04`, `academic`, strict)
+- **Raw External Before (Gemini):**
+  > I want to pursue a thesis that pushes quantum image processing past flat, two-dimensional grayscale demos and forces it to answer a harder engineering question: can a quantum representation of three-dimensional, multi-channel volumetric data actually earn its keep?
+- **`v0.5.0` behavior:** Caught `AI001` (`earn its keep`), missed the body rhetorical question `?`, and suggested Mad-Libs swap `justify its cost` (allowing `"can justify its circuit overhead"` or `"carry its own weight"` to pass `100/100`).
+- **`v0.6.0` behavior:** Caught `AI001` + `ACAD002` (rhetorical question) and emitted `scope=rewrite_sentence` + `anti_shortcuts` forbidding Mad-Libs synonym swapping.
+- **`v0.7.0` behavior:** Enforced `AI006` in `CompileSession` / MCP / `--prev-draft` — a lazy Rottweiler swap (`earn its keep` → `carry its own weight`) failed with **90% skeleton overlap**, forcing a genuine Standard PhEng rewrite:
+  > This proposed thesis evaluates the circuit overhead, gate depth, and empirical trade-offs of representing three-dimensional, multi-channel volumetric data on multi-level qudits. *(100/100 PASS)*
+
+### Benchmark B: Verbatim PRNewswire AI Pitch (`EXT-06`, `general`, strict)
+- **Raw External Before:**
+  > The platform analyses real-time industry trending topics using AI to instantaneously surface the most compelling story angles for brands, augmenting intuition with actionable data and driving a robust, holistic campaign strategy. Using generative AI, Create+ instantly generates videos, blog posts, and personalized media pitches in a seamless workspace so teams can leverage transformative workflows.
+- **`v0.5.0` / `v0.6.0` behavior:** Zero `AI001` hits (no multi-word clichés matched).
+- **`v0.7.0` behavior:** Caught **`AI005`** (*5 RLHF buzzwords, 9.09 per 100 words: `holistic`, `leverage`, `robust`, `seamless`, `transformative`*).
+- **Known `v0.7.0` gap queued for `v0.8.0`:** Even after removing buzzwords, an LLM revision still slipped into a trailing benefit clause (`"...so communications teams can publish faster"` / `"...while allowing engineers to surface blockers before deadlines slip"`), and `The platform analyses` missed `AI003`.
+
+### External Human Controls (`EXT-01`, `EXT-02`, `EXT-03`)
+- `EXT-01` (Bautista verbatim): **`100/100 PASS`** in both `academic` and `academic-intl` (`v0.5.0` → `v0.7.0`).
+- `EXT-02` (*Philippine Star* editorial): **`100/100 PASS`** in `general` (`v0.7.0`).
+- `EXT-03` (`.edu.ph` thesis snippets): **`97/100`** in `academic` (only `LEX003` `utilized`), cleanly separating `ACAD003` local markers in `academic-intl`.
