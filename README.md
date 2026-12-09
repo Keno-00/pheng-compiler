@@ -9,6 +9,11 @@
 [![Python][python-shield]][python-url]
 [![Zero Runtime Dependencies][deps-shield]][python-url]
 
+  <br /><br />
+  <a href="https://github.com/Keno-00/pheng-compiler">
+    <img src="assets/pheng-banner.gif" alt="pheng-compiler Before and After Banner" width="960" />
+  </a>
+
   <h1 align="center">pheng-compiler</h1>
 
   <p align="center">
