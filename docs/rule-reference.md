@@ -1,6 +1,6 @@
 # Rule Reference
 
-`pheng-compiler` enforces 43 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
+`pheng-compiler` enforces **51 strictly cited rules** mapped primarily to DepEd's **Four Properties of a Well-Written Text** (`organization`, `coherence_cohesion`, `language_use`, `mechanics`) alongside seven rule families (`AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, `ACAD`). Every rule must declare verified scholarly, curriculum, or statutory citations alongside its `evidence_tier`, `deped_pillar`, `deped_competency`, and positive `deped_goal` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
 
 ## Profile Severity Matrix
 
@@ -51,6 +51,14 @@ In addition, only `error` diagnostics trigger `exit_code = 1` in default mode; w
 | `ACAD003` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` |
 | `ACAD004` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` | `error` |
 | `ACAD005` | `ACAD` | `disabled` | `disabled` | `disabled` | `disabled` | `disabled` | `warning` |
+| `ORG001` | `DISC` (`organization`) | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `COH001` | `DISC` (`coherence_cohesion`) | `info` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `LANG001` | `PRAG` (`language_use`) | `warning` | `warning` | `warning` | `disabled` | `disabled` | `disabled` |
+| `MECH001` | `LEX` (`mechanics`) | `error` | `error` | `error` | `disabled` | `error` | `error` |
+| `MECH002` | `LEX` (`mechanics`) | `error` | `error` | `error` | `error` | `error` | `error` |
+| `MECH003` | `DISC` (`mechanics`) | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `MECH004` | `DISC` (`mechanics`) | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `MECH005` | `LEX` (`mechanics`) | `info` | `warning` | `disabled` | `disabled` | `warning` | `warning` |
 
 ## `AI` Family: Anti-AI-Prose and Western Cadence Detox
 
@@ -145,3 +153,18 @@ Active exclusively in `academic` and `academic-intl`, codifying Philippine acade
 | `ACAD003` | Localized Philippine Thesis Lexicogrammar | `wherein`, `the researcher`, `the researchers`, and zero-article `majority of` (`disabled` in `academic`; advisory `warning` in `academic-intl`). | For international journals, revise to `in which`/`where`, `this study`/`we`, and `the majority of`. |
 | `ACAD004` | Non-Subjunctive Mandative Drift | British `should`, indicative `-s`/`is`, and `does not` across verbal (`recommend`), adjectival (`essential`), and nominal (`requirement`) mandative triggers. | Use the American-aligned bare mandative subjunctive (`recommended that the unit adopt`, `essential that it be`). |
 | `ACAD005` | Localized Philippine Lexical False Friends (`academic-intl`) | Local terms and copyediting variants (`masteral`, `take up [degree]`, `batchmate`, `celebrant`, `comfort room`, `fill up [form]`, `based from`, `in behalf of`, `researches`, `trainings`, `salvage`) (`disabled` in `academic`; advisory `warning` in `academic-intl`). | Revise to internationally transparent equivalents (`master's`, `pursue`, `fill out`, `based on`, `on behalf of`, `research`). |
+
+## DepEd Curriculum Rules (`ORG001`, `COH001`, `LANG001`, `MECH001`–`MECH005`)
+
+Grounded directly in DepEd K–12 LAMC, MATATAG (Grades 2–10), and Senior High School *Reading and Writing Skills* (Organization, Coherence & Cohesion, Language Use, Mechanics).
+
+| Code | DepEd Pillar | Title | What It Checks | Agent Directive |
+| --- | --- | --- | --- | --- |
+| `ORG001` | `organization` | Paragraph Unity and Controlling-Idea Drift | Long body paragraphs (`>= 4` sentences, `>= 60` words) whose closing sentence shares zero content lemmas with topic/prior sentences and lacks a transition or pronoun tie. | Move the unrelated closing point into its own paragraph or connect it explicitly to the topic noun. |
+| `COH001` | `coherence_cohesion` | Unattended Demonstrative Reference | Sentence-initial bare `This`/`These`/`That + verb` lacking a shell noun (skipping spans already owned by `ACAD002` in academic profiles). | Pair sentence-initial `This`/`These`/`That` with an explicit head noun (`This finding shows...`). |
+| `LANG001` | `language_use` | Uncalibrated Dogmatic Assertion | Sweeping absolutes (`undeniably proves`, `100% guarantees`, `everyone knows that`) blurring fact and opinion outside academic profiles. | Replace the sweeping absolute with grounded evidence or calibrated framing. |
+| `MECH001` | `mechanics` | Comma Splice or Subordinator Fragment | Comma splices joining two independent clauses without a coordinator/semicolon, and standalone subordinate-clause fragments lacking a main clause. | Replace the comma splice with a period/semicolon/coordinator, or attach the fragment to a main clause. |
+| `MECH002` | `mechanics` | Core Subject-Verb Agreement Error | Indisputable singular/plural mismatches across quantifiers, count nouns, `each`/`every`, and subject pronouns. | Match the finite verb number to its grammatical subject. |
+| `MECH003` | `mechanics` | Dangling Participial Opener or Buried Main Verb | Inanimate-subject dangling participial openers and extreme non-proper-noun subject-verb separation (`>= 20` tokens). | Keep the subject and main verb close together and attach participial openers to human agents. |
+| `MECH004` | `mechanics` | Faulty Grammatical Parallelism | Mixed `-ing` gerund and `to + verb` infinitive forms inside the same coordinated series. | Align all coordinated items in the series into the same grammatical form. |
+| `MECH005` | `mechanics` | Unintroduced Non-Standard Acronym | Specialized 3–6 letter uppercase acronyms appearing in body prose without prior `Full Term (ACR)` expansion (protecting universal and Philippine acronyms). | Spell out specialized acronyms in `Full Name (ACR)` format on first mention. |

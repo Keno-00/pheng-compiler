@@ -8,7 +8,7 @@ In a typical workflow, an AI assistant prepares a candidate Markdown or plain-te
 
 ## Command-Line Interface (`pheng`)
 
-The package exposes the `pheng` entrypoint with five subcommands: `check`, `explain`, `rules`, `brief`, and `serve-mcp`.
+The package exposes the `pheng` entrypoint with seven subcommands: `check`, `explain`, `rules`, `brief`, `export-prompt`, `eval`, and `serve-mcp`.
 
 ```bash
 # Check prose from stdin in JSON mode with strict warning promotion
@@ -23,8 +23,15 @@ uv run pheng explain TENSE004 --format human
 # Load the positive Standard PhEng voice rejuicer brief before drafting
 uv run pheng brief --profile academic --format human
 
-# List all 43 rules and their effective severities for a profile
-uv run pheng rules --profile academic --format json
+# List all 51 rules filtered by profile or DepEd pillar
+uv run pheng rules --profile academic --pillar mechanics --format json
+
+# Export synchronized DepEd-PhEng agent prompts or portable skill files
+uv run pheng export-prompt --target system --profile general
+uv run pheng export-prompt --target skill --profile general > skills/deped-pheng-writer/SKILL.md
+
+# Run the DepEd KS1-4 & SHS bound thesis curriculum benchmark report card
+uv run pheng eval --format human
 ```
 
 ### CLI Options and Exit Codes
@@ -138,21 +145,31 @@ In addition, `pheng-compiler` ships a zero-dependency JSON-RPC 2.0 server over `
 | `check_pheng` | `text` | `profile`, `strict`, `disabled_rules`, `session_id`, `reset_session` | Compiles draft text in a session-aware loop, enforcing `AI006` anti-shallow-patch checks, tracking `session_momentum`, and attaching diagnostic-aware `voice_rejuicer` (`rewrite_scope`, `targeted_tips`, `anti_shortcuts`). |
 | `explain_rule` | `code` | `none` | Returns linguistic rationale, directive, and bad/good examples for a rule. |
 | `list_rules` | `none` | `family`, `profile` | Lists rules with effective severities under the chosen profile. |
-| `get_register_brief` | `none` | `profile` | Returns positive PhEng information order, research anchors, and good/bad exemplars. |
+| `get_register_brief` | `none` | `profile` | Returns positive PhEng information order, research anchors, and DepEd-verified good/bad exemplars. |
+| `get_writing_blueprint` | `none` | `profile`, `pattern`, `genre` | Returns upstream DepEd blueprint (Joos speech style, MATATAG text type, Four Properties, 8 Patterns of Development, or 7 genres including `shs_bound_thesis`). |
+| `get_curriculum_map` | `none` | `pillar`, `key_stage` | Returns the DepEd K-12/MATATAG/SHS & CHED curriculum-to-rule knowledge graph. |
+
+In addition, the MCP server exposes native prompts via `prompts/list` and `prompts/get`: `deped_pheng_drafting_protocol` and `deped_pheng_holistic_revision`.
 
 ## Python Library API and Syntax Backends
 
 You can embed the compiler directly in custom Python agent pipelines via `PhengCompiler` or `compile_text`. By default, `pheng-compiler` uses `RuleBasedSyntaxAnalyzer`, which runs strictly on the Python standard library with zero external model downloads. Whenever deeper dependency parsing is desired, you may install the optional `spacy` extra (`uv sync --extra spacy`) and pass `backend="spacy"` to `PhengCompiler` or `--backend spacy` on the CLI, which invokes `SpacySyntaxAnalyzer` through the `SyntaxAnalyzer` protocol.
 
 ```python
-from pheng_compiler import PhengCompiler, compile_text
+from pheng_compiler import PhengCompiler, compile_text, evaluate_for_training
 
 result = compile_text(
-    "Thank you for your inquiry. We have already updated the records.",
+    "Thank you for your inquiry. We have already updated the records for your reference.",
     profile="formal",
     strict=True,
 )
 assert result.passed
+
+reward = evaluate_for_training(
+    "Thank you for your inquiry. We have already updated the records for your reference.",
+    profile="formal",
+)
+assert reward.total_reward >= 0.80
 
 compiler = PhengCompiler(backend="builtin")
 meta = compiler.explain_rule("TENSE005")

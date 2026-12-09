@@ -3,6 +3,7 @@
 from pheng_compiler.blueprints import get_curriculum_map, get_writing_blueprint
 from pheng_compiler.compiler import PhengCompiler, compile_text
 from pheng_compiler.discourse_ast import DiscourseProfile, analyze_discourse
+from pheng_compiler.evaluator import RewardBreakdown, evaluate_for_training, run_curriculum_benchmark
 from pheng_compiler.exporter import export_agent_prompt
 from pheng_compiler.models import (
     CompileResult,
@@ -36,6 +37,7 @@ __all__ = [
     "PhengCompiler",
     "ProfileName",
     "RegisterBrief",
+    "RewardBreakdown",
     "RuleFamily",
     "RuleMetadata",
     "ScoreBreakdown",
@@ -47,11 +49,13 @@ __all__ = [
     "build_diagnostic_rejuicer",
     "compile_text",
     "detect_shallow_patches",
+    "evaluate_for_training",
     "export_agent_prompt",
     "extract_rewrite_targets",
     "get_curriculum_map",
     "get_register_brief",
     "get_writing_blueprint",
+    "run_curriculum_benchmark",
 ]
 
-__version__ = "0.16.0"
+__version__ = "1.0.0"

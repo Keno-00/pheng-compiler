@@ -13,7 +13,7 @@ from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brie
 from pheng_compiler.session import CompileSession
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "pheng-compiler", "version": "0.16.0"}
+SERVER_INFO = {"name": "pheng-compiler", "version": "1.0.0"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {

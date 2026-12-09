@@ -1,15 +1,15 @@
 # `pheng-compiler`
 
-`pheng-compiler` is a deterministic, pure-diagnostics **Standard Philippine English (PhEng)** prose compiler built for AI agents.
+`pheng-compiler` (`v1.0.0`) is a deterministic, zero-dependency **DepEd–Philippine English (Standard/Educated PhEng)** prose compiler, holistic writing blueprint engine, and RLVR evaluation suite built for AI agents.
 
-Instead of asking Filipino readers to maintain fragile custom instructions that steer models away from Western "AI prose" or Taglish overcorrections, an agent compiles its draft response through `pheng-compiler`, reads exact diagnostic codes and directives, and iterates until `exit_code == 0`. Grounded in World Englishes, Philippine academic linguistics, and empirical 2025–2026 AI-slop research (Llamzon, 1969; Bautista, 2000; Bautista, Lising, & Dayag, 2004; Paech et al., 2026; Shaib et al., 2026), the compiler enforces a strict citation contract across every rule.
+Rather than treating Philippine English as a loose list of anti-slop patches, `pheng-compiler` places **Philippine English education**—the DepEd **K to 12 LAMC**, **MATATAG** (Grades 2–10), **Senior High School** (*Reading and Writing Skills*, *Oral Communication in Context*, *Practical Research 1 & 2*, and *EAPP*), and **CHED *Purposive Communication***—at the core of both deterministic compilation and upstream AI agent drafting. Every DepEd topic operates simultaneously as an empirical rule/primitive and as a positive model goal.
 
 ## Core Design Principles
 
-1. **Pure Diagnostics and Gatekeeping**: Like `rustc` or `tsc`, `pheng-compiler` emits deterministic diagnostics, character and line/column spans, alignment scores (`0–100`), and pass/fail exit codes (`0` or `1`).
-2. **Research-Backed Contract and PhEng Precedence**: `RuleRegistry.register()` already rejects any rule without verified citations, while peer-reviewed Philippine English findings continue to override AI-slop heuristics (`PhEng > AI-Slop`).
-3. **Contrastive Aspect and Academic Stance**: Beyond surface style, the compiler checks verb temporal/aspectual sequences, evidential periphrasis, literal Tagalog-to-English calques, topic-comment fronting, and Philippine thesis versus international journal conventions (Schachter & Otanes, 1972; Mojica, 2005; Gamad et al., 2024).
-4. **Zero Runtime Dependencies**: Core parsing, quantitative stylometry, rule checking, CLI, and `stdio` MCP transport run strictly on the Python 3.12 standard library, with an optional `spaCy` backend seam.
+1. **Four DepEd Pillars + Dual Holistic Scoring**: Every rule maps to DepEd's *Four Properties of a Well-Written Text* (`organization`, `coherence_cohesion`, `language_use`, `mechanics`) alongside legacy rule families, emitting deterministic spans, exit codes (`0`/`1`), and a positive `DepEdRubricReport`.
+2. **Upstream Cognitive Blueprints & Portable Skill**: `blueprints.py` models all 8 DepEd *Patterns of Development*, Martin Joos's *Five Speech Styles*, and 7 *SHS/EAPP/Institutional Genres* (including full 5-chapter `shs_bound_thesis` manuscripts), exported directly via `pheng export-prompt` and `skills/deped-pheng-writer/SKILL.md`.
+3. **Corpus-Calibrated Against Philippine & SHS Bound Thesis Corpora**: The 20-feature statistical `voice_model.py` balances AI-slop signals with 5 positive DepEd structural features (`lexical_reiteration_ratio`, `mean_sv_clarity`, `transition_role_diversity`, `clause_structure_balance`, `clean_enumeration_ratio`), calibrated on 20 Philippine human/SHS/PSHS/DepEd passages vs. 20 LLM outputs (`0%` FP across 10 held-out human controls).
+4. **Zero Runtime Dependencies + RLVR Ready**: Core parsing, `discourse_ast.py`, stylometry, CLI, MCP server (`tools` + `prompts`), and `evaluate_for_training()` run strictly on Python 3.12+ stdlib (`spaCy` optional).
 
 ## Quick Start
 
@@ -30,23 +30,30 @@ uv run pheng explain ACAD001
 # Load the positive Standard PhEng voice rejuicer brief for a register profile
 uv run pheng brief --profile academic
 
-# List all 43 rules and their effective severities under a profile
-uv run pheng rules --profile technical
+# List all 51 rules filtered by profile or DepEd pillar
+uv run pheng rules --profile technical --pillar mechanics
+
+# Export synchronized agent prompts or portable skills
+uv run pheng export-prompt --target system --profile general
+
+# Run the built-in DepEd KS1-4 & SHS bound thesis curriculum benchmark
+uv run pheng eval --format human
 ```
 
-## Rule Families and Context Profiles
+## DepEd Pillars, Rule Families, and Context Profiles
 
-`pheng-compiler` evaluates 43 strictly cited rules across seven families, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) tune severity levels without altering rule logic.
+`pheng-compiler` evaluates **51 strictly cited rules** indexed by DepEd's **Four Properties of a Well-Written Text** (`organization`, `coherence_cohesion`, `language_use`, `mechanics`) and legacy families (`AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, `ACAD`, `ORG`, `COH`, `LANG`, `MECH`), while six context profiles mapped to **Martin Joos's Speech Styles** (`general` Consultative, `formal` Formal, `technical` Consultative, `terse` Frozen, `academic` Formal SHS/University Thesis, and `academic-intl` Formal International Journal) tune severities without mutating source text.
 
-| Family | Rules | Focus |
+| DepEd Pillar / Family | Rules | Focus |
 | --- | --- | --- |
-| `AI` | `AI001`–`AI007` | Anti-AI-prose clichés, phantom foils, US-aligned spelling, structural & distributional stylometry (`CV`/entropy/RLHF density), diff-aware shallow-patch blocking (`AI006`), and corpus-calibrated statistical PhEng-vs-AI voice drift (`AI007`). |
+| `AI` | `AI001`–`AI007` | Anti-AI-prose clichés, phantom foils, US-aligned spelling, structural & distributional stylometry (`CV`/entropy/RLHF density), anti-shallow-patch blocking (`AI006`), and 20-feature PhEng-vs-AI voice drift (`AI007`). |
 | `PUR` | `PUR001`–`PUR003` | Pure-English guard against Tagalog particles, code-switching, and tropes. |
-| `DISC` | `DISC001`, `DISC003`–`DISC009` | Discourse framing, signposting, AI bullet synthesis, paratactic cohesion, formal resultatives & bare purpose `so` (`DISC006`), long-document momentum decay (`DISC007`), compressed trailing payoff clauses (`DISC008`), and DepEd unpacked sentence unity / nominal compression (`DISC009`). |
-| `PRAG` | `PRAG001`, `PRAG003`–`PRAG005` | Courteous directives, contraction norms, formal correspondence closings, and politeness economy. |
+| `DISC` | `DISC001`, `DISC003`–`DISC009` | Contextual framing, transition-role discipline, bullet synthesis, paratactic cohesion, formal/bare `so` (`DISC006`), momentum decay (`DISC007`), trailing payoff tails (`DISC008`), and DepEd unpacked sentence unity (`DISC009`). |
+| `PRAG` | `PRAG001`, `PRAG003`–`PRAG005` | Courteous directives, contraction norms, formal closings, and politeness economy. |
 | `LEX` | `LEX002`–`LEX009` | Philippine PHT/metric standards, crisp wording, ICE-PHI grammar, mass nouns, prepositions, complements, and partitives. |
-| `TENSE` | `TENSE001`–`TENSE008` | Aspectual anchoring, tense consistency, evidentials, calques, topic fronting, perfect-past anchoring, modal `would`, and enclitic adverb transfer. |
+| `TENSE` | `TENSE001`–`TENSE008` | Past/state-change aspectual anchoring, tense consistency, evidentials, calques, topic fronting, perfect-past anchoring, modal `would`, and enclitic adverb transfer. |
 | `ACAD` | `ACAD001`–`ACAD005` | Academic stance hedging, Gustilo/Hyland informality guard, local thesis usage, mandative subjunctive, and international lexical false friends. |
+| **DepEd Curriculum Expansion** | `ORG001`, `COH001`, `LANG001`, `MECH001`–`MECH005` | Paragraph unity (`ORG001`), unattended demonstrative reference (`COH001`), fact/opinion/assertion calibration (`LANG001`), comma splices & fragments (`MECH001`), SVA (`MECH002`), dangling participles & S-V distance (`MECH003`), parallelism (`MECH004`), and acronym introduction (`MECH005`). |
 
 In addition, each profile adapts strictness to the communicative setting. Currently, `general` balances everyday guidance, `formal` enables `PRAG004` closings and stricter grammar for official correspondence, `technical` relaxes imperative openings and contractions, and `terse` disables paragraph-length rules for presentation slides, UI microcopy, and graphic labels. Meanwhile, `academic` honors documented Philippine thesis norms (such as `wherein` and `the researcher`), whereas `academic-intl` filters those localized forms for international peer-reviewed journals.
 
@@ -54,18 +61,19 @@ In addition, each profile adapts strictness to the communicative setting. Curren
 
 | Document | Scope |
 | --- | --- |
-| [Linguistic Foundation](docs/linguistic-foundation.md) | Outer Circle rationale, PhEng precedence, ICE-PHI norms, and academic stance. |
-| [Rule Reference](docs/rule-reference.md) | Complete specification of all 43 cited rules, six-profile matrix, and whitelist. |
-| [Evolution Log](docs/evolution-log.md) | Cross-version writing progression (`v0.5.0`–`v0.12.0`) against frozen external Philippine human and raw LLM benchmarks. |
-| [Agent Integration Guide](docs/agent-integration.md) | Compile-fix loop, CLI schema, thin `stdio` MCP server, and Python API. |
-| [References and Cross-Reference](docs/references.md) | Annotated bibliography mapping linguistic, statutory, and 2025–2026 AI-slop sources. |
+| [DepEd–PhEng Master Blueprint](docs/deped-pheng-blueprint.md) | Full DepEd K-12/MATATAG/SHS curriculum study, topic-to-rule matrix, and 4-layer architecture. |
+| [Linguistic Foundation](docs/linguistic-foundation.md) | DepEd-first foundation, Outer Circle rationale, PhEng precedence, ICE-PHI norms, and academic stance. |
+| [Rule Reference](docs/rule-reference.md) | Complete specification of all 51 cited rules, 4 DepEd pillars, six-profile matrix, and whitelist. |
+| [Evolution Log](docs/evolution-log.md) | Cross-version writing progression (`v0.5.0`–`v1.0.0`) against external Philippine human, SHS thesis, and LLM benchmarks. |
+| [Agent Integration Guide](docs/agent-integration.md) | Compile-fix loop, CLI schema, MCP tools/prompts, portable skill, and RLVR `evaluate_for_training()` API. |
+| [References and Cross-Reference](docs/references.md) | Annotated bibliography mapping DepEd/CHED, linguistic, statutory, and 2025–2026 AI-slop sources. |
 
-## Python API and MCP Server
+## Python API, MCP Server, and RLVR Evaluation
 
-You can run the built-in JSON-RPC 2.0 MCP server (Model Context Protocol Specification, 2024–2025) over `stdio` via `uv run pheng serve-mcp` or `uv run pheng-mcp`, exposing `check_pheng`, `explain_rule`, `list_rules`, and `get_register_brief`.
+You can run the built-in JSON-RPC 2.0 MCP server (Model Context Protocol Specification, 2024–2025) over `stdio` via `uv run pheng serve-mcp` or `uv run pheng-mcp`, exposing tools (`check_pheng`, `explain_rule`, `list_rules`, `get_register_brief`, `get_writing_blueprint`, `get_curriculum_map`) and prompts (`deped_pheng_drafting_protocol`, `deped_pheng_holistic_revision`). For SFT/DPO/GRPO pipelines, `evaluate_for_training()` returns a deterministic `RewardBreakdown` (`0.0–1.0`).
 
 ```python
-from pheng_compiler import compile_text
+from pheng_compiler import compile_text, evaluate_for_training
 
 result = compile_text(
     "Because the audit window closes tomorrow, we have already prepared the endorsement memo.",
@@ -73,6 +81,12 @@ result = compile_text(
     strict=True,
 )
 assert result.passed
+
+reward = evaluate_for_training(
+    "Because the audit window closes tomorrow, we have already prepared the endorsement memo.",
+    profile="formal",
+)
+assert reward.total_reward >= 0.70
 ```
 
 ## Selected References

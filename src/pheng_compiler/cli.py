@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Sequence
 
 from pheng_compiler.compiler import PhengCompiler
+from pheng_compiler.evaluator import format_curriculum_report, run_curriculum_benchmark
 from pheng_compiler.exporter import export_agent_prompt
 from pheng_compiler.mcp_server import run_stdio_server
 from pheng_compiler.models import DepEdPillar, ProfileName, RuleFamily
@@ -138,6 +139,17 @@ def _build_parser() -> argparse.ArgumentParser:
         default=ProfileName.GENERAL.value,
         help="Default register profile anchor (default: general).",
     )
+
+    eval_p = sub.add_parser(
+        "eval",
+        help="Run the built-in DepEd-PhEng KS1-4 & SHS bound thesis curriculum benchmark suite.",
+    )
+    eval_p.add_argument(
+        "--format",
+        choices=("human", "json"),
+        default="human",
+        help="Output format (default: human).",
+    )
     return parser
 
 
@@ -184,6 +196,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ValueError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
+
+    if args.command == "eval":
+        report = run_curriculum_benchmark(compiler=compiler)
+        if args.format == "json":
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            print(format_curriculum_report(report))
+        return 0 if report["summary"]["human_false_positive_rate"] == 0.0 else 1
 
     if args.command == "check":
         try:

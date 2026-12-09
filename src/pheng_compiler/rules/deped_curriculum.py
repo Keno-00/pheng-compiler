@@ -463,20 +463,25 @@ class MECH003ModifierAndSVClarityRule(Rule):
                     )
                 )
             elif sent.subject_verb_distance >= 18 and len(sent.verb_chains) >= 1:
-                diagnostics.append(
-                    self.make_diagnostic(
-                        doc=doc,
-                        severity=severity,
-                        start=sent.start,
-                        end=sent.end,
-                        message=(
-                            f"Subject and main verb are separated by {sent.subject_verb_distance} words, "
-                            "obscuring DepEd S-TV-DO / S-LV-C clarity."
-                        ),
-                        matched_text=sent.text,
-                        suggestions=("Move long modifiers after the main verb or split into two shorter sentences.",),
+                first_vc_start = sent.verb_chains[0].start
+                pre_verb_toks = [t for t in sent.tokens if sent.start <= t.start < first_vc_start and t.text[0].isalpha()]
+                extra_proper = sum(1 for t in pre_verb_toks[1:] if t.text[0].isupper())
+                effective_dist = sent.subject_verb_distance - extra_proper
+                if effective_dist >= 20:
+                    diagnostics.append(
+                        self.make_diagnostic(
+                            doc=doc,
+                            severity=severity,
+                            start=sent.start,
+                            end=sent.end,
+                            message=(
+                                f"Subject and main verb are separated by {sent.subject_verb_distance} words, "
+                                "obscuring DepEd S-TV-DO / S-LV-C clarity."
+                            ),
+                            matched_text=sent.text,
+                            suggestions=("Move long modifiers after the main verb or split into two shorter sentences.",),
+                        )
                     )
-                )
         return diagnostics
 
 
