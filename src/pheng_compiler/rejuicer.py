@@ -41,6 +41,14 @@ _CODE_TIPS: dict[str, str] = {
     "DISC007": "Revise the second half of the draft so it matches the Standard PhEng discipline of your opening paragraphs.",
     "DISC008": "Break compressed trailing payoff clauses (`while allowing...`, `, enabling...`, `so teams can...`, `, which ensures...`) into paced consequence sentences (`Consequently,`, `Thus,`, `Therefore,`) or land on concrete nouns.",
     "DISC009": "Keep one clear job per sentence (DepEd sentence unity): unpack stacked hyphenated modifiers into post-modifying clauses, move long parenthetical lists into a follow-up sentence using explicit noun repetition (`The six profiles are...`), and close enumeration sentences cleanly before starting the next point.",
+    "ORG001": "Keep one controlling idea per paragraph (DepEd paragraph unity): move off-topic closing points into a new paragraph or link them back to the topic noun.",
+    "COH001": "Anchor sentence-initial demonstratives with a reiterated head noun (`This finding indicates...`, `This measure improves...`).",
+    "LANG001": "Replace sweeping unhedged absolutes with verifiable evidence and calibrated framing (`survey data indicate...`).",
+    "MECH001": "Fix sentence boundaries by replacing comma splices with periods, semicolons, or coordinators, and attach fragments to main clauses.",
+    "MECH002": "Match finite verb number strictly to its grammatical subject across simple and modified noun phrases.",
+    "MECH003": "Keep subjects and main verbs close together (`S-TV-DO` / `S-LV-C` clarity) and attach participial openers to human agents.",
+    "MECH004": "Keep all coordinated items in a series grammatically parallel (all `-ing` gerunds or all `to`-infinitives).",
+    "MECH005": "Spell out specialized acronyms in `Full Name (ACR)` format on first mention in body prose.",
     "PRAG001": "Soften abrupt directives with courteous PhEng framing (`please`, `kindly`, `it appears that`).",
     "PRAG003": "Expand informal contractions (`do not`, `cannot`, `it is`) in formal and academic registers.",
     "PRAG004": "Close multi-paragraph formal correspondence with a brief courteous line (`Please let us know...`).",
@@ -80,10 +88,13 @@ _FAMILY_FALLBACK_TIPS: dict[RuleFamily, str] = {
 
 
 _PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset(
-    {"AI004", "AI005", "AI007", "DISC003", "DISC004", "DISC005", "DISC007"}
+    {"AI004", "AI005", "AI007", "DISC003", "DISC004", "DISC005", "DISC007", "ORG001"}
 )
 _SENTENCE_REWRITE_CODES: frozenset[str] = frozenset(
-    {"AI001", "AI002", "AI006", "DISC006", "DISC008", "DISC009", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
+    {
+        "AI001", "AI002", "AI006", "COH001", "DISC006", "DISC008", "DISC009",
+        "MECH003", "MECH004", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001",
+    }
 )
 
 
@@ -177,7 +188,9 @@ class RegisterBrief:
         self,
         diagnostics: Iterable[Diagnostic] = (),
     ) -> dict[str, Any]:
-        """Return a compact, diagnostic-aware positive voice anchor for recovery loops."""
+        """Return a compact, diagnostic-aware DepEd pillar-grouped voice anchor for recovery loops."""
+        from pheng_compiler.rules import build_default_registry
+
         diag_list = list(diagnostics)
         rewrite_scope = _compute_rewrite_scope(diag_list)
         payload: dict[str, Any] = {
@@ -192,6 +205,32 @@ class RegisterBrief:
         anti_shortcuts = _select_anti_shortcuts(diag_list, rewrite_scope)
         if anti_shortcuts:
             payload["anti_shortcuts"] = anti_shortcuts
+
+        if diag_list:
+            registry = build_default_registry()
+            by_pillar: dict[str, list[dict[str, str]]] = {}
+            seen_goals: set[str] = set()
+            deped_goals: list[str] = []
+            for diag in diag_list:
+                pillar_key = diag.deped_pillar.value
+                rule = registry.get(diag.code)
+                comp = rule.metadata.deped_competency if rule is not None else ""
+                goal = rule.metadata.deped_goal if rule is not None else ""
+                if goal and goal not in seen_goals:
+                    seen_goals.add(goal)
+                    deped_goals.append(f"{diag.code} ({pillar_key}): {goal}")
+                bucket = by_pillar.setdefault(pillar_key, [])
+                if not any(item["code"] == diag.code for item in bucket):
+                    bucket.append(
+                        {
+                            "code": diag.code,
+                            "competency": comp,
+                            "goal": goal or diag.directive,
+                        }
+                    )
+            payload["by_deped_pillar"] = by_pillar
+            if deped_goals:
+                payload["deped_goals"] = deped_goals[:5]
         return payload
 
     def to_human(self) -> str:
@@ -251,10 +290,11 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "Wait muna, let's delve into why commuters suffer po."
         ),
         exemplar_good=(
-            "Commuter volume across Metro Manila continues to exceed existing road capacity, "
-            "creating severe bottlenecks along major thoroughfares. Although rail lines and busways "
-            "have already expanded daily ridership, uneven feeder connections still push many travelers toward "
-            "private vehicles. Consequently, targeted last-mile transit upgrades remain a practical priority for urban planners."
+            "Commuter volume across Metro Manila exceeds existing road capacity along major thoroughfares. "
+            "Although rail lines and busways carry large commuter volumes daily, uneven feeder connections "
+            "still push many commuters toward private vehicles. In addition, weak terminal transfers "
+            "lengthen morning travel times for outer suburban commuters. Consequently, targeted last-mile "
+            "transit upgrades remain a practical priority for urban planners."
         ),
     ),
     ProfileName.FORMAL: RegisterBrief(
@@ -280,13 +320,13 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "Obviously, we can't process irregardless forms. Just fill up the portal by 5 PM EST."
         ),
         exemplar_good=(
-            "Pursuant to the quarterly audit schedule closing at 5:00 PM PHT (UTC+8) on Friday, the secretariat has already "
-            "posted the revised clearance forms for your reference. Offices that have not yet submitted their endorsement "
-            "sheets may still avail of the online counter until noon.\n\n"
-            "In addition, regional coordinators are currently validating all uploaded attachments for compliance "
-            "verification across provincial units. Offices experiencing technical constraints should notify the help desk "
-            "prior to the Friday deadline.\n\n"
-            "Please let us know if your unit requires any further clarification regarding the updated schedule."
+            "Pursuant to the quarterly audit schedule closing at 5:00 PM PHT (UTC+8) on Friday, the secretariat "
+            "has posted the revised clearance forms for your reference. Offices that have not submitted their "
+            "endorsement sheets may avail of the online counter until noon.\n\n"
+            "In addition, regional coordinators are validating all uploaded attachments for compliance "
+            "verification across provincial units. These coordinators will issue confirmation receipts before "
+            "the close of business.\n\n"
+            "Please let us know if your unit requires further clarification regarding the updated schedule."
         ),
     ),
     ProfileName.TECHNICAL: RegisterBrief(
@@ -312,10 +352,10 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "This parser isn't just fast—at its core, it unlocks seamless integration from first principles!"
         ),
         exemplar_good=(
-            "When an AST node preserves exact character spans, diagnostics map straight back to the source line "
-            "without altering code blocks or URLs. Specifically, engineers run `pheng check` against Markdown files "
-            "for local rule verification across prose sections. Consequently, verified JSON outputs integrate cleanly "
-            "into continuous integration pipelines."
+            "The parser scans Markdown documents and preserves exact character spans for every prose block. "
+            "Specifically, these exact spans map diagnostics straight back to the source line without altering "
+            "code fences or links. Furthermore, engineers run `pheng check` locally to verify changes before "
+            "opening a pull request. Consequently, verified outputs integrate cleanly into release pipelines."
         ),
     ),
     ProfileName.TERSE: RegisterBrief(
@@ -339,7 +379,7 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "Mabuhay! Unlock a game-changer experience and avail yourself of our cutting-edge portal now!"
         ),
         exemplar_good=(
-            "System maintenance runs from 1:00 AM to 3:00 AM PHT (UTC+8). Please save your draft before logging out."
+            "Scheduled maintenance runs from 1:00 AM to 3:00 AM PHT (UTC+8). Save your draft before logging out."
         ),
     ),
     ProfileName.ACADEMIC: RegisterBrief(
@@ -371,10 +411,11 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "It isn't hype—the committee recommended that schools should adopt it."
         ),
         exemplar_good=(
-            "Corpus evaluations of Philippine undergraduate theses have already revealed uneven calibration across student drafts; "
-            "accordingly, the researcher designed a rubric wherein raters scored hedging and transition clarity separately. "
-            "The preliminary scores indicate that explicit discourse modeling improves analytical cohesion. "
-            "Consequently, the panel recommended that the department adopt the revised checklist next semester."
+            "Corpus evaluations of Philippine senior high school and university theses reveal uneven rubric "
+            "calibration across student drafts. Accordingly, the researcher designed a four-pillar rubric wherein "
+            "raters scored organization, cohesion, language use, and mechanics across drafts. These rubric scores "
+            "indicate that explicit discourse modeling improves analytical clarity across student drafts. "
+            "Consequently, the curriculum panel recommended that the department adopt the revised rubric next semester."
         ),
     ),
     ProfileName.ACADEMIC_INTL: RegisterBrief(
@@ -408,9 +449,10 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         ),
         exemplar_good=(
             "Uncalibrated certainty claims frequently trigger editorial revision in peer-reviewed venues. "
-            "To address this gap, this study has evaluated an interactive rubric in which reviewers scored metadiscourse "
-            "balance across methods and discussion sections; overall, the results indicate that structured hedging clarifies "
-            "empirical scope. Accordingly, the authors recommend that future benchmark suites include multi-variety baselines."
+            "To evaluate these certainty claims, this study tested an interactive rubric in which reviewers "
+            "scored metadiscourse balance across methods and discussion sections. Moreover, the evaluation "
+            "scores from that rubric indicate that structured hedging clarifies empirical scope without obscuring "
+            "causal findings. Accordingly, the authors recommend that future benchmark suites include multi-variety baselines."
         ),
     ),
 }

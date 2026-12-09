@@ -82,10 +82,17 @@ def test_mcp_stdio_round_trip() -> None:
     assert len(responses) == 5
     assert responses[0]["id"] == 1
     assert responses[0]["result"]["serverInfo"]["name"] == "pheng-compiler"
-    assert responses[0]["result"]["serverInfo"]["version"] == "0.15.0"
+    assert responses[0]["result"]["serverInfo"]["version"] == "0.16.0"
 
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
-    assert tool_names == {"check_pheng", "explain_rule", "list_rules", "get_register_brief"}
+    assert tool_names == {
+        "check_pheng",
+        "explain_rule",
+        "list_rules",
+        "get_register_brief",
+        "get_writing_blueprint",
+        "get_curriculum_map",
+    }
 
     check_result = responses[2]["result"]["structuredContent"]
     assert check_result["passed"] is False

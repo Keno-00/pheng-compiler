@@ -176,7 +176,7 @@ COMMON_BASE_VERBS: frozenset[str] = frozenset(
     {
         "accept", "add", "adjust", "adopt", "advise", "aim", "allow", "analyze", "anchor", "apply",
         "approve", "arrange", "ask", "assess", "assign", "assist", "attach", "attempt", "attend",
-        "avail", "avoid", "balance", "begin", "belong", "bring", "build", "buy", "call", "cancel", "change",
+        "avail", "avoid", "balance", "begin", "belong", "bring", "build", "buy", "call", "cancel", "carry", "change",
         "check", "choose", "cite", "clarify", "classify", "clean", "click", "close", "collect", "combine",
         "come", "compare", "complete", "compose", "comprise", "conclude", "confirm", "connect", "consider", "consist", "construct",
         "contact", "continue", "contrast", "contribute", "convert", "coordinate", "copy", "correct", "correlate",
@@ -184,7 +184,7 @@ COMMON_BASE_VERBS: frozenset[str] = frozenset(
         "demonstrate", "deploy", "describe", "design", "determine", "develop", "differ", "differentiate",
         "discuss", "display", "distinguish", "distribute", "divide", "download", "draft", "draw",
         "drive", "drop", "edit", "eliminate", "embody", "emit", "emphasize", "employ", "enable", "encourage",
-        "end", "endeavor", "ensure", "enter", "establish", "evaluate", "examine", "exchange", "exclude", "execute",
+        "end", "endeavor", "ensure", "enter", "establish", "evaluate", "examine", "exceed", "exchange", "exclude", "execute",
         "exhibit", "expand", "expect", "explain", "explore", "export", "expose", "extend", "extract",
         "fail", "file", "fill", "finalize", "find", "finish", "fix", "focus", "follow", "forget",
         "form", "format", "forward", "frame", "front", "gather", "generate", "get", "give", "go",
@@ -192,11 +192,11 @@ COMMON_BASE_VERBS: frozenset[str] = frozenset(
         "identify", "ignore", "illustrate", "implement", "import", "improve", "include", "increase",
         "indicate", "infer", "inform", "initiate", "input", "insert", "inspect", "install",
         "integrate", "intend", "interpret", "introduce", "investigate", "invite", "issue", "join", "justify",
-        "keep", "know", "launch", "lead", "learn", "leave", "let", "limit", "link", "list", "load",
+        "keep", "know", "launch", "lead", "learn", "leave", "lengthen", "let", "limit", "link", "list", "load",
         "locate", "log", "look", "lose", "maintain", "make", "manage", "manifest", "map", "mark", "mask",
         "match", "measure", "meet", "mention", "merge", "migrate", "minimize", "modify",
         "monitor", "move", "name", "narrate", "navigate", "need", "note", "notify", "obtain",
-        "offer", "open", "operate", "optimize", "order", "organize", "outline", "output",
+        "offer", "omit", "open", "operate", "optimize", "order", "organize", "outline", "output",
         "override", "pack", "pair", "parse", "pass", "pay", "perform", "permit", "persuade",
         "pick", "place", "plan", "play", "point", "post", "predict", "prepare", "present", "prevent", "print",
         "proceed", "process", "produce", "promote", "prove", "provide", "publish", "pull", "push",
@@ -322,7 +322,7 @@ _COMMON_ATTRIBUTIVE_PARTICIPLES: frozenset[str] = frozenset(
         "contracted", "curated", "customized", "deployed", "derived", "designated",
         "detailed", "detected", "distributed", "documented", "educated", "embedded", "emitted",
         "enacted", "encrypted", "established", "evaluated", "expanded", "expected",
-        "expedited", "extracted", "federated", "filtered", "fixed", "flagged", "flattened",
+        "expedited", "extracted", "federated", "filtered", "fixed", "flagged", "flattened", "fragmented",
         "framed", "fronted", "generated", "grounded", "grouped", "hedged", "hosted",
         "identified", "indexed", "influenced", "informed", "institutionalized", "integrated",
         "intended", "isolated", "labeled", "layered", "limited", "linked", "loaded",
@@ -351,12 +351,19 @@ _PLURAL_NOUN_HOMOGRAPHS: frozenset[str] = frozenset(
         "methods", "metrics", "models", "modules", "needs", "norms", "notes", "options",
         "orders", "parts", "patterns", "plans", "points", "policies", "programs", "projects",
         "records", "reports", "requests", "results", "rules", "scores", "sentences", "shifts", "sources",
-        "standards", "states", "steps", "studies", "systems", "terms", "transitions", "types", "units",
-        "updates", "uses", "values", "warnings", "works",
+        "standards", "states", "steps", "studies", "systems", "terms", "transfers", "transitions", "types", "units",
+        "updates", "upgrades", "uses", "values", "warnings", "works",
     }
 )
 _ADJ_LIKE_SUFFIXES: tuple[str, ...] = (
     "ive", "al", "ic", "ous", "ful", "less", "able", "ible", "ary", "ory", "ent", "ant",
+)
+_NOUN_BEFORE_USE_WORDS: frozenset[str] = frozenset(
+    {
+        "language", "data", "land", "water", "energy", "drug", "substance", "device",
+        "internet", "media", "classroom", "student", "daily", "regular", "proper",
+        "effective", "general", "common", "practical", "public", "personal",
+    }
 )
 
 SUBJECT_PRONOUNS: frozenset[str] = frozenset({"i", "you", "he", "she", "it", "we", "they"})
@@ -657,6 +664,7 @@ class RuleBasedSyntaxAnalyzer:
                         and (
                             prev.pos_hint in {"VBP", "VBG", "ADJ"}
                             or prev.lower in {"and", "or", "versus", "vs"}
+                            or prev.lower in SUBORDINATORS
                             or prev.text in {",", "(", ":"}
                         )
                     )
@@ -678,12 +686,22 @@ class RuleBasedSyntaxAnalyzer:
             tok = tokens[idx]
             if tok.pos_hint != "VBP":
                 continue
+            prev = tokens[idx - 1]
+            if tok.lower == "use" and prev.lower in _NOUN_BEFORE_USE_WORDS:
+                tokens[idx] = Token(
+                    text=tok.text,
+                    lower=tok.lower,
+                    start=tok.start,
+                    end=tok.end,
+                    pos_hint="OTHER",
+                    is_finite=False,
+                )
+                continue
             is_plural_noun_cand = tok.lower in _PLURAL_NOUN_HOMOGRAPHS or (
                 len(tok.lower) > 6 and tok.lower.endswith(("tions", "sions", "ments"))
             )
             if not is_plural_noun_cand:
                 continue
-            prev = tokens[idx - 1]
             prev_is_adj_like = len(prev.lower) > 4 and prev.lower.endswith(_ADJ_LIKE_SUFFIXES)
             if prev.pos_hint in {"ADJ", "NUM"} or prev.lower in DETERMINERS_AND_PREPS or prev_is_adj_like:
                 tokens[idx] = Token(

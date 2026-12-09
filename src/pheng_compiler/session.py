@@ -23,7 +23,7 @@ _WORD_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 # Only rhetorical/hype/caricature rules trigger the shallow-patch guard.
 # Genuine local_edit fixes (spelling AI003, mass nouns LEX005, units LEX002, etc.) are never blocked.
 _SHALLOW_PATCH_GUARD_CODES: frozenset[str] = frozenset(
-    {"AI001", "AI002", "DISC008", "PUR003", "ACAD001"}
+    {"AI001", "AI002", "DISC006", "DISC008", "DISC009", "PUR003", "ACAD001"}
 )
 
 _STOPWORDS: frozenset[str] = frozenset(
@@ -289,6 +289,7 @@ class CompileSession:
                 "score": score.overall,
                 "error_count": score.error_count,
                 "warning_count": score.warning_count,
+                "by_deped_pillar": dict(score.by_deped_pillar),
             }
         )
 
@@ -324,10 +325,26 @@ class CompileSession:
         # Momentum decay: agent passed at least one earlier turn, then failed the last 2 turns.
         had_earlier_pass = any(item["passed"] for item in turns[:-2]) if turn_count >= 3 else False
         recent_two_failed = turn_count >= 2 and not turns[-1]["passed"] and not turns[-2]["passed"]
+
+        # Per-DepEd-pillar mastery averages and drift telemetry.
+        pillar_averages: dict[str, float] = {}
+        pillar_drift: list[str] = []
+        pillar_keys = ("organization", "coherence_cohesion", "language_use", "mechanics")
+        for pkey in pillar_keys:
+            vals = [item["by_deped_pillar"][pkey] for item in turns if pkey in item.get("by_deped_pillar", {})]
+            if vals:
+                pillar_averages[pkey] = round(sum(vals) / len(vals), 1)
+                if len(vals) >= 3:
+                    prior_avg = sum(vals[:-1]) / len(vals[:-1])
+                    if vals[-1] <= prior_avg - 10.0:
+                        pillar_drift.append(pkey)
+
         return {
             "turn_count": turn_count,
             "pass_streak": pass_streak,
             "recent_pass_rate": recent_pass_rate,
             "pending_rewrite_targets": len(self._pending_targets),
             "momentum_decay": had_earlier_pass and recent_two_failed,
+            "pillar_averages": pillar_averages,
+            "pillar_drift": pillar_drift,
         }

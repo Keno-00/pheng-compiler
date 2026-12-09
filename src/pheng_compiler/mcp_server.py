@@ -6,13 +6,14 @@ import json
 import sys
 from typing import Any, TextIO
 
+from pheng_compiler.blueprints import GENRE_BLUEPRINTS, get_curriculum_map, get_writing_blueprint
 from pheng_compiler.compiler import PhengCompiler
-from pheng_compiler.models import DepEdPillar, ProfileName, RuleFamily
+from pheng_compiler.models import DepEdPillar, DevelopmentPattern, ProfileName, RuleFamily
 from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brief
 from pheng_compiler.session import CompileSession
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "pheng-compiler", "version": "0.15.0"}
+SERVER_INFO = {"name": "pheng-compiler", "version": "0.16.0"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -117,6 +118,80 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "get_writing_blueprint",
+        "description": (
+            "Return an upstream DepEd-PhEng cognitive writing blueprint specifying Joos speech style, "
+            "MATATAG text type, Four Properties of a Well-Written Text, and optional Pattern of Development "
+            "or SHS/EAPP Genre moves before drafting."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "profile": {
+                    "type": "string",
+                    "enum": [p.value for p in ProfileName],
+                    "default": ProfileName.GENERAL.value,
+                    "description": "Register profile.",
+                },
+                "pattern": {
+                    "type": "string",
+                    "enum": [p.value for p in DevelopmentPattern],
+                    "description": "Optional DepEd SHS Pattern of Development.",
+                },
+                "genre": {
+                    "type": "string",
+                    "enum": sorted(GENRE_BLUEPRINTS.keys()),
+                    "description": "Optional SHS Practical Research / EAPP / Institutional genre blueprint.",
+                },
+            },
+        },
+    },
+    {
+        "name": "get_curriculum_map",
+        "description": (
+            "Return the DepEd K-12/MATATAG/SHS & CHED curriculum-to-rule knowledge graph grouped by "
+            "the Four Properties of a Well-Written Text."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pillar": {
+                    "type": "string",
+                    "enum": [p.value for p in DepEdPillar],
+                    "description": "Optional DepEd pillar filter.",
+                },
+                "key_stage": {
+                    "type": "string",
+                    "description": "Optional key stage or grade filter (e.g., 'KS1', 'KS2', 'KS3', 'SHS', 'G8').",
+                },
+            },
+        },
+    },
+]
+
+PROMPT_DEFINITIONS: list[dict[str, Any]] = [
+    {
+        "name": "deped_pheng_drafting_protocol",
+        "description": (
+            "Upstream DepEd-Philippine English drafting protocol grounding sentence unity, lexical reiteration, "
+            "Joos speech style, and Pattern of Development before writing."
+        ),
+        "arguments": [
+            {"name": "profile", "description": "Target register profile (default: general).", "required": False},
+            {"name": "pattern", "description": "Optional DepEd Pattern of Development.", "required": False},
+            {"name": "genre", "description": "Optional SHS/EAPP genre (e.g., shs_bound_thesis).", "required": False},
+        ],
+    },
+    {
+        "name": "deped_pheng_holistic_revision",
+        "description": (
+            "Receptive-to-productive four-pillar DepEd revision guide for restructuring failed drafts without synonym patching."
+        ),
+        "arguments": [
+            {"name": "profile", "description": "Target register profile (default: general).", "required": False},
+        ],
+    },
 ]
 
 
@@ -147,7 +222,7 @@ class PhengMcpServer:
             if method == "initialize":
                 result = {
                     "protocolVersion": PROTOCOL_VERSION,
-                    "capabilities": {"tools": {}},
+                    "capabilities": {"tools": {}, "prompts": {}},
                     "serverInfo": SERVER_INFO,
                 }
                 return _jsonrpc_ok(req_id, result)
@@ -163,6 +238,14 @@ class PhengMcpServer:
                 arguments = params.get("arguments") or {}
                 payload = self._call_tool(tool_name, arguments)
                 return _jsonrpc_ok(req_id, payload)
+
+            if method == "prompts/list":
+                return _jsonrpc_ok(req_id, {"prompts": PROMPT_DEFINITIONS})
+
+            if method == "prompts/get":
+                prompt_name = params.get("name")
+                arguments = params.get("arguments") or {}
+                return _jsonrpc_ok(req_id, self._get_prompt(prompt_name, arguments))
 
             return _jsonrpc_error(req_id, -32601, f"Method not found: {method}")
         except ValueError as exc:
@@ -237,7 +320,78 @@ class PhengMcpServer:
                 "isError": False,
             }
 
+        if tool_name == "get_writing_blueprint":
+            bp = get_writing_blueprint(
+                profile=arguments.get("profile", ProfileName.GENERAL.value),
+                pattern=arguments.get("pattern"),
+                genre=arguments.get("genre"),
+            )
+            return {
+                "content": [{"type": "text", "text": json.dumps(bp, indent=2, ensure_ascii=False)}],
+                "structuredContent": bp,
+                "isError": False,
+            }
+
+        if tool_name == "get_curriculum_map":
+            cmap = get_curriculum_map(
+                self.compiler,
+                pillar=arguments.get("pillar"),
+                key_stage=arguments.get("key_stage"),
+            )
+            return {
+                "content": [{"type": "text", "text": json.dumps(cmap, indent=2, ensure_ascii=False)}],
+                "structuredContent": cmap,
+                "isError": False,
+            }
+
         raise ValueError(f"Unknown tool: {tool_name}")
+
+    def _get_prompt(self, prompt_name: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+        profile_arg = str(arguments.get("profile") or ProfileName.GENERAL.value)
+        if prompt_name == "deped_pheng_drafting_protocol":
+            bp = get_writing_blueprint(
+                profile=profile_arg,
+                pattern=arguments.get("pattern"),
+                genre=arguments.get("genre"),
+            )
+            brief = get_register_brief(profile_arg)
+            text = (
+                f"Draft in Standard Philippine English using profile `{bp['profile']}` "
+                f"(Joos Style: {bp['joos_speech_style']}, Text Type: {bp['matatag_text_type']}).\n"
+                + "\n".join(bp["deped_four_pillars"])
+                + (
+                    f"\nPattern Moves: {json.dumps(bp['pattern_blueprint'], ensure_ascii=False)}"
+                    if "pattern_blueprint" in bp
+                    else ""
+                )
+                + (
+                    f"\nGenre Blueprint: {json.dumps(bp['genre_blueprint'], ensure_ascii=False)}"
+                    if "genre_blueprint" in bp
+                    else ""
+                )
+                + f"\nTarget Exemplar: {brief.exemplar_good}"
+            )
+            return {
+                "description": "DepEd-PhEng upstream drafting protocol.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        if prompt_name == "deped_pheng_holistic_revision":
+            brief = get_register_brief(profile_arg)
+            text = (
+                f"Revise your draft holistically for Filipino readers under profile `{brief.profile.value}`:\n"
+                "1. Organization: one controlling idea per paragraph, one communicative job per sentence.\n"
+                "2. Coherence & Cohesion: reiterate key nouns across adjacent sentences, vary transition roles, split cause and effect.\n"
+                "3. Language Use: discard hype metaphors, phantom foils, and Taglish; match Joos speech style.\n"
+                "4. Mechanics: fix sentence boundaries, SVA, parallelism, bare mandatives, and PHT/metric norms.\n"
+                f"Reference Target: {brief.exemplar_good}"
+            )
+            return {
+                "description": "DepEd four-pillar holistic revision guide.",
+                "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+            }
+
+        raise ValueError(f"Unknown prompt: {prompt_name}")
 
 
 def _jsonrpc_ok(req_id: Any, result: dict[str, Any]) -> dict[str, Any]:
