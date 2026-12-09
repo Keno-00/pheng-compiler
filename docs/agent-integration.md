@@ -23,7 +23,7 @@ uv run pheng explain TENSE004 --format human
 # Load the positive Standard PhEng voice rejuicer brief before drafting
 uv run pheng brief --profile academic --format human
 
-# List all 42 rules and their effective severities for a profile
+# List all 43 rules and their effective severities for a profile
 uv run pheng rules --profile academic --format json
 ```
 

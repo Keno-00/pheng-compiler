@@ -295,9 +295,9 @@ _COMMON_ATTRIBUTIVE_PARTICIPLES: frozenset[str] = frozenset(
         "amended", "anchored", "annotated", "applied", "approved", "archived", "assigned",
         "attached", "audited", "authorized", "automated", "backed", "based", "batched",
         "boosted", "buried", "cached", "calibrated", "certified", "cited", "clipped",
-        "closed", "codified", "combined", "compiled", "completed", "computed", "connected",
+        "closed", "codified", "combined", "compiled", "completed", "compressed", "computed", "connected",
         "contracted", "curated", "customized", "deployed", "derived", "designated",
-        "detailed", "detected", "distributed", "documented", "embedded", "emitted",
+        "detailed", "detected", "distributed", "documented", "educated", "embedded", "emitted",
         "enacted", "encrypted", "established", "evaluated", "expanded", "expected",
         "expedited", "extracted", "federated", "filtered", "fixed", "flagged", "flattened",
         "framed", "fronted", "generated", "grounded", "grouped", "hedged", "hosted",
@@ -328,9 +328,12 @@ _PLURAL_NOUN_HOMOGRAPHS: frozenset[str] = frozenset(
         "methods", "metrics", "models", "modules", "needs", "norms", "notes", "options",
         "orders", "parts", "patterns", "plans", "points", "policies", "programs", "projects",
         "records", "reports", "requests", "results", "rules", "scores", "sentences", "shifts", "sources",
-        "standards", "states", "steps", "studies", "systems", "terms", "types", "units",
+        "standards", "states", "steps", "studies", "systems", "terms", "transitions", "types", "units",
         "updates", "uses", "values", "warnings", "works",
     }
+)
+_ADJ_LIKE_SUFFIXES: tuple[str, ...] = (
+    "ive", "al", "ic", "ous", "ful", "less", "able", "ible", "ary", "ory", "ent", "ant",
 )
 
 SUBJECT_PRONOUNS: frozenset[str] = frozenset({"i", "you", "he", "she", "it", "we", "they"})
@@ -555,14 +558,20 @@ class RuleBasedSyntaxAnalyzer:
                     is_finite=False,
                 )
 
-        # Disambiguate plural-noun homographs immediately preceded by an adjective/participle
-        # or preposition (e.g., "completed states", "preliminary results", "explicit norms").
+        # Disambiguate plural-noun homographs and nominal -tions/-sions/-ments plurals preceded by
+        # an adjective/participle/numeral/preposition (e.g., "completed states", "interactive transitions").
         for idx in range(1, n_tok):
             tok = tokens[idx]
-            if tok.pos_hint != "VBP" or tok.lower not in _PLURAL_NOUN_HOMOGRAPHS:
+            if tok.pos_hint != "VBP":
+                continue
+            is_plural_noun_cand = tok.lower in _PLURAL_NOUN_HOMOGRAPHS or (
+                len(tok.lower) > 6 and tok.lower.endswith(("tions", "sions", "ments"))
+            )
+            if not is_plural_noun_cand:
                 continue
             prev = tokens[idx - 1]
-            if prev.pos_hint in {"ADJ", "NUM"} or prev.lower in DETERMINERS_AND_PREPS:
+            prev_is_adj_like = len(prev.lower) > 4 and prev.lower.endswith(_ADJ_LIKE_SUFFIXES)
+            if prev.pos_hint in {"ADJ", "NUM"} or prev.lower in DETERMINERS_AND_PREPS or prev_is_adj_like:
                 tokens[idx] = Token(
                     text=tok.text,
                     lower=tok.lower,

@@ -31,10 +31,19 @@ _CHAT_PRONOUN_RE = re.compile(
 )
 _FORMAL_PHENG_CONNECTOR_RE = re.compile(
     r"\b(?:according\s+to|pursuant\s+to|however|consequently|therefore|thus|as\s+a\s+result|"
-    r"in\s+addition|furthermore|moreover|accordingly|specifically|in\s+terms\s+of|as\s+well\s+as|"
-    r"already|currently|previously|respectively|particularly)\b",
+    r"additionally|in\s+addition|furthermore|moreover|accordingly|specifically|in\s+terms\s+of|"
+    r"as\s+well\s+as|already|currently|previously|respectively|particularly)\b",
     re.IGNORECASE,
 )
+_DENSE_HYPHEN_RE = re.compile(r"\b[a-z]{2,}(?:-[a-z]{2,}){1,2}\b", re.IGNORECASE)
+_VOICE_COMPRESSED_SUFFIXES: tuple[str, ...] = (
+    "-aware", "-backed", "-calibrated", "-driven", "-aligned", "-oriented", "-focused",
+    "-style", "-powered", "-enabled", "-tuned", "-centric", "-specific", "-ready",
+    "-verified", "-guided", "-dependency", "-first", "-grade", "-free", "-native",
+    "-overrepresented", "-parallelism",
+)
+_VOICE_PAREN_RE = re.compile(r"\(([^()\n]{6,260})\)")
+_VOICE_CIT_RE = re.compile(r"(?:\b(?:19|20)\d{2}\b|\bet\s+al\.|\bUTC[+-]\d|\bPHT\b)", re.IGNORECASE)
 _WEAK_ENDING_ADVERBS: frozenset[str] = frozenset(
     {
         "faster", "better", "easier", "smarter", "quicker", "easily", "quickly",
@@ -47,6 +56,7 @@ FEATURE_NAMES: tuple[str, ...] = (
     "nominal_end_weight_ratio",
     "weak_verb_adv_ending_ratio",
     "trailing_benefit_per_100",
+    "nominal_compression_per_100",
     "em_dash_per_100",
     "colon_reveal_per_100",
     "tricolon_per_100",
@@ -117,7 +127,22 @@ def extract_voice_features(doc: ProseDocument) -> dict[str, float]:
             nominal_ends += 1
 
     body_text = "\n".join(doc.masked_text[b.start : b.end] for b in para_blocks)
+    raw_body_text = "\n".join(doc.raw_text[b.start : b.end] for b in para_blocks)
     trailing_benefits = len(_TRAILING_BENEFIT_RE.findall(body_text))
+    dense_hyphens = sum(
+        1
+        for m in _DENSE_HYPHEN_RE.finditer(body_text)
+        if m.group(0).lower().endswith(_VOICE_COMPRESSED_SUFFIXES)
+        or m.group(0).count("-") >= 2
+    )
+    cargo_parens = 0
+    for pm in _VOICE_PAREN_RE.finditer(raw_body_text):
+        inner = pm.group(1).strip()
+        if _VOICE_CIT_RE.search(inner):
+            continue
+        if len([x for x in inner.split(",") if x.strip()]) >= 4 or len(re.findall(r"[A-Za-z0-9]+", inner)) >= 12:
+            cargo_parens += 1
+    nominal_compression = dense_hyphens + (cargo_parens * 2)
     em_dashes = len(_EM_DASH_RE.findall(body_text))
     chat_pronouns = len(_CHAT_PRONOUN_RE.findall(body_text))
     formal_connectors = len(_FORMAL_PHENG_CONNECTOR_RE.findall(body_text))
@@ -130,6 +155,7 @@ def extract_voice_features(doc: ProseDocument) -> dict[str, float]:
         "nominal_end_weight_ratio": (nominal_ends / n_sents) if n_sents else 0.0,
         "weak_verb_adv_ending_ratio": (weak_verb_adv_ends / n_sents) if n_sents else 0.0,
         "trailing_benefit_per_100": trailing_benefits * per100,
+        "nominal_compression_per_100": nominal_compression * per100,
         "em_dash_per_100": em_dashes * per100,
         "colon_reveal_per_100": len(stylometry.dramatic_colon_matches) * per100,
         "tricolon_per_100": stylometry.tricolon_per_100_words,

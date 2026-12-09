@@ -160,6 +160,7 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
             "DISC006": None,
             "DISC007": None,
             "DISC008": None,
+            "DISC009": None,
             "PRAG003": None,
             "PRAG004": None,
             "PRAG005": None,

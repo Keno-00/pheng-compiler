@@ -1,6 +1,6 @@
 # Rule Reference
 
-`pheng-compiler` enforces 42 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
+`pheng-compiler` enforces 43 strictly cited rules organized across seven linguistic families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly or statutory citations alongside its `evidence_tier` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
 
 ## Profile Severity Matrix
 
@@ -25,6 +25,7 @@ In addition, only `error` diagnostics trigger `exit_code = 1` in default mode; w
 | `DISC006` | `DISC` | `disabled` | `warning` | `disabled` | `disabled` | `warning` | `error` |
 | `DISC007` | `DISC` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
 | `DISC008` | `DISC` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
+| `DISC009` | `DISC` | `warning` | `warning` | `warning` | `disabled` | `warning` | `warning` |
 | `PRAG001` | `PRAG` | `warning` | `warning` | `warning` | `warning` | `warning` | `warning` |
 | `PRAG003` | `PRAG` | `info` | `warning` | `disabled` | `disabled` | `error` | `error` |
 | `PRAG004` | `PRAG` | `disabled` | `info` | `disabled` | `disabled` | `disabled` | `disabled` |
@@ -88,6 +89,7 @@ These rules enforce cohesive paragraph transitions, explicit formal signposts, p
 | `DISC006` | Colloquial Resultative or Bare Purpose `so` in Formal/Academic Prose | Spoken-register resultative `, so`, sentence-initial `So,`, and AST-verified bare clausal purpose `so <NP> <verb>` (without `that` or comma) in `formal`, `academic`, and `academic-intl` registers. | Break casual `, so` or bare purpose `so` clauses into paced sentences linked by explicit consequence signposts (`Consequently,`, `Thus,`, `Therefore,`). |
 | `DISC007` | Register Momentum Decay Across Long Prose | Compares opening-half versus tail-half diagnostic density across 4+ substantive paragraphs (`disabled` in `terse`) to catch long-context drift back into RLHF defaults. | Revise the second half of the draft to maintain the Standard PhEng discipline of the opening paragraphs. |
 | `DISC008` | Compressed LLM Trailing Payoff Clause / Unpaced Consequence | Flags compressed right-branching payoff tails (`while allowing...`, `, enabling...`, `...so teams can publish faster`, `before deadlines slip`, and long-sentence `, which allows/enables/ensures...` consequence tack-ons) (`disabled` in `terse`). | Break compressed trailing clauses into paced consequence sentences (`Consequently,`, `Thus,`, `Therefore,`) or end on a concrete noun phrase. |
+| `DISC009` | Nominal Pre-Modification Compression, Parenthetical Cargo-Dump, or Overloaded Enumeration | Flags compressed AI-academic packing across all prose profiles (`disabled` in `terse`): heavy non-citation parenthetical list dumps (`4+` items or `12+` words), stacked hyphenated compound pre-modifiers, and independent clauses forced onto the end of an enumeration sentence (DepEd K-12/MATATAG; Halliday & Hasan, 1976; Biber & Gray, 2010; Markey et al., 2024). | Keep one clear job per sentence: unpack stacked modifiers into post-modifying clauses, move parenthetical lists into a follow-up sentence using explicit noun repetition, and end enumeration sentences cleanly before starting a new point. |
 
 ## `PRAG` Family: Pragmatics and Polite Register
 

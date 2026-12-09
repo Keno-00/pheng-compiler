@@ -8,6 +8,7 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 | --- | --- | --- |
 | Llamzon (1969) | Established the concept of an educated, acrolectal Standard Filipino English variety. | `PUR001`, `PUR002`, `profiles.py` |
 | Schachter & Otanes (1972) | Detailed Tagalog verbal aspect, enclitic particles, and topic-comment information structure. | `TENSE001`–`TENSE005`, `PUR001`, `syntax.py` |
+| Halliday & Hasan (1976) | Established the lexical cohesion framework (reiteration, reference, conjunctions) underlying unpacked sentence-to-sentence clarity. | `DISC003`, `DISC009`, `rejuicer.py` |
 | Batas Pambansa Blg. 8 (1978) | Established the metric system as the official standard of weights and measures in the Philippines. | `LEX002` |
 | Gonzalez (1983) | Formulated criteria separating stabilized Philippine English features from learners' errors. | `DISC001`, `PRAG001`, `PRAG004`, `LEX003`, `LEX004` |
 | Kachru (1985) | Positioned Philippine English within the institutionalized Outer Circle framework. | Core architecture, `docs/linguistic-foundation.md` |
@@ -19,11 +20,14 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 | Hyland (2005) | Defined the interactive metadiscourse taxonomy (logical transitions, frame markers, endophorics, hedges) governing explicit cause-and-effect pacing. | `DISC003`, `DISC006`, `DISC008`, `AI007` |
 | Mojica (2005) | Investigated hedges and boosters displaying commitment and detachment in Philippine academic papers. | `ACAD001` |
 | Bautista & Bolton (2008) | Synthesized linguistic, historical, grammatical, and stylistic perspectives on Philippine English. | `PUR001`–`PUR003`, `LEX006`, `LEX008`, `LEX009` |
+| Biber & Gray (2010) | Demonstrated that Inner-Circle academic writing relies on phrasal/pre-nominal compression rather than clausal elaboration. | `DISC009`, `AI007`, `voice_model.py`, `rejuicer.py` |
 | Borlongan (2011) | Detailed Philippine English verbal grammar, perfect-preterit alternation, and participle morphology. | `LEX007`, `TENSE006` |
 | Yao & Collins (2012) | Analyzed present perfect vs. preterit distribution across World Englishes including ICE-PHI. | `TENSE006` |
 | Republic Act No. 10535 (2013) | Established Philippine Standard Time (`PHT`, `UTC+8`) across Philippine institutions. | `LEX002` |
 | Collins, Borlongan, & Yao (2014) | Tracked diachronic shifts in central modals (`would`, `should`, `must`, `shall`) in Philippine English. | `TENSE007`, `ACAD004` |
+| Martin (2014) | Proposed the "circles within circles" framework of Philippine English and analyzed local clarity vs. Inner-Circle gatekeeping. | `DISC009`, `rejuicer.py`, `docs/linguistic-foundation.md` |
 | Salazar (2015) | Documented Philippine English lexicographical codification and OED updates. | `LEX005`, `LEX007`, `ACAD005` |
+| Department of Education (DepEd) (2016/2023) | K to 12 and MATATAG English Curriculum Guides (Grades 1–10) and SHS *Reading and Writing Skills*: paragraph unity, basic sentence patterns (`S-TV-DO`/`S-LV-C`), job-tagged transition signals, and properties of a well-written text. | `DISC003`, `DISC006`, `DISC008`, `DISC009`, `rejuicer.py`, `voice_model.py` |
 | Borlongan (2017) | Documented localized genre conventions and self-reference in Philippine dissertation writing. | `ACAD003` |
 | Hyland & Jiang (2017) | Codified academic informality markers (initial coordinators, 2nd-person pronouns, listing enders, contractions). | `DISC006`, `ACAD002` |
 | Gustilo et al. (2018/2019) | Analyzed rhetorical moves and informality markers in Philippine English undergraduate theses. | `DISC006`, `PRAG003`, `ACAD002` |
@@ -107,29 +111,41 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 22. **Hyland, K. (2005).** *Metadiscourse: Exploring Interaction in Writing*. London & New York: Continuum.
     Foundational metadiscourse framework classifying interactive transitions (*therefore*, *thus*, *consequently*, *however*) that pace cause-and-effect arguments across sentence boundaries, grounding `DISC003`, `DISC006`, `DISC008`, and `AI007`.
 
+23. **Halliday, M. A. K., & Hasan, R. (1976).** *Cohesion in English*. London: Longman.
+    Foundational taxonomy of grammatical and lexical cohesion (explicit noun reiteration, reference, and conjunctive ties) grounding unpacked Philippine English sentence clarity (`DISC009`, `rejuicer.py`).
+
+24. **Biber, D., & Gray, B. (2010).** "Challenging stereotypes about academic writing: Complexity, elaboration, explicitness." *Journal of English for Academic Purposes*, 9(1), 2–20.
+    Corpus proof that Inner-Circle academic writing compresses clauses into dense pre-modified noun phrases, grounding `DISC009` and `voice_model.py` nominal compression detection.
+
+25. **Martin, I. P. (2014).** "Philippine English revisited." *World Englishes*, 33(1), 50–59.
+    Articulates the "circles within circles" sociolinguistic model of Philippine English and clarifies the tension between local pedagogical clarity and Inner-Circle proficiency rubrics (`DISC009`, `rejuicer.py`).
+
+26. **Department of Education (DepEd) (2016/2023).** *K to 12 and MATATAG English Curriculum Guides (Grades 1–10)* and *Senior High School Core Curriculum: Reading and Writing Skills*. Pasig City: Republic of the Philippines.
+    Foundational Philippine English pedagogical standard establishing `S-TV-DO`/`S-LV-C` sentence clarity, paragraph unity ("one idea"), five expository text structures, job-tagged transition signals, and the four properties of a well-written text across all profiles (`DISC009`, `rejuicer.py`, `voice_model.py`).
+
 ### Contrastive Tagalog Grammar and Statutory Standards
 
-23. **Schachter, P., & Otanes, F. T. (1972).** *Tagalog Reference Grammar*. Berkeley: University of California Press.
+27. **Schachter, P., & Otanes, F. T. (1972).** *Tagalog Reference Grammar*. Berkeley: University of California Press.
     Authoritative reference on Tagalog aspectual morphology, enclitic evidential/mirative particles, and topic-comment clause structure (`PUR001`, `DISC006`, `TENSE001`–`TENSE008`).
 
-24. **Batas Pambansa Blg. 8 (1978).** *An Act Defining the Metric System and Its Units, Providing for Its Implementation and for Other Purposes*. Republic of the Philippines.
+28. **Batas Pambansa Blg. 8 (1978).** *An Act Defining the Metric System and Its Units, Providing for Its Implementation and for Other Purposes*. Republic of the Philippines.
     Establishes metric units nationwide, grounding `LEX002`.
 
-25. **Republic Act No. 10535 (2013).** *The Philippine Standard Time (PST) Act of 2013*. Congress of the Philippines.
+29. **Republic Act No. 10535 (2013).** *The Philippine Standard Time (PST) Act of 2013*. Congress of the Philippines.
     Mandates Philippine Standard Time (`PHT`, `UTC+8`) across Philippine institutions, grounding `LEX002`.
 
 ### Empirical AI-Slop Detection (2025–2026) and Agent Tooling
 
-26. **Paech et al. (2026).** *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. International Conference on Learning Representations (ICLR 2026).
+30. **Paech et al. (2026).** *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. International Conference on Learning Representations (ICLR 2026).
     Quantifies RLHF-driven lexical overrepresentation in LLM outputs relative to human baselines, grounding `AI001`.
 
-27. **Shaib et al. (2026).** *Measuring AI 'Slop' in Text*. Conference on Language Modeling (COLM 2026).
+31. **Shaib et al. (2026).** *Measuring AI 'Slop' in Text*. Conference on Language Modeling (COLM 2026).
     Establishes an empirical taxonomy for AI slop including excessive lists-as-responses (`DISC004`) and repetitive rhetorical scaffolding (`AI001`, `AI002`).
 
-28. **Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024).** "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale." *Written Communication*, 41(4).
-    Biber-style multi-dimensional corpus comparison (`pseudobibeR`) showing that ChatGPT overproduces compressed non-finite/`-ing` participial and reduced trailing clauses alongside repetitive rhetorical scaffolding, grounding `AI002`, `AI004`, `AI005`, `AI007`, `DISC005`, `DISC007`, and `DISC008`.
+32. **Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024).** "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale." *Written Communication*, 41(4).
+    Biber-style multi-dimensional corpus comparison (`pseudobibeR`) showing that ChatGPT overproduces compressed non-finite/`-ing` participial clauses and dense pre-nominal stacking alongside repetitive rhetorical scaffolding, grounding `AI002`, `AI004`, `AI005`, `AI007`, `DISC005`, `DISC007`, `DISC008`, and `DISC009`.
 
-29. **Park, Jeong, & Kim (2026).** Empirical study on English editing and AI detector false positives against non-native academic writing. *Empirical Methods in Natural Language Processing (EMNLP 2026)*.
+33. **Park, Jeong, & Kim (2026).** Empirical study on English editing and AI detector false positives against non-native academic writing. *Empirical Methods in Natural Language Processing (EMNLP 2026)*.
     Demonstrates why Outer Circle and non-native academic prose must never be judged by naive AI-detector heuristics, underpinning `PhEng > AI-Slop` precedence and `PUR003`.
 
-30. **Model Context Protocol (MCP) Specification (2024–2025).** JSON-RPC 2.0 `stdio` transport and structured tool-calling conventions implemented in `src/pheng_compiler/mcp_server.py`.
+34. **Model Context Protocol (MCP) Specification (2024–2025).** JSON-RPC 2.0 `stdio` transport and structured tool-calling conventions implemented in `src/pheng_compiler/mcp_server.py`.

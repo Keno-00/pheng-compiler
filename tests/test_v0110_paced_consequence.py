@@ -133,7 +133,8 @@ def test_all_rule_citations_use_verified_markey_2024_and_zero_placeholder_2026()
 
 def test_v0110_voice_model_version_and_held_out_zero_false_positives() -> None:
     weights = load_voice_weights()
-    assert weights["model_version"] == "0.11.0"
+    ver = tuple(int(x) for x in weights["model_version"].split("."))
+    assert ver >= (0, 11, 0)
 
     external_human_controls = (
         (

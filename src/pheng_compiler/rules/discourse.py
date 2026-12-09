@@ -93,6 +93,42 @@ _DRAMATIC_VERB_ENDING_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Structural DepEd / Biber & Gray (2010) / Markey et al. (2024) compression & cargo-dump detectors (DISC009).
+_PARENTHETICAL_SPAN_RE = re.compile(r"\(([^()\n]{6,260})\)")
+_CITATION_LIKE_RE = re.compile(
+    r"(?:\b(?:19|20)\d{2}\b|\bet\s+al\.|\bpp?\.\s*\d|\bRA\s+\d|\bBP\s+Blg|\bUTC[+-]\d|\bPHT\b)",
+    re.IGNORECASE,
+)
+_HYPHEN_COMPOUND_RE = re.compile(r"\b[a-z]{2,}(?:-[a-z]{2,}){1,2}\b", re.IGNORECASE)
+_LEXICALIZED_HYPHEN_PREFIXES: tuple[str, ...] = (
+    "non-", "co-", "re-", "pre-", "post-", "sub-", "mid-", "semi-", "ex-", "e-",
+    "multi-", "two-", "three-", "four-", "per-", "max-", "min-", "first-", "second-",
+    "cross-", "anti-", "self-", "single-", "double-", "open-", "high-", "low-",
+)
+_LEXICALIZED_HYPHEN_EXACT: frozenset[str] = frozenset(
+    {
+        "academic-intl", "pheng-compiler", "ice-phi", "cd-roms", "utf-8", "utc-8",
+        "full-time", "part-time", "long-term", "short-term", "well-known", "well-written",
+        "in-person", "on-campus", "off-campus", "follow-up", "one-shot", "quasi-experimental",
+        "mixed-method", "supply-side", "data-dependent", "real-time", "up-to-date",
+        "face-to-face", "end-to-end", "step-by-step", "decision-making", "problem-solving",
+        "trade-off", "trade-offs", "mid-sentence", "peer-reviewed", "english-speaking",
+        "filipino-english", "gate-level", "bit-level", "word-level", "sentence-level",
+    }
+)
+# Compressed participial/adjectival pre-modifier suffixes typical of dense AI-academic stacking.
+_COMPRESSED_MODIFIER_SUFFIXES: tuple[str, ...] = (
+    "-aware", "-backed", "-calibrated", "-driven", "-aligned", "-oriented", "-focused",
+    "-style", "-powered", "-enabled", "-tuned", "-centric", "-specific", "-ready",
+    "-verified", "-guided", "-dependency", "-first", "-grade", "-free", "-native",
+    "-overrepresented", "-parallelism",
+)
+# Enumeration ending in ", and <item>" immediately followed by a second independent clause ", and <clause>".
+_OVERLOADED_ENUM_TAIL_RE = re.compile(
+    r"(?:,\s+[^,.;:!?\n]{1,35}){2,},\s+and\s+[^,.;:!?\n]{1,35}(,\s+and\s+[^.!?\n]{12,})",
+    re.IGNORECASE,
+)
+
 
 class DISC001ImperativeWallRule(Rule):
     metadata = RuleMetadata(
@@ -693,6 +729,181 @@ class DISC008TrailingBenefitTailRule(Rule):
         return diagnostics
 
 
+def _is_dense_compound_modifier(word_lower: str) -> bool:
+    if word_lower in _LEXICALIZED_HYPHEN_EXACT:
+        return False
+    if word_lower.startswith(_LEXICALIZED_HYPHEN_PREFIXES):
+        return False
+    return word_lower.endswith(_COMPRESSED_MODIFIER_SUFFIXES) or word_lower.count("-") >= 2
+
+
+class DISC009UnpackedClarityRule(Rule):
+    metadata = RuleMetadata(
+        code="DISC009",
+        family=RuleFamily.DISC,
+        title="Nominal Pre-Modification Compression, Parenthetical Cargo-Dump, or Overloaded Enumeration",
+        default_severity=Severity.WARNING,
+        summary=(
+            "Flags compressed AI-academic packing that conflicts with DepEd Philippine English sentence unity: "
+            "heavy parenthetical list dumps, stacked hyphenated compound pre-modifiers, and independent clauses "
+            "forced onto the end of an enumeration sentence."
+        ),
+        rationale=(
+            "Biber & Gray (2010) and Markey et al. (2024) show that instruction-tuned LLMs exaggerate "
+            "Inner-Circle nominal compression by stacking hyphenated pre-modifiers and stuffing lists inside "
+            "parentheses. By contrast, Philippine English instruction under the DepEd K to 12 and MATATAG "
+            "curricula (Grades 4-10) and SHS Reading and Writing Skills emphasizes one clear job per sentence, "
+            "explicit lexical reiteration ('The six profiles are...'), and head-noun-first post-modification "
+            "(Halliday & Hasan, 1976; Martin, 2014)."
+        ),
+        linguistic_basis=(
+            "DepEd Philippine English sentence unity and cohesion pedagogy contrasted with Biber/Markey "
+            "nominal compression profiles."
+        ),
+        agent_directive=(
+            "Please keep one clear job per sentence: unpack stacked hyphenated modifiers into post-modifying "
+            "clauses, move long parenthetical lists into a follow-up sentence using explicit noun repetition, "
+            "and end enumeration sentences cleanly before starting a new point."
+        ),
+        evidence_tier=EvidenceTier.PHENG_LINGUISTICS,
+        citations=(
+            "Department of Education (DepEd) (2016/2023). K to 12 and MATATAG English Curriculum Guides (Grades 4-10) and SHS Reading and Writing Skills.",
+            "Halliday, M. A. K., & Hasan, R. (1976). Cohesion in English. Longman.",
+            "Biber, D., & Gray, B. (2010). Challenging stereotypes about academic writing: Complexity, elaboration, explicitness. Journal of English for Academic Purposes, 9(1), 2-20.",
+            "Martin, I. P. (2014). Philippine English revisited. World Englishes, 33(1), 50-59.",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
+        ),
+        examples_bad=(
+            "To govern register variation, the compiler defines six profiles (general, formal, technical, terse, academic, and academic-intl).",
+            "This study introduces a zero-dependency corpus-calibrated diagnostic-aware prose compiler for university papers.",
+            "The seven families are AI, PUR, DISC, PRAG, LEX, TENSE, and ACAD, and every rule in the registry must declare a published source.",
+        ),
+        examples_good=(
+            "To govern register variation, the compiler defines six profiles. The six profiles are general, formal, technical, terse, academic, and academic-intl.",
+            "This study introduces a deterministic prose compiler that runs with zero external dependencies and scores style against a calibrated corpus.",
+            "The seven families are AI, PUR, DISC, PRAG, LEX, TENSE, and ACAD. Every rule in the registry must declare a published source.",
+        ),
+    )
+
+    def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        diagnostics: list[Diagnostic] = []
+        for sent in doc.sentences:
+            if doc.blocks[sent.block_index].kind != "paragraph":
+                continue
+            sent_raw = doc.raw_text[sent.start : sent.end]
+            sent_masked = doc.masked_text[sent.start : sent.end]
+
+            # 1. Heavy non-citation parenthetical cargo-dump (4+ comma-separated prose items,
+            #    5+ non-e.g. code-list items, or >= 12 prose words inside masked text).
+            for pm in _PARENTHETICAL_SPAN_RE.finditer(sent_masked):
+                inner_masked = pm.group(1).strip()
+                inner_raw = sent_raw[pm.start(1) : pm.end(1)].strip()
+                if _CITATION_LIKE_RE.search(inner_raw):
+                    continue
+                if inner_masked.lower().startswith(("e.g.", "i.e.")):
+                    continue
+                word_count = len(re.findall(r"[A-Za-z0-9]+", inner_masked))
+                prose_items = [part.strip() for part in inner_masked.split(",") if part.strip()]
+                comma_count = inner_masked.count(",")
+                if len(prose_items) >= 4 or comma_count >= 4 or word_count >= 12:
+                    diagnostics.append(
+                        self.make_diagnostic(
+                            doc=doc,
+                            severity=severity,
+                            start=sent.start + pm.start(),
+                            end=sent.start + pm.end(),
+                            message=(
+                                "Heavy parenthetical cargo-dump packs secondary enumeration or elaboration "
+                                "inside another sentence."
+                            ),
+                            matched_text=sent_raw[pm.start() : pm.end()],
+                            suggestions=(
+                                "Unpack this parenthetical into its own follow-up sentence using explicit lexical reiteration (e.g., 'The six profiles are...').",
+                            ),
+                        )
+                    )
+                    break
+
+            # 2. Stacked hyphenated pre-modifier compression (3+ dense compounds in one sentence,
+            #    or 2 adjacent dense compound modifiers stacked back-to-back).
+            compound_matches = [
+                hm
+                for hm in _HYPHEN_COMPOUND_RE.finditer(sent_masked)
+                if _is_dense_compound_modifier(hm.group(0).lower())
+            ]
+            adjacent_pair: tuple[re.Match[str], re.Match[str]] | None = None
+            for i in range(len(compound_matches) - 1):
+                between = sent_masked[compound_matches[i].end() : compound_matches[i + 1].start()]
+                if between.strip() == "":
+                    adjacent_pair = (compound_matches[i], compound_matches[i + 1])
+                    break
+            if adjacent_pair is not None:
+                s = sent.start + adjacent_pair[0].start()
+                e = sent.start + adjacent_pair[1].end()
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=s,
+                        end=e,
+                        message=(
+                            "Adjacent stacked hyphenated pre-modifiers compress multiple concepts before one noun."
+                        ),
+                        matched_text=doc.raw_text[s:e],
+                        suggestions=(
+                            "Unpack stacked pre-modifiers into head-noun-first post-modification ('a tool that...', 'standards of...').",
+                        ),
+                    )
+                )
+            elif len(compound_matches) >= 3:
+                s = sent.start + compound_matches[0].start()
+                e = sent.start + compound_matches[-1].end()
+                samples = ", ".join(m.group(0) for m in compound_matches[:3])
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=s,
+                        end=e,
+                        message=(
+                            f"Dense compound-modifier stacking ({len(compound_matches)} hyphenated modifiers "
+                            f"in one sentence: {samples})."
+                        ),
+                        matched_text=doc.raw_text[s:e],
+                        suggestions=(
+                            "Unpack dense pre-modifiers into clearer clauses or 'of'-phrases so each sentence breathes.",
+                        ),
+                    )
+                )
+
+            # 3. Overloaded enumeration tail (", and <item>, and <new independent clause>").
+            em = _OVERLOADED_ENUM_TAIL_RE.search(sent_raw)
+            if em is not None:
+                tail_start = sent.start + em.start(1)
+                tail_end = sent.start + em.end(1)
+                has_tail_verb = any(
+                    vc.start >= tail_start and vc.end <= tail_end for vc in sent.verb_chains
+                )
+                if has_tail_verb:
+                    diagnostics.append(
+                        self.make_diagnostic(
+                            doc=doc,
+                            severity=severity,
+                            start=tail_start,
+                            end=tail_end,
+                            message=(
+                                "Separate independent clause forced onto the end of an enumeration sentence."
+                            ),
+                            matched_text=doc.raw_text[tail_start:tail_end].strip(),
+                            suggestions=(
+                                "End the enumeration sentence cleanly after the last item, then start a new sentence (or open with 'Additionally,' / 'Furthermore,').",
+                            ),
+                        )
+                    )
+
+        return diagnostics
+
+
 RULES: tuple[Rule, ...] = (
     DISC001ImperativeWallRule(),
     DISC003SignpostingRule(),
@@ -701,4 +912,5 @@ RULES: tuple[Rule, ...] = (
     DISC006ColloquialResultativeSoRule(),
     DISC007MomentumDecayRule(),
     DISC008TrailingBenefitTailRule(),
+    DISC009UnpackedClarityRule(),
 )

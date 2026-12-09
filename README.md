@@ -30,19 +30,19 @@ uv run pheng explain ACAD001
 # Load the positive Standard PhEng voice rejuicer brief for a register profile
 uv run pheng brief --profile academic
 
-# List all 42 rules and their effective severities under a profile
+# List all 43 rules and their effective severities under a profile
 uv run pheng rules --profile technical
 ```
 
 ## Rule Families and Context Profiles
 
-`pheng-compiler` evaluates 42 strictly cited rules across seven families, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) tune severity levels without altering rule logic.
+`pheng-compiler` evaluates 43 strictly cited rules across seven families, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) tune severity levels without altering rule logic.
 
 | Family | Rules | Focus |
 | --- | --- | --- |
 | `AI` | `AI001`–`AI007` | Anti-AI-prose clichés, phantom foils, US-aligned spelling, structural & distributional stylometry (`CV`/entropy/RLHF density), diff-aware shallow-patch blocking (`AI006`), and corpus-calibrated statistical PhEng-vs-AI voice drift (`AI007`). |
 | `PUR` | `PUR001`–`PUR003` | Pure-English guard against Tagalog particles, code-switching, and tropes. |
-| `DISC` | `DISC001`, `DISC003`–`DISC008` | Discourse framing, signposting, AI bullet synthesis, paratactic cohesion, formal resultatives (`so` → `thus`), long-document momentum decay (`DISC007`), and LLM trailing benefit appendages (`DISC008`). |
+| `DISC` | `DISC001`, `DISC003`–`DISC009` | Discourse framing, signposting, AI bullet synthesis, paratactic cohesion, formal resultatives & bare purpose `so` (`DISC006`), long-document momentum decay (`DISC007`), compressed trailing payoff clauses (`DISC008`), and DepEd unpacked sentence unity / nominal compression (`DISC009`). |
 | `PRAG` | `PRAG001`, `PRAG003`–`PRAG005` | Courteous directives, contraction norms, formal correspondence closings, and politeness economy. |
 | `LEX` | `LEX002`–`LEX009` | Philippine PHT/metric standards, crisp wording, ICE-PHI grammar, mass nouns, prepositions, complements, and partitives. |
 | `TENSE` | `TENSE001`–`TENSE008` | Aspectual anchoring, tense consistency, evidentials, calques, topic fronting, perfect-past anchoring, modal `would`, and enclitic adverb transfer. |
@@ -55,8 +55,8 @@ In addition, each profile adapts strictness to the communicative setting. Curren
 | Document | Scope |
 | --- | --- |
 | [Linguistic Foundation](docs/linguistic-foundation.md) | Outer Circle rationale, PhEng precedence, ICE-PHI norms, and academic stance. |
-| [Rule Reference](docs/rule-reference.md) | Complete specification of all 42 cited rules, six-profile matrix, and whitelist. |
-| [Evolution Log](docs/evolution-log.md) | Cross-version writing progression (`v0.5.0`–`v0.10.0`) against frozen external Philippine human and raw LLM benchmarks. |
+| [Rule Reference](docs/rule-reference.md) | Complete specification of all 43 cited rules, six-profile matrix, and whitelist. |
+| [Evolution Log](docs/evolution-log.md) | Cross-version writing progression (`v0.5.0`–`v0.12.0`) against frozen external Philippine human and raw LLM benchmarks. |
 | [Agent Integration Guide](docs/agent-integration.md) | Compile-fix loop, CLI schema, thin `stdio` MCP server, and Python API. |
 | [References and Cross-Reference](docs/references.md) | Annotated bibliography mapping linguistic, statutory, and 2025–2026 AI-slop sources. |
 

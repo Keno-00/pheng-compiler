@@ -76,6 +76,15 @@ HUMAN_PHENG_TRAIN: tuple[tuple[str, str], ...] = (
         "Pursuant to the quarterly compliance schedule closing at 5:00 PM PHT (UTC+8), regional offices "
         "have already submitted their verified clearance records for official review.",
     ),
+    (
+        "DepEd Philippine English Paragraph Unity & Transition Model",
+        "Reading books regularly expands a student's vocabulary and strengthens comprehension across subjects. "
+        "First, readers encounter clear sentence structures and standard spelling in every chapter. "
+        "Additionally, daily reading habits improve writing clarity because learners absorb logical transitions "
+        "naturally. Furthermore, schools organize guided reading sessions to support struggling learners in "
+        "Grades 4 to 6. Consequently, students who cultivate a steady reading routine perform more consistently "
+        "in written assessments.",
+    ),
 )
 
 # Training Class 1: Real external raw LLM prose & AI-marketing slop (archived Gemini, ChatGPT, PRNewswire).
@@ -135,6 +144,14 @@ RAW_LLM_TRAIN: tuple[tuple[str, str], ...] = (
         "The findings highlight the importance of integrating cutting-edge solutions with community "
         "awareness—not just for immediate relief, but also for long-term resilience! Without further ado, "
         "let's delve into the rich tapestry of how AI tools play a pivotal role in empowering learners.",
+    ),
+    (
+        "LLM Compressed AI-Academic Nominal Stacking",
+        "This study presents a zero-dependency citation-backed Markdown-aware prose compiler combining "
+        "a corpus-calibrated statistical voice model with a diagnostic-aware rejuicer across six profiles "
+        "(general, formal, technical, terse, academic, and academic-intl). However, instruction-tuned models "
+        "generate RLHF-overrepresented stance adjectives and Goodhart-style surface patches while preserving "
+        "compressed nominal stacks across seven families (AI, PUR, DISC, PRAG, LEX, TENSE, and ACAD).",
     ),
 )
 
@@ -213,7 +230,7 @@ def fit_and_save() -> dict[str, object]:
 
     weights_map = {f: round(w[i], 6) for i, f in enumerate(FEATURE_NAMES)}
     payload: dict[str, object] = {
-        "model_version": "0.11.0",
+        "model_version": "0.12.0",
         "threshold": 0.72,
         "train_human_count": len(HUMAN_PHENG_TRAIN),
         "train_llm_count": len(RAW_LLM_TRAIN),

@@ -10,11 +10,15 @@ from pheng_compiler.models import Diagnostic, ProfileName, RuleFamily
 from pheng_compiler.profiles import get_profile
 
 _FOUNDATION_CITATIONS: tuple[str, ...] = (
+    "Department of Education (DepEd) (2016/2023). K to 12 and MATATAG English Curriculum Guides (Grades 1-10) and SHS Reading and Writing Skills.",
+    "Halliday, M. A. K., & Hasan, R. (1976). Cohesion in English. Longman.",
     "Llamzon, T. A. (1969). Standard Filipino English. Ateneo de Manila University Press.",
     "Schachter, P., & Otanes, F. T. (1972). Tagalog Reference Grammar. University of California Press.",
     "Gonzalez, A. (1983). When does an error become a feature of Philippine English? SEAMEO RELC.",
     "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
     "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
+    "Biber, D., & Gray, B. (2010). Challenging stereotypes about academic writing: Complexity, elaboration, explicitness. Journal of English for Academic Purposes, 9(1), 2-20.",
+    "Martin, I. P. (2014). Philippine English revisited. World Englishes, 33(1), 50-59.",
 )
 
 # Positive Standard PhEng reframing tips keyed by rule code or rule family for diagnostic-aware recovery.
@@ -36,6 +40,7 @@ _CODE_TIPS: dict[str, str] = {
     "DISC006": "Break casual `, so` or bare clausal `so` tails into paced sentences linked by explicit consequence signposts (`Consequently,`, `Thus,`, `Therefore,`).",
     "DISC007": "Revise the second half of the draft so it matches the Standard PhEng discipline of your opening paragraphs.",
     "DISC008": "Break compressed trailing payoff clauses (`while allowing...`, `, enabling...`, `so teams can...`, `, which ensures...`) into paced consequence sentences (`Consequently,`, `Thus,`, `Therefore,`) or land on concrete nouns.",
+    "DISC009": "Keep one clear job per sentence (DepEd sentence unity): unpack stacked hyphenated modifiers into post-modifying clauses, move long parenthetical lists into a follow-up sentence using explicit noun repetition (`The six profiles are...`), and close enumeration sentences cleanly before starting the next point.",
     "PRAG001": "Soften abrupt directives with courteous PhEng framing (`please`, `kindly`, `it appears that`).",
     "PRAG003": "Expand informal contractions (`do not`, `cannot`, `it is`) in formal and academic registers.",
     "PRAG004": "Close multi-paragraph formal correspondence with a brief courteous line (`Please let us know...`).",
@@ -78,7 +83,7 @@ _PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset(
     {"AI004", "AI005", "AI007", "DISC003", "DISC004", "DISC005", "DISC007"}
 )
 _SENTENCE_REWRITE_CODES: frozenset[str] = frozenset(
-    {"AI001", "AI002", "AI006", "DISC006", "DISC008", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
+    {"AI001", "AI002", "AI006", "DISC006", "DISC008", "DISC009", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
 )
 
 
@@ -130,6 +135,13 @@ def _select_anti_shortcuts(diagnostics: Iterable[Diagnostic], rewrite_scope: str
             "(`so X can Y`, `while V-ing`, `, which allows...`); split cause and effect into two paced "
             "sentences linked by an explicit consequence signpost (`Consequently,`, `Thus,`, `Therefore,`) "
             "or land on a concrete noun phrase."
+        )
+    if "DISC009" in codes:
+        rules.append(
+            "Do not leave stacked hyphenated modifiers, parenthetical list dumps, or extra clauses tacked onto "
+            "an enumeration sentence. Give each idea one standalone sentence using explicit lexical reiteration "
+            "(`The six profiles are...`), head-noun-first post-modification (`standards of...`), or a standalone "
+            "additive sentence (`Additionally, ...`)."
         )
     if rewrite_scope != "local_edit":
         rules.append(
@@ -217,16 +229,17 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.GENERAL: RegisterBrief(
         profile=ProfileName.GENERAL,
         information_order=(
-            "Consequential Context (only when a real condition, constraint, or cause changes the claim; "
-            "skip decorative warm-up framing when shared context is obvious) -> Direct Claim -> Concrete Noun Landing "
-            "-> Paced Consequence (`Consequently,`, `Thus,`, `Therefore,`) when stating a downstream effect. "
-            "Never invent unprompted strawman foils (`not Y`) or compressed trailing tails (`so teams can...`, `while allowing...`, `, which ensures...`)."
+            "DepEd Paragraph Unity: Topic Sentence (one clear controlling idea) -> Ordered Supporting Sentences "
+            "(each with one standalone job, explicit lexical reiteration, and head-noun-first clarity) -> "
+            "Supplementary Detail (`Additionally,`) or Paced Consequence (`Consequently,`, `Thus,`, `Therefore,`). "
+            "Start continuation paragraphs with `Furthermore,` or `Moreover,`, leave genuinely new sub-topic openings bare, "
+            "and never invent strawman foils (`not Y`), stacked hyphenated pre-modifiers, or parenthetical list dumps."
         ),
         voice_principles=(
-            "Front conditional or causal context only when consequential to the claim; otherwise start directly with the point (Schachter & Otanes, 1972).",
-            "Break compressed cause-and-effect tails (`while allowing...`, `, enabling...`, `so [NP] can [verb]`, `, which allows...`) into paced sentences with explicit consequence signposts (`Consequently,`, `Thus,`, `Therefore,`) and concrete noun endings (Markey et al., 2024; Hyland, 2005; Gamad et al., 2024).",
-            "Distinguish completed (`has already`), ongoing (`is still`), and pending states naturally rather than chaining bare verbs (Bautista, 2004).",
-            "Rewrite hype metaphors and phantom-foil contrasts (`not X, but Y`, `many people assume`) from scratch rather than synonym-swapping words (Paech et al., 2026; Shaib et al., 2026).",
+            "Follow DepEd sentence unity (`S-TV-DO` / `S-LV-C` clarity): give every sentence one clear job, unpack stacked hyphenated modifiers into post-modifying clauses, and move parenthetical lists into a follow-up sentence using explicit noun repetition (`The six profiles are...`) (DepEd K-12/MATATAG; Halliday & Hasan, 1976; Biber & Gray, 2010).",
+            "Use job-tagged transitions deliberately: `Additionally,` for a standalone supplementary fact at paragraph end, `Furthermore,`/`Moreover,` for continuing paragraphs (without repeating back-to-back), `Consequently,`/`Thus,`/`Therefore,` for paced cause-and-effect, and a bare opening for a distinct new sub-topic (DepEd Grade 8 Q1M4; Hyland, 2005; Gamad et al., 2024).",
+            "Front conditional or causal context only when consequential to the claim, and end key sentences on concrete noun phrases rather than trailing AI benefit clauses (`so teams can...`, `while allowing...`) (Schachter & Otanes, 1972; Markey et al., 2024).",
+            "Distinguish completed (`has already`), ongoing (`is still`), and pending states naturally, and rewrite hype metaphors or phantom foils from scratch rather than synonym-swapping words (Bautista, 2004; Paech et al., 2026; Shaib et al., 2026).",
         ),
         research_anchors=_FOUNDATION_CITATIONS
         + (
@@ -247,13 +260,14 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.FORMAL: RegisterBrief(
         profile=ProfileName.FORMAL,
         information_order=(
-            "Context / Reference -> Institutional Action or Finding -> Courteous Next Step. "
-            "Expand all contractions, prefer explicit transitions (`thus`, `therefore`), include PHT/metric units, "
-            "and close multi-paragraph advisories politely."
+            "Context / Reference Topic Sentence -> Ordered Institutional Action or Finding (one clear job per sentence; "
+            "explicit lexical reiteration instead of parenthetical dumps) -> Standalone Addition (`Additionally,`) or "
+            "Continuation (`In addition,`, `Furthermore,`) -> Courteous Closing. "
+            "Expand all contractions, prefer explicit consequence transitions (`thus`, `therefore`, `consequently`), and include PHT/metric units."
         ),
         voice_principles=(
-            "Begin with clear situational or memorandum framing before stating institutional directives (Bautista, 2000).",
-            "Use full uncontracted forms (`cannot`, `do not`) and established ICE-PHI collocations such as `for your reference` or `avail of` where fitting (Gonzalez, 1983; ICE-PHI, 2004).",
+            "Begin each paragraph with a clear topic or memorandum sentence and keep one job per sentence under DepEd paragraph unity (DepEd K-12/MATATAG; Bautista, 2000).",
+            "Unpack dense pre-modifiers and parenthetical lists into explicit follow-up sentences with noun repetition, and use full uncontracted forms (`cannot`, `do not`) alongside established ICE-PHI collocations (`for your reference`, `avail of`) (Halliday & Hasan, 1976; Gonzalez, 1983; ICE-PHI, 2004).",
             "Pair any foreign timezones or measurements with Philippine Standard Time (`PHT`, `UTC+8`) and metric units (RA 10535; BP Blg. 8).",
             "Close multi-paragraph advisories with a brief, courteous offer of assistance such as `Please let us know...`.",
         ),
@@ -278,17 +292,20 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.TECHNICAL: RegisterBrief(
         profile=ProfileName.TECHNICAL,
         information_order=(
-            "Consequential Precondition or Constraint (omit obvious warm-up framing) -> Exact Mechanism or Procedure -> Verification Outcome. "
-            "State causes and steps directly without filler phrases, phantom foils, or unconditioned `would`."
+            "Consequential Precondition or Topic Sentence -> Exact Ordered Mechanism or Step (one clear job per sentence; "
+            "unpack parenthetical lists and stacked hyphenated modifiers) -> Standalone Constraint (`Additionally,`) or "
+            "Paced Verification Outcome (`Consequently,`). State steps directly without phantom foils or unconditioned `would`."
         ),
         voice_principles=(
-            "State the environment, constraint, or failure trigger first before giving the fix or command (Schachter & Otanes, 1972).",
-            "Explain mechanisms plainly without dramatic colon reveals, stock metaphors, or formulaic negative parallelisms (Shaib et al., 2026).",
-            "Keep procedural steps direct and concise while preserving American-aligned PhEng orthography (Bautista, 2000).",
+            "Follow DepEd procedural/sequence clarity (`First,`, `Second,`, `Finally,`) and keep one distinct technical job per sentence without tacking unrelated constraints onto an enumeration or topic sentence (DepEd K-12/MATATAG; Schachter & Otanes, 1972).",
+            "Unpack heavy hyphenated pre-modifier stacks and parenthetical list dumps into crisp post-modifying clauses or a follow-up sentence using explicit noun repetition (Biber & Gray, 2010; Halliday & Hasan, 1976).",
+            "Explain mechanisms plainly without dramatic colon reveals, stock metaphors, or formulaic negative parallelisms, while preserving American-aligned PhEng orthography (Bautista, 2000; Shaib et al., 2026).",
         ),
         research_anchors=(
+            "Department of Education (DepEd) (2016/2023). K to 12 and MATATAG English Curriculum Guides (Grades 4-10) and SHS Reading and Writing Skills.",
             "Bautista, M. L. S. (2000). Defining Standard Philippine English: Its Status and Grammatical Features. De La Salle University Press.",
             "Schachter, P., & Otanes, F. T. (1972). Tagalog Reference Grammar. University of California Press.",
+            "Biber, D., & Gray, B. (2010). Challenging stereotypes about academic writing: Complexity, elaboration, explicitness. Journal of English for Academic Purposes, 9(1), 2-20.",
             "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
         ),
         exemplar_bad=(
@@ -304,15 +321,16 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.TERSE: RegisterBrief(
         profile=ProfileName.TERSE,
         information_order=(
-            "Core Label or Action -> Essential Constraint or Timing. "
-            "Keep UI microcopy, slides, and public notices crisp, respectful, and scannable."
+            "Core Label or Action (`S-TV-DO` / `S-LV-C` clarity) -> Essential Constraint or Timing. "
+            "Keep UI microcopy, slides, and public notices crisp, unpacked, respectful, and scannable."
         ),
         voice_principles=(
-            "Use direct, courteous Standard PhEng phrasing that fits narrow slide or interface space.",
+            "Use direct, clear DepEd-grounded Standard PhEng phrasing (`S-TV-DO` / `S-LV-C`) with one clear purpose per line (DepEd K-12/MATATAG).",
             "Include Philippine Standard Time (`PHT`) or metric labels whenever notices cite time or distance (RA 10535; BP Blg. 8).",
-            "Avoid patronizing cultural tropes, redundant politeness stacks, and Western marketing clichés.",
+            "Avoid patronizing cultural tropes, dense jargon stacks, redundant politeness stacks, and Western marketing clichés.",
         ),
         research_anchors=(
+            "Department of Education (DepEd) (2016/2023). K to 12 and MATATAG English Curriculum Guides (Grades 1-10) and SHS Reading and Writing Skills.",
             "Llamzon, T. A. (1969). Standard Filipino English. Ateneo de Manila University Press.",
             "Republic Act No. 10535 (2013). The Philippine Standard Time (PST) Act of 2013.",
             "Paech et al. (ICLR 2026). Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models.",
@@ -327,17 +345,22 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.ACADEMIC: RegisterBrief(
         profile=ProfileName.ACADEMIC,
         information_order=(
-            "Consequential Research Scope (omit generic throat-clearing) -> Calibrated Empirical Finding -> "
-            "Paced Methodological Consequence (`Consequently,`, `Thus,`, `Therefore,`). "
-            "Keep claims hedged, contractions expanded, and Philippine thesis conventions consistent."
+            "DepEd Paragraph Unity & SHS Reading/Writing Organization: Topic Sentence (research scope) -> "
+            "Unpacked Empirical Findings (one job per sentence, explicit lexical reiteration, head-noun-first post-modification) -> "
+            "Standalone Addition (`Additionally,`) or Paced Methodological Consequence (`Consequently,`, `Thus,`, `Therefore,`). "
+            "Open continuation paragraphs with `Furthermore,` or `Moreover,` and leave genuinely new sub-topic openings bare."
         ),
         voice_principles=(
+            "Unpack compressed pre-modifiers and parenthetical list dumps into standalone sentences with explicit noun repetition (`The six profiles are...`) and clean enumeration endings (DepEd K-12/MATATAG; Halliday & Hasan, 1976; Biber & Gray, 2010; Martin, 2014).",
             "Calibrate scholarly claims with measured hedges (`suggests`, `indicates`, `appears to`) and explicit paced consequence transitions (`Thus,`, `Therefore,`, `Consequently,`) rather than compressed trailing clauses or bare `so` (Mojica, 2005; Hyland, 2005; Gamad et al., 2024; Markey et al., 2024).",
             "Maintain formal academic register without informal quantifiers (`a lot of`, `huge`), sentence-initial coordinators (`So`, `But`), `etc.`, exclamation marks, or contractions (Gustilo et al., 2018/2019; Hyland & Jiang, 2017).",
-            "Use the bare mandative subjunctive inside recommendation clauses (`recommended that the unit adopt`) (ICE-PHI, 2004; Borlongan, 2022).",
-            "Local Philippine thesis conventions such as `wherein`, `majority of`, and third-person `the researcher` remain valid here when applied consistently (Bautista, 2000; Borlongan, 2017).",
+            "Use the bare mandative subjunctive inside recommendation clauses (`recommended that the unit adopt`) while honoring local Philippine thesis conventions (`wherein`, `majority of`, `the researcher`) consistently (Bautista, 2000; ICE-PHI, 2004; Borlongan, 2017, 2022).",
         ),
         research_anchors=(
+            "Department of Education (DepEd) (2016/2023). K to 12 and MATATAG English Curriculum Guides (Grades 4-10) and SHS Reading and Writing Skills.",
+            "Halliday, M. A. K., & Hasan, R. (1976). Cohesion in English. Longman.",
+            "Biber, D., & Gray, B. (2010). Challenging stereotypes about academic writing: Complexity, elaboration, explicitness. Journal of English for Academic Purposes, 9(1), 2-20.",
+            "Martin, I. P. (2014). Philippine English revisited. World Englishes, 33(1), 50-59.",
             "Mojica, L. A. (2005). Filipino authors' ways of showing detachment/commitment in their English academic papers. Linguistic Society of the Philippines.",
             "Borlongan, A. M. (2017). Dissertation Acknowledgements in Philippine English. Komaba Journal of English Education.",
             "Gustilo, L., Capacete, M. P. A., Alonzo, A., et al. (2018/2019). Informality in Philippine English Undergraduate Theses.",
@@ -357,16 +380,22 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.ACADEMIC_INTL: RegisterBrief(
         profile=ProfileName.ACADEMIC_INTL,
         information_order=(
-            "Consequential Research Scope -> Hedged Empirical Claim -> Generalizable Contribution. "
-            "Write for international peer-reviewed copyediting standards without decorative warm-up framing, phantom foils, or localized false friends."
+            "DepEd Organization & Unpacked Clarity for International Venues: Topic Sentence -> Hedged Empirical Claim "
+            "(one job per sentence, explicit lexical reiteration, head-noun-first post-modification) -> Paced Generalizable "
+            "Consequence (`Consequently,`, `Thus,`, `Accordingly,`). Align with international copyediting without losing "
+            "Filipino information order or reverting to compressed AI pre-modifier stacks."
         ),
         voice_principles=(
-            "Interactive transitions (`thus`, `therefore`, `consequently`, `however`, `accordingly`) and calibrated hedges (`suggests`, `is consistent with`) keep international research claims paced and grounded rather than compressed into trailing clauses (Hyland, 2005; Mojica, 2005; Gamad et al., 2024; Markey et al., 2024).",
+            "Keep DepEd sentence unity and unpacked clarity—one clear job per sentence, explicit lexical reiteration, and post-modifying clauses instead of stacked hyphenated pre-modifiers or parenthetical dumps—while meeting international journal standards (DepEd K-12/MATATAG; Halliday & Hasan, 1976; Biber & Gray, 2010; Martin, 2014).",
+            "Interactive transitions (`thus`, `therefore`, `consequently`, `however`, `accordingly`, `additionally`) and calibrated hedges (`suggests`, `is consistent with`) keep international research claims paced and grounded rather than compressed into trailing clauses (Hyland, 2005; Mojica, 2005; Gamad et al., 2024; Markey et al., 2024).",
             "Replace localized Philippine thesis markers (`wherein`, `the researcher`, zero-article `majority of`, `masteral`) with international copyediting equivalents (`in which`, `this study`/`we`, `the majority of`, `master's`) (Bautista, 2000; Salazar, 2015; Borlongan, 2017).",
-            "Enforce bare mandative subjunctive (`proposed that the framework require`), singular mass nouns (`research`, `equipment`), zero contractions, and zero informalities (ICE-PHI, 2004; Hyland & Jiang, 2017).",
-            "Eliminate synthetic LLM contrast scaffolding, tricolon clusters, and rhetorical colon reveals (Shaib et al., 2026).",
+            "Enforce bare mandative subjunctive (`proposed that the framework require`), singular mass nouns (`research`, `equipment`), zero contractions, zero informalities, and zero synthetic LLM contrast scaffolding (ICE-PHI, 2004; Hyland & Jiang, 2017; Shaib et al., 2026).",
         ),
         research_anchors=(
+            "Department of Education (DepEd) (2016/2023). K to 12 and MATATAG English Curriculum Guides (Grades 4-10) and SHS Reading and Writing Skills.",
+            "Halliday, M. A. K., & Hasan, R. (1976). Cohesion in English. Longman.",
+            "Biber, D., & Gray, B. (2010). Challenging stereotypes about academic writing: Complexity, elaboration, explicitness. Journal of English for Academic Purposes, 9(1), 2-20.",
+            "Martin, I. P. (2014). Philippine English revisited. World Englishes, 33(1), 50-59.",
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
             "Salazar, D. (2015). Philippine English in the Oxford English Dictionary. OED World English Updates.",
             "Borlongan, A. M. (Ed.). (2022). Philippine English: Development, Structure, and Sociology of English in the Philippines. Routledge.",

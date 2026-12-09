@@ -26,6 +26,7 @@ This log tracks progressive improvements across tagged versions using **frozen e
 | `0.9.0` | `v0.9.0` | 42 | 123 | Corpus-calibrated zero-dependency PhEng-vs-AI statistical voice model (`voice_model.py` + `data/voice_weights.json`, reproducible via `scripts/calibrate_voice_model.py`) and `AI007` gating with auditable structural signals; verified `0%` false positives on held-out Filipino human prose. |
 | `0.10.0` | `v0.10.0` | 42 | 128 | Voice Rejuicer nominal end-weight overhaul verified against both `strict=True` rules and the corpus `voice_model.py` (`p_ai < 0.35`, PhEng alignment `70–89/100` across all prose briefs); complete `v0.5.0`–`v0.10.0` documentation and external evolution audit. |
 | `0.11.0` | `v0.11.0` | 42 | 134 | **Paced Cause-and-Effect Architecture** (Markey et al., 2024; Hyland, 2005; Gamad et al., 2024): AST-backed bare clausal purpose `so` detection in `DISC006`, long-sentence `, which <consequence verb>` detection in `DISC008`, recalibrated `voice_model.py` rewarding paced `Consequently,`/`Thus,`/`Therefore,` splits, `TENSE005` fronted-signpost fix (`However, because...`), and verified bibliographic citations across all rules. |
+| `0.12.0` | `v0.12.0` | 43 | 141 | **DepEd-to-Acrolect Philippine English Foundation** (DepEd K-12/MATATAG Grades 1–10 & SHS *Reading and Writing Skills*; Halliday & Hasan, 1976; Biber & Gray, 2010; Martin, 2014): new `DISC009` flagging stacked hyphenated pre-modifiers, parenthetical cargo-dumps, and overloaded enumeration tails across all prose profiles; `nominal_compression_per_100` added to `voice_model.py` (`+0.326` weight, `0%` held-out human FP); DepEd unity/cohesion embedded across all 6 register briefs; fixed `ACAD004` epistemic `suggest` and `syntax.py` `-tions`/participial-adjective tagging. |
 
 ---
 
@@ -69,10 +70,17 @@ Every prose `RegisterBrief` (`general`, `formal`, `technical`, `academic`, `acad
 - **`v0.11.0` behavior:** `DISC006` catches bare clausal purpose `so` via AST verb-chain verification, `DISC008` catches long-sentence `, which allows/enables/ensures...` consequence tack-ons, `TENSE005` honors fronted discourse signposts before `because`, and `voice_model.py` + `rejuicer.py` reward paced explicit consequence sentences:
   > Under this architecture, peer-reviewed Philippine linguistic norms override automated AI-slop heuristics. Consequently, legitimate formal frame markers remain protected from false positives. *(100/100 PASS; lower `p_ai`)*
 
+### Benchmark D: DepEd Sentence Unity, Unpacked Pre-Modifiers & Clean Enumerations (`v0.12.0`)
+- **Before (`v0.11.0` gap — passed `100/100` yet felt heavy to Filipino readers):**
+  > To govern register variation, the compiler defines six profiles (general, formal, technical, terse, academic, and academic-intl). The seven families are AI, PUR, DISC, PRAG, LEX, TENSE, and ACAD, and every rule in the registry must declare a published source.
+- **`v0.12.0` behavior:** `DISC009` flags both the parenthetical 6-item cargo-dump and the extra clause forced onto the end of the enumeration sentence, while `voice_model.py` penalizes stacked hyphenated pre-modifiers (`nominal_compression_per_100` weight `+0.326`), guiding writers to DepEd sentence unity and explicit lexical reiteration:
+  > To govern register variation, the compiler defines six profiles. The six profiles are general, formal, technical, terse, academic, and academic-intl. The seven families are AI, PUR, DISC, PRAG, LEX, TENSE, and ACAD. Every rule in the registry must declare a published source. *(100/100 PASS; `nominal_compression_per_100 = 0.0`)*
+
 ### Safe Rollback Points
 - **`v0.5.0`** (`8c9c236`): Original baseline before overnight progression.
 - **`v0.6.0`** (`a0e8506`): 37 ICE-PHI/academic rules + rewrite-scope rejuicer (prior to statistical/session layers).
 - **`v0.8.0`** (`e036806`): Structural trailing benefit-tail gate (`DISC008`) + syntax/AI003 fixes.
 - **`v0.9.0`** (`c1f90b3`): Corpus-calibrated PhEng-vs-AI statistical voice model (`AI007`).
 - **`v0.10.0`** (`7c61980`): Rejuicer nominal end-weight alignment + full documentation & verified test suite.
-- **`v0.11.0`**: Research-backed Paced Cause-and-Effect (`DISC006` bare clausal `so`, `DISC008` `, which` consequence tails, `TENSE005` fronted-signpost fix, verified Markey et al., 2024 + Hyland, 2005 citations).
+- **`v0.11.0`** (`e339485`): Research-backed Paced Cause-and-Effect (`DISC006` bare clausal `so`, `DISC008` `, which` consequence tails, `TENSE005` fronted-signpost fix, verified Markey et al., 2024 + Hyland, 2005 citations).
+- **`v0.12.0`**: DepEd K-12/MATATAG & SHS *Reading and Writing Skills* foundation across all profiles (`DISC009`, `nominal_compression_per_100`, `ACAD004` epistemic `suggest`, and `syntax.py` plural-noun/adjective fixes).

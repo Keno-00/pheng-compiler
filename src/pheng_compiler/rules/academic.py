@@ -141,6 +141,23 @@ _MANDATIVE_CLAUSE_RE = re.compile(
 _WORD_SPAN_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 _SINGULAR_MODIFIER_SKIP = frozenset({"not", "never", "always", "promptly", "immediately", "also"})
 _INDICATIVE_BE_HAVE = {"is": "be", "was": "be", "has": "have", "does": "do"}
+_EPISTEMIC_SUGGEST_SUBJECTS: frozenset[str] = frozenset(
+    {
+        "results", "result", "findings", "finding", "outcomes", "outcome", "data",
+        "evidence", "scores", "score", "metrics", "metric", "analysis", "analyses",
+        "study", "studies", "paper", "report", "table", "figure", "pattern", "patterns",
+        "trend", "trends", "comparison", "comparisons", "evaluation", "evaluations",
+        "benchmark", "benchmarks", "model", "models", "corpus", "corpora",
+        "experiment", "experiments", "survey", "surveys", "observations",
+        "measurements", "indicators", "numbers", "values", "statistics", "records",
+    }
+)
+_PRE_TRIGGER_ADVERBS: frozenset[str] = frozenset(
+    {
+        "also", "further", "strongly", "clearly", "consistently", "largely",
+        "broadly", "collectively", "already", "still", "therefore", "thus",
+    }
+)
 
 
 def _indicative_stem(word_lower: str) -> str | None:
@@ -473,11 +490,18 @@ class ACAD004MandativeSubjunctiveRule(Rule):
             if any(not (match.end() <= s or match.start() >= e) for s, e in matched_spans):
                 continue
             # Do not flag non-mandative epistemic "important/essential to note that ..."
-            prefix_window = doc.masked_text[max(0, match.start() - 12) : match.start()].lower()
             if "note" in doc.masked_text[match.start() : match.start(1)].lower():
                 continue
-            # Skip non-mandative "suggests/indicates that [empirical finding]" ONLY for 'suggests' when followed by past/evidence?
-            # Keep existing behavior exact while preventing false triggers on "it is important that" + non-subjunctive facts.
+            # Distinguish epistemic "suggest" (inanimate empirical subjects: "results/outcomes suggest that ...")
+            # from mandative "suggest" (human/institutional actors recommending action).
+            trigger_head = doc.masked_text[match.start() : match.start(1)].strip().lower()
+            if trigger_head.startswith("suggest"):
+                pre_window = doc.masked_text[max(0, match.start() - 55) : match.start()]
+                pre_words = [m.group(0).lower() for m in _WORD_SPAN_RE.finditer(pre_window)]
+                while pre_words and pre_words[-1] in _PRE_TRIGGER_ADVERBS:
+                    pre_words.pop()
+                if pre_words and pre_words[-1] in _EPISTEMIC_SUGGEST_SUBJECTS:
+                    continue
             clause_slice = doc.masked_text[c_start:c_end]
             words = list(_WORD_SPAN_RE.finditer(clause_slice))
             if len(words) < 2:
@@ -544,7 +568,7 @@ class ACAD005LocalizedFalseFriendsIntlRule(Rule):
         linguistic_basis="Philippine English lexicography (OED codification) vs. international journal intelligibility.",
         agent_directive=(
             "For international peer-reviewed venues, kindly revise localized Philippine lexical forms "
-            "(`masteral` -> `master's`, `take up` -> `pursue`, `based from` -> `based on`, `fill up` -> `fill out`)."
+            "(e.g., `masteral` -> `master's`, `take up` -> `pursue`, `based from` -> `based on`, `fill up` -> `fill out`)."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
