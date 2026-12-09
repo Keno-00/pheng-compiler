@@ -145,7 +145,7 @@ def test_deped_curriculum_embedded_across_all_six_profiles_and_rejuicer() -> Non
 
 def test_v0120_voice_model_penalizes_nominal_compression_and_rewards_deped_clarity() -> None:
     weights = load_voice_weights()
-    assert weights["model_version"] == "0.12.0"
+    assert tuple(int(p) for p in weights["model_version"].split(".")) >= (0, 12, 0)
     assert weights["weights"]["nominal_compression_per_100"] > 0.15
 
     heavy_compressed = (

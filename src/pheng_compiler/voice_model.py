@@ -52,6 +52,11 @@ _WEAK_ENDING_ADVERBS: frozenset[str] = frozenset(
     }
 )
 
+_OVERLOADED_ENUM_TAIL_RE = re.compile(
+    r"(?:,\s+[^,.;:!?\n]{1,35}){2,},\s+and\s+[^,.;:!?\n]{1,35}(,\s+and\s+[^.!?\n]{12,})",
+    re.IGNORECASE,
+)
+
 FEATURE_NAMES: tuple[str, ...] = (
     "nominal_end_weight_ratio",
     "weak_verb_adv_ending_ratio",
@@ -68,6 +73,11 @@ FEATURE_NAMES: tuple[str, ...] = (
     "passive_institutional_ratio",
     "low_cv_flag",
     "low_entropy_flag",
+    "lexical_reiteration_ratio",
+    "mean_sv_clarity",
+    "transition_role_diversity",
+    "clause_structure_balance",
+    "clean_enumeration_ratio",
 )
 
 
@@ -94,10 +104,12 @@ class VoiceDriftReport:
 
 
 def extract_voice_features(doc: ProseDocument) -> dict[str, float]:
-    """Extract 14 structural, syntactic, and distributional features from body paragraphs."""
+    """Extract 20 structural, syntactic, DepEd-discourse, and distributional features from body paragraphs."""
+    from pheng_compiler.discourse_ast import analyze_discourse
     from pheng_compiler.stylometry import analyze_stylometry
 
     stylometry = doc.stylometry if doc.stylometry is not None else analyze_stylometry(doc)
+    discourse = doc.discourse if doc.discourse is not None else analyze_discourse(doc)
     para_blocks = [b for b in doc.blocks if b.kind == "paragraph"]
     para_sents = [s for s in doc.sentences if doc.blocks[s.block_index].kind == "paragraph"]
     body_words = max(1, stylometry.body_word_count)
@@ -150,6 +162,9 @@ def extract_voice_features(doc: ProseDocument) -> dict[str, float]:
     per100 = 100.0 / body_words
     low_cv = 1.0 if (n_sents >= 5 and stylometry.sentence_length_cv < 0.22) else 0.0
     low_ent = 1.0 if (n_sents >= 5 and stylometry.opener_entropy < 0.75) else 0.0
+    overloaded_enums = sum(1 for s in para_sents if _OVERLOADED_ENUM_TAIL_RE.search(s.text))
+    sv_clarity = 1.0 / (1.0 + max(0.0, discourse.mean_sv_distance - 4.0) / 8.0)
+    clean_enum_ratio = max(0.0, 1.0 - ((cargo_parens + overloaded_enums) / max(1, n_sents)))
 
     return {
         "nominal_end_weight_ratio": (nominal_ends / n_sents) if n_sents else 0.0,
@@ -167,6 +182,11 @@ def extract_voice_features(doc: ProseDocument) -> dict[str, float]:
         "passive_institutional_ratio": (passive_chains / total_chains) if total_chains else 0.0,
         "low_cv_flag": low_cv,
         "low_entropy_flag": low_ent,
+        "lexical_reiteration_ratio": discourse.lexical_reiteration_ratio,
+        "mean_sv_clarity": sv_clarity,
+        "transition_role_diversity": discourse.transition_role_diversity,
+        "clause_structure_balance": discourse.clause_structure_balance,
+        "clean_enumeration_ratio": clean_enum_ratio,
     }
 
 
