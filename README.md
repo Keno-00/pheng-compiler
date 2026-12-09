@@ -1,76 +1,168 @@
-# `pheng-compiler`
+<a id="readme-top"></a>
 
-`pheng-compiler` (`v1.0.0`) is a deterministic, zero-dependency **DepEd–Philippine English (Standard/Educated PhEng)** prose compiler, holistic writing blueprint engine, and RLVR evaluation suite built for AI agents.
+<div align="center">
 
-`pheng-compiler` places **Philippine English education** at the center of both deterministic compilation and upstream AI agent drafting. Specifically, the compiler draws its norms from the DepEd **K to 12 LAMC**, **MATATAG** for Grades 2–10, and **CHED *Purposive Communication***. Its Senior High School foundation spans four core and applied subjects: *Reading and Writing Skills*, *Oral Communication in Context*, *Practical Research 1 & 2*, and *EAPP*. Consequently, every DepEd topic operates simultaneously as an empirical compiler rule and as a positive model goal.
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![Python][python-shield]][python-url]
+[![Zero Runtime Dependencies][deps-shield]][python-url]
 
-## Core Design Principles
+  <h1 align="center">pheng-compiler</h1>
 
-1. **Four DepEd Pillars + Dual Holistic Scoring**: Every rule maps to DepEd's *Four Properties of a Well-Written Text* (`organization`, `coherence_cohesion`, `language_use`, `mechanics`) alongside legacy rule families, emitting deterministic spans, exit codes (`0`/`1`), and a positive `DepEdRubricReport`.
-2. **Upstream Cognitive Blueprints & Portable Skill**: `blueprints.py` models all 8 DepEd *Patterns of Development*, Martin Joos's *Five Speech Styles*, and 7 *SHS/EAPP/Institutional Genres* (including full 5-chapter `shs_bound_thesis` manuscripts), exported directly via `pheng export-prompt` and `skills/deped-pheng-writer/SKILL.md`.
-3. **Corpus-Calibrated Against Philippine & SHS Bound Thesis Corpora**: The 20-feature statistical `voice_model.py` balances AI-slop signals with 5 positive DepEd structural features (`lexical_reiteration_ratio`, `mean_sv_clarity`, `transition_role_diversity`, `clause_structure_balance`, `clean_enumeration_ratio`), calibrated on 20 Philippine human/SHS/PSHS/DepEd passages vs. 20 LLM outputs (`0%` FP across 10 held-out human controls).
-4. **Zero Runtime Dependencies + RLVR Ready**: Core parsing, `discourse_ast.py`, stylometry, CLI, MCP server (`tools` + `prompts`), and `evaluate_for_training()` run strictly on Python 3.12+ stdlib (`spaCy` optional).
+  <p align="center">
+    Deterministic Standard Philippine English prose compiler, DepEd–PhEng writing blueprint engine, and RLVR evaluation suite for AI agents.
+    <br />
+    <a href="#equip-your-ai-agent"><strong>Equip Your Agent »</strong></a>
+    <br />
+    <br />
+    <a href="docs/rule-reference.md">Explore the Docs</a>
+    &middot;
+    <a href="https://github.com/Keno-00/pheng-compiler/issues/new?labels=bug">Report Bug</a>
+    &middot;
+    <a href="https://github.com/Keno-00/pheng-compiler/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
 
-## Quick Start
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li><a href="#equip-your-ai-agent">Equip Your AI Agent</a></li>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#documentation">Documentation</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
+
+---
+
+## Equip Your AI Agent
+
+Paste the prompt below into your AI coding assistant to install `pheng-compiler`, register its MCP tools, and equip the DepEd–Philippine English writing skill in one workflow. Compatible assistants include Claude Code, Cursor, Antigravity, Codex, and Windsurf:
+
+```text
+Install and equip pheng-compiler from https://github.com/Keno-00/pheng-compiler.git in my workspace tools or ~/.tools/pheng-compiler:
+
+1. Clone the repository and sync dependencies with `uv sync --group dev`.
+2. Register `pheng-mcp` in my MCP configuration (`command: "uv"`, `args: ["run", "--directory", "<ABSOLUTE_PATH_TO_PHENG_COMPILER>", "pheng-mcp"]`).
+3. Equip the portable agent skill from `skills/deped-pheng-writer/SKILL.md` (or append `uv run --directory <ABSOLUTE_PATH_TO_PHENG_COMPILER> pheng export-prompt --target agents-md` to my global agent instructions).
+4. Verify setup by running `uv run --directory <ABSOLUTE_PATH_TO_PHENG_COMPILER> pheng eval --format human` and confirming 100.0% pass / 0.0% false positives.
+5. From now on, call `get_writing_blueprint` before drafting substantive Philippine English prose and verify drafts with `check_pheng` (`strict=true`) before delivery.
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## About The Project
+
+`pheng-compiler` (`v1.0.0`) is a deterministic **DepEd–Philippine English** prose compiler, holistic writing blueprint engine, and RLVR evaluation harness for AI agents. Standard Philippine English is grounded across Philippine basic and tertiary education rather than treated as an informal afterthought. Specifically, the compiler codifies norms from the **DepEd K to 12 LAMC**, **MATATAG** for Grades 2–10, **CHED *Purposive Communication***, and four Senior High School subjects: *Reading and Writing Skills*, *Oral Communication in Context*, *Practical Research 1 & 2*, and *EAPP*.
+
+Key capabilities of the compiler include the following components:
+
+1. **Four DepEd Pillars and Holistic Rubric Scoring:** Every check maps to DepEd's *Four Properties of a Well-Written Text*: `organization`, `coherence_cohesion`, `language_use`, and `mechanics`. In addition, the compiler emits exact line spans, deterministic exit codes, and a positive `DepEdRubricReport`.
+2. **Upstream Cognitive Blueprints and Portable Skill:** The blueprint module models all 8 DepEd *Patterns of Development*, Martin Joos's *Five Speech Styles*, and 7 *SHS/EAPP/Institutional Genres* including five-chapter `shs_bound_thesis` manuscripts. Teams can export these instructions directly via `pheng export-prompt` or install [SKILL.md](skills/deped-pheng-writer/SKILL.md).
+3. **Corpus-Calibrated Voice Model (`0.0%` False Positives):** The 20-feature statistical model in `voice_model.py` balances AI-slop indicators with 5 positive DepEd structural signals: `lexical_reiteration_ratio`, `mean_sv_clarity`, `transition_role_diversity`, `clause_structure_balance`, and `clean_enumeration_ratio`. Across external Philippine journalism, ICE-PHI, and Senior High School Practical Research controls, `uv run pheng eval --format human` achieves a **100.0%** human pass rate and **0.0%** false-positive rate.
+4. **Zero Runtime Dependencies and RLVR Reward API:** Core parsing, discourse analysis, CLI commands, MCP tooling, and `evaluate_for_training()` run strictly on Python 3.12+ standard library modules (`spaCy` optional).
+
+### Built With
+
+* [![Python][python-badge]][python-url]
+* [![uv][uv-badge]][uv-url]
+* [![MCP][mcp-badge]][mcp-url]
+* [![Pytest][pytest-badge]][pytest-url]
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Getting Started
+
+To run `pheng-compiler` locally or connect it to an agent host, install the prerequisites below and sync the environment with `uv`.
+
+### Prerequisites
+
+* Python `>= 3.12`
+* `uv` package manager (`pip install uv` or [official uv installer][uv-url])
+
+### Installation
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/Keno-00/pheng-compiler.git
+   cd pheng-compiler
+   ```
+2. Install the package and test suite:
+   ```bash
+   uv sync --group dev
+   ```
+3. Verify the installation against the DepEd–PhEng curriculum benchmark:
+   ```bash
+   uv run pheng eval --format human
+   ```
+4. Optional: install the `spaCy` dependency parser backend if you need `--backend spacy`:
+   ```bash
+   uv sync --extra spacy
+   ```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Usage
+
+### Command-Line Interface
 
 ```bash
-# Sync the project and dev tools
-uv sync --group dev
-
 # Check prose from stdin in JSON mode
 echo "Thank you for your inquiry. We have already updated the records." | uv run pheng check --format json
 
-# Check a Philippine thesis draft versus an international journal submission
+# Verify a Senior High School thesis versus an international journal paper
 uv run pheng check thesis.md --profile academic --strict
 uv run pheng check paper.md --profile academic-intl --strict
 
-# Inspect the linguistic basis, evidence tier, and citations for a rule
+# Inspect linguistic rationale and citations for any of the 51 rules
 uv run pheng explain ACAD001
 
-# Load the positive Standard PhEng voice rejuicer brief for a register profile
+# Load the positive Standard PhEng voice brief or export agent instructions
 uv run pheng brief --profile academic
-
-# List all 51 rules filtered by profile or DepEd pillar
-uv run pheng rules --profile technical --pillar mechanics
-
-# Export synchronized agent prompts or portable skills
 uv run pheng export-prompt --target system --profile general
-
-# Run the built-in DepEd KS1-4 & SHS bound thesis curriculum benchmark
-uv run pheng eval --format human
 ```
 
-## DepEd Pillars, Rule Families, and Context Profiles
+### Stdio MCP Server
 
-`pheng-compiler` evaluates **51 strictly cited rules** indexed by DepEd's **Four Properties of a Well-Written Text** (`organization`, `coherence_cohesion`, `language_use`, `mechanics`). The rule registry also preserves eleven legacy and curriculum groups: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, `ACAD`, `ORG`, `COH`, `LANG`, and `MECH`. Six context profiles tune rule severities without mutating the source text, anchored to **Martin Joos's Speech Styles**: `general` (Consultative), `formal` (Formal), `technical` (Consultative), `terse` (Frozen), `academic` (Formal SHS or University Thesis), and `academic-intl` (Formal International Journal).
+Run the zero-dependency JSON-RPC 2.0 MCP server via `uv run pheng serve-mcp` or `uv run pheng-mcp`. This server exposes six tools: `check_pheng`, `explain_rule`, `list_rules`, `get_register_brief`, `get_writing_blueprint`, and `get_curriculum_map`. It also registers two native prompts, namely `deped_pheng_drafting_protocol` and `deped_pheng_holistic_revision`.
 
-| DepEd Pillar / Family | Rules | Focus |
-| --- | --- | --- |
-| `AI` | `AI001`–`AI007` | Anti-AI-prose clichés, phantom foils, US-aligned spelling, structural & distributional stylometry (`CV`/entropy/RLHF density), anti-shallow-patch blocking (`AI006`), and 20-feature PhEng-vs-AI voice drift (`AI007`). |
-| `PUR` | `PUR001`–`PUR003` | Pure-English guard against Tagalog particles, code-switching, and tropes. |
-| `DISC` | `DISC001`, `DISC003`–`DISC009` | Contextual framing, transition-role discipline, bullet synthesis, paratactic cohesion, formal/bare `so` (`DISC006`), momentum decay (`DISC007`), trailing payoff tails (`DISC008`), and DepEd unpacked sentence unity (`DISC009`). |
-| `PRAG` | `PRAG001`, `PRAG003`–`PRAG005` | Courteous directives, contraction norms, formal closings, and politeness economy. |
-| `LEX` | `LEX002`–`LEX009` | Philippine PHT/metric standards, crisp wording, ICE-PHI grammar, mass nouns, prepositions, complements, and partitives. |
-| `TENSE` | `TENSE001`–`TENSE008` | Past/state-change aspectual anchoring, tense consistency, evidentials, calques, topic fronting, perfect-past anchoring, modal `would`, and enclitic adverb transfer. |
-| `ACAD` | `ACAD001`–`ACAD005` | Academic stance hedging, Gustilo/Hyland informality guard, local thesis usage, mandative subjunctive, and international lexical false friends. |
-| **DepEd Curriculum Expansion** | `ORG001`, `COH001`, `LANG001`, `MECH001`–`MECH005` | Paragraph unity (`ORG001`), unattended demonstrative reference (`COH001`), fact/opinion/assertion calibration (`LANG001`), comma splices & fragments (`MECH001`), SVA (`MECH002`), dangling participles & S-V distance (`MECH003`), parallelism (`MECH004`), and acronym introduction (`MECH005`). |
+```json
+{
+  "mcpServers": {
+    "pheng-compiler": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/pheng-compiler", "pheng-mcp"]
+    }
+  }
+}
+```
 
-In addition, each profile adapts strictness to the communicative setting. Currently, `general` balances everyday guidance, `formal` enables `PRAG004` closings and stricter grammar for official correspondence, `technical` relaxes imperative openings and contractions, and `terse` disables paragraph-length rules for presentation slides, UI microcopy, and graphic labels. Meanwhile, `academic` honors documented Philippine thesis norms (such as `wherein` and `the researcher`), whereas `academic-intl` filters those localized forms for international peer-reviewed journals.
-
-## Documentation
-
-| Document | Scope |
-| --- | --- |
-| [DepEd–PhEng Master Blueprint](docs/deped-pheng-blueprint.md) | Full DepEd K-12/MATATAG/SHS curriculum study, topic-to-rule matrix, and 4-layer architecture. |
-| [Linguistic Foundation](docs/linguistic-foundation.md) | DepEd-first foundation, Outer Circle rationale, PhEng precedence, ICE-PHI norms, and academic stance. |
-| [Rule Reference](docs/rule-reference.md) | Complete specification of all 51 cited rules, 4 DepEd pillars, six-profile matrix, and whitelist. |
-| [Evolution Log](docs/evolution-log.md) | Cross-version writing progression (`v0.5.0`–`v1.0.0`) against external Philippine human, SHS thesis, and LLM benchmarks. |
-| [Agent Integration Guide](docs/agent-integration.md) | Compile-fix loop, CLI schema, MCP tools/prompts, portable skill, and RLVR `evaluate_for_training()` API. |
-| [References and Cross-Reference](docs/references.md) | Annotated bibliography mapping DepEd/CHED, linguistic, statutory, and 2025–2026 AI-slop sources. |
-
-## Python API, MCP Server, and RLVR Evaluation
-
-You can run the built-in JSON-RPC 2.0 MCP server (Model Context Protocol Specification, 2024–2025) over `stdio` via `uv run pheng serve-mcp` or `uv run pheng-mcp`. This MCP server exposes six tools: `check_pheng`, `explain_rule`, `list_rules`, `get_register_brief`, `get_writing_blueprint`, and `get_curriculum_map`. It also registers two native prompts, namely `deped_pheng_drafting_protocol` and `deped_pheng_holistic_revision`. For SFT/DPO/GRPO pipelines, `evaluate_for_training()` returns a deterministic `RewardBreakdown` (`0.0–1.0`).
+### Python API and RLVR Reward Evaluation
 
 ```python
 from pheng_compiler import compile_text, evaluate_for_training
@@ -89,13 +181,95 @@ reward = evaluate_for_training(
 assert reward.total_reward >= 0.70
 ```
 
-## Selected References
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-- Bautista, M. L. S. (2000). *Defining Standard Philippine English: Its Status and Grammatical Features*. De La Salle University Press.
-- Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). *The International Corpus of English – Philippines (ICE-PHI)*. De La Salle University.
-- Borlongan, A. M. (Ed.). (2022). *Philippine English: Development, Structure, and Sociology of English in the Philippines*. Routledge.
-- Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. *BRU ELT Journal*.
-- Mojica, L. A. (2005). *Filipino authors' ways of showing detachment/commitment in their English academic papers*. Linguistic Society of the Philippines.
-- Paech et al. (2026). *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. ICLR 2026.
+---
 
-For the full bibliography and rule-family mapping, see [References and Cross-Reference](docs/references.md).
+## Documentation
+
+| Document | Scope |
+| --- | --- |
+| [Agent Integration Guide](docs/agent-integration.md) | Compile-fix loop, CLI schema, MCP tools and prompts, and RLVR `evaluate_for_training()` API. |
+| [Rule Reference](docs/rule-reference.md) | Complete specification of all 51 cited rules, 4 DepEd pillars, six-profile severity matrix, and whitelist. |
+| [Linguistic Foundation](docs/linguistic-foundation.md) | DepEd-first foundation, Outer Circle rationale, PhEng precedence, ICE-PHI norms, and academic stance. |
+| [References and Cross-Reference](docs/references.md) | Annotated bibliography mapping DepEd, CHED, Philippine English, statutory, and 2025–2026 AI-slop sources. |
+| [Portable Agent Skill](skills/deped-pheng-writer/SKILL.md) | Ready-to-equip agent skill generated from live registry rules and DepEd patterns. |
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Roadmap
+
+- [x] Deterministic 51-rule compiler anchored to DepEd's *Four Properties of a Well-Written Text*
+- [x] Six Martin Joos speech-style register profiles (`general`, `formal`, `technical`, `terse`, `academic`, `academic-intl`)
+- [x] 20-feature corpus-calibrated PhEng-vs-AI voice model with SHS Practical Research bound thesis controls
+- [x] Zero-dependency `stdio` MCP server, portable agent skill exporter, and RLVR `evaluate_for_training()` harness
+- [ ] Prebuilt PyPI wheel release and CI workflow badge integration
+- [ ] Expanded SHS humanities and TVL strand bound-research evaluation corpora
+
+See the [open issues](https://github.com/Keno-00/pheng-compiler/issues) for a full list of proposed features and known issues.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Contributing
+
+Contributions strengthen Philippine English NLP tooling and curriculum coverage across academic and professional domains. Follow the standard pull-request steps below to contribute:
+
+1. Fork the repository.
+2. Create your feature branch (`git checkout -b feature/amazing-rule`).
+3. Verify your changes pass `uv run pytest -v`, `uv run pheng eval --format human`, and strict self-compilation.
+4. Commit your changes (`git commit -m "feat: add amazing rule"`).
+5. Push to the branch (`git push origin feature/amazing-rule`) and open a pull request.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## License
+
+License metadata is managed in the repository root (`https://github.com/Keno-00/pheng-compiler`). Add a `LICENSE` file before PyPI publication if you plan to distribute under MIT or Apache-2.0.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Contact
+
+Repository Maintainer: **Keno** — [@Keno-00](https://github.com/Keno-00)  
+Project Link: [https://github.com/Keno-00/pheng-compiler](https://github.com/Keno-00/pheng-compiler)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Acknowledgments
+
+* **Department of Education (DepEd)** K to 12 LAMC, MATATAG Curriculum, and Senior High School *Reading and Writing Skills*, *Oral Communication*, *Practical Research 1 & 2*, and *EAPP* frameworks
+* **Commission on Higher Education (CHED)** *Purposive Communication* (CMO No. 20, s. 2013)
+* **Philippine English Corpus Linguistics:** Teodoro A. Llamzon, Andrew Gonzalez, Ma. Lourdes S. Bautista, Ariane Macalinga Borlongan, Danilo T. Dayag, Leah E. Gustilo, Leonisa A. Mojica, Isabel Pefianco Martin, and Jenifer B. Gamad
+* **Empirical Discourse and AI-Slop Research:** M. A. K. Halliday, Ruqaiya Hasan, Ken Hyland, Douglas Biber, Bethany Gray, Samuel Paech, Chantal Shaib, and Ben Markey
+* **README Structure:** [othneildrew/Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+[contributors-shield]: https://img.shields.io/github/contributors/Keno-00/pheng-compiler.svg?style=for-the-badge
+[contributors-url]: https://github.com/Keno-00/pheng-compiler/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/Keno-00/pheng-compiler.svg?style=for-the-badge
+[forks-url]: https://github.com/Keno-00/pheng-compiler/network/members
+[stars-shield]: https://img.shields.io/github/stars/Keno-00/pheng-compiler.svg?style=for-the-badge
+[stars-url]: https://github.com/Keno-00/pheng-compiler/stargazers
+[issues-shield]: https://img.shields.io/github/issues/Keno-00/pheng-compiler.svg?style=for-the-badge
+[issues-url]: https://github.com/Keno-00/pheng-compiler/issues
+[python-shield]: https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white
+[deps-shield]: https://img.shields.io/badge/Dependencies-Zero-2E8555?style=for-the-badge
+[python-badge]: https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white
+[python-url]: https://www.python.org/
+[uv-badge]: https://img.shields.io/badge/uv-Package%20Manager-DE5FE9?style=for-the-badge
+[uv-url]: https://docs.astral.sh/uv/
+[mcp-badge]: https://img.shields.io/badge/MCP-Stdio%20Server-111111?style=for-the-badge
+[mcp-url]: https://modelcontextprotocol.io/
+[pytest-badge]: https://img.shields.io/badge/Pytest-175%20Passing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white
+[pytest-url]: https://docs.pytest.org/
