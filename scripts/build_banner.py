@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import argparse
 import base64
+import io
 import json
 import shutil
 import subprocess
 from pathlib import Path
 
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
 from pheng_compiler.compiler import compile_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PHOTOCRAFT_CLI = Path(r"C:\Program Files\PhotoCraft\photocraft-cli.exe")
+ELECTRO_FONT = REPO_ROOT / "assets" / "fonts" / "Electromagnetic Lungs.otf"
 BACKDROP_REL = "assets/banner-backdrop.png"
 OUTPUT_GIF = REPO_ROOT / "assets" / "pheng-banner.gif"
 OUTPUT_PNG = REPO_ROOT / "assets" / "pheng-banner.png"
@@ -148,124 +152,94 @@ def verify_domains() -> None:
             raise AssertionError(f"AFTER passage for {profile} failed strict check: {ra.diagnostics}")
 
 
+def _measure_tracked(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, tracking: int) -> tuple[int, int, int, int]:
+    """Return bounding box (0, top, total_width, bottom) for character-tracked text."""
+    x = 0
+    min_y = 10**6
+    max_y = -10**6
+    for i, ch in enumerate(text):
+        b = draw.textbbox((x, 0), ch, font=font)
+        min_y = min(min_y, b[1])
+        max_y = max(max_y, b[3])
+        adv = draw.textlength(ch, font=font)
+        x += adv + (tracking if i < len(text) - 1 else 0)
+    return 0, min_y, int(round(x)), max_y
+
+
+def _draw_tracked(
+    draw: ImageDraw.ImageDraw,
+    x0: int,
+    y0: int,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    tracking: int,
+    fill: tuple[int, int, int, int],
+    stroke_width: int = 0,
+) -> None:
+    """Draw text character-by-character with clean geometric tracking."""
+    x = float(x0)
+    for i, ch in enumerate(text):
+        draw.text(
+            (int(round(x)), y0),
+            ch,
+            font=font,
+            fill=fill,
+            stroke_width=stroke_width,
+            stroke_fill=fill,
+        )
+        x += draw.textlength(ch, font=font) + (tracking if i < len(text) - 1 else 0)
+
+
+def build_wordmark_overlay(size: tuple[int, int]) -> Image.Image:
+    """Render a neutral ultrabold 'pheng / compiler' wordmark using Electromagnetic Lungs at 2x scale."""
+    w, h = size
+    scale = 2
+    cw, ch = w * scale, h * scale
+
+    f_top = ImageFont.truetype(str(ELECTRO_FONT), int(round(46 * scale)))
+    f_bot = ImageFont.truetype(str(ELECTRO_FONT), int(round(24 * scale)))
+    t_top = int(round(3 * scale))
+    t_bot = int(round(2.5 * scale))
+    sw_top = int(round(0.8 * scale))  # subtle weight boost without closing inner counters
+    sw_bot = int(round(0.5 * scale))
+
+    # Centered horizontally midway between left card edge (x~0.362W) and right prose start (x~0.612W).
+    cx = int(round(cw * 0.490))
+    gap = int(round(10 * scale))
+
+    probe = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    b_top = _measure_tracked(probe, "pheng", f_top, t_top)
+    b_bot = _measure_tracked(probe, "compiler", f_bot, t_bot)
+    h_top = b_top[3] - b_top[1]
+    h_bot = b_bot[3] - b_bot[1]
+    total_h = h_top + gap + h_bot
+
+    top_y = (ch - total_h) // 2 - b_top[1]
+    bot_y = (ch - total_h) // 2 + h_top + gap - b_bot[1]
+    top_x = cx - b_top[2] // 2
+    bot_x = cx - b_bot[2] // 2
+
+    # Soft diffused neutral charcoal shadow for clean contrast across violet, gold, and cream.
+    shadow = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    shadow_rgba = (12, 14, 20, 175)
+    _draw_tracked(sd, top_x, top_y + 3 * scale, "pheng", f_top, t_top, shadow_rgba, sw_top)
+    _draw_tracked(sd, bot_x, bot_y + 3 * scale, "compiler", f_bot, t_bot, shadow_rgba, sw_bot)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=7 * scale))
+
+    fg = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fg)
+    ink = (248, 249, 251, 255)
+    _draw_tracked(fd, top_x, top_y, "pheng", f_top, t_top, ink, sw_top)
+    _draw_tracked(fd, bot_x, bot_y, "compiler", f_bot, t_bot, ink, sw_bot)
+
+    combined = Image.alpha_composite(shadow, fg)
+    return combined.resize((w, h), Image.Resampling.LANCZOS)
+
+
 def build_layers(pc: PhotoCraftSession) -> tuple[list[int], list[int]]:
-    """Open backdrop, draw clean centered wordmark, and create 4 Left + 4 Right prose layers."""
+    """Open backdrop and create 4 Left + 4 Right prose layers inside PhotoCraft."""
     pc.call("doc.open", {"path": BACKDROP_REL})
-
-    # Center typographic logomark plate positioned midway between left glass card (x=464)
-    # and right prose column (x=786), bridging the gold-cream transition threshold cleanly.
-    plate = pc.execute(
-        "shape.create",
-        {
-            "kind": "roundedRect",
-            "rect": [520, 180, 220, 120],
-            "radii": 14,
-            "fill": "#0A1733",
-            "stroke": {"width": 1.6, "color": "#D4962A", "opacity": 88, "align": "inside"},
-            "name": "wordmark_plate",
-        },
-    )
-    pc.execute("layer.setProps", {"layer": plate["layer"], "opacity": 0.94})
-    pc.execute(
-        "layer.layerStyle.dropShadow",
-        {
-            "layer": plate["layer"],
-            "color": "#050918",
-            "opacity": 44,
-            "angle": 115,
-            "distance": 6,
-            "size": 18,
-            "spread": 8,
-        },
-    )
-
-    # Subtle hairline gold divider + minimal center diamond inside the wordmark plate.
-    pc.execute(
-        "shape.create",
-        {
-            "kind": "line",
-            "from": [556, 246],
-            "to": [704, 246],
-            "weight": 1.4,
-            "stroke": {"width": 1.4, "color": "#D4962A", "opacity": 76},
-            "name": "wordmark_rule",
-        },
-    )
-    pc.execute(
-        "shape.create",
-        {
-            "kind": "polygon",
-            "rect": [626, 242, 8, 8],
-            "sides": 4,
-            "fill": "#F3C14B",
-            "name": "wordmark_node",
-        },
-    )
-
-    # Heavy geometric display PHENG + tracked monospace compiler (sole banner label).
-    pheng_txt = pc.execute(
-        "type.create",
-        {
-            "x": 630,
-            "y": 230,
-            "text": "PHENG",
-            "font": "Segoe UI",
-            "size": 38.0,
-            "color": "#F3C14B",
-            "align": "center",
-            "name": "wordmark_pheng",
-        },
-    )
-    pc.execute(
-        "type.setStyle",
-        {
-            "layer": pheng_txt["layer"],
-            "font": "Bahnschrift",
-            "weight": 700,
-            "variations": {"wght": 700, "wdth": 100},
-            "fauxBold": True,
-            "tracking": 75,
-            "size": 38.0,
-            "color": "#F3C14B",
-            "align": "center",
-        },
-    )
-    pc.execute(
-        "layer.layerStyle.dropShadow",
-        {
-            "layer": pheng_txt["layer"],
-            "color": "#030712",
-            "opacity": 55,
-            "angle": 90,
-            "distance": 2,
-            "size": 6,
-        },
-    )
-
-    comp_txt = pc.execute(
-        "type.create",
-        {
-            "x": 630,
-            "y": 274,
-            "text": "compiler",
-            "font": "Cascadia Mono",
-            "size": 14.5,
-            "color": "#F5EFE2",
-            "align": "center",
-            "name": "wordmark_compiler",
-        },
-    )
-    pc.execute(
-        "type.setStyle",
-        {
-            "layer": comp_txt["layer"],
-            "font": "Cascadia Mono",
-            "tracking": 310,
-            "size": 14.5,
-            "color": "#F5EFE2",
-            "align": "center",
-        },
-    )
 
     left_layers: list[int] = []
     right_layers: list[int] = []
@@ -309,9 +283,16 @@ def build_layers(pc: PhotoCraftSession) -> tuple[list[int], list[int]]:
     return left_layers, right_layers
 
 
-def render_to_file(pc: PhotoCraftSession, path: Path) -> None:
+def render_to_file(
+    pc: PhotoCraftSession, path: Path, overlay_cache: dict[tuple[int, int], Image.Image]
+) -> None:
     res = pc.call("doc.render", {})
-    path.write_bytes(base64.b64decode(res["base64"]))
+    raw_png = base64.b64decode(res["base64"])
+    frame = Image.open(io.BytesIO(raw_png)).convert("RGBA")
+    if frame.size not in overlay_cache:
+        overlay_cache[frame.size] = build_wordmark_overlay(frame.size)
+    composited = Image.alpha_composite(frame, overlay_cache[frame.size]).convert("RGB")
+    composited.save(path, format="PNG")
 
 
 def main() -> None:
@@ -320,10 +301,11 @@ def main() -> None:
     args = parser.parse_args()
 
     verify_domains()
+    overlay_cache: dict[tuple[int, int], Image.Image] = {}
     pc = PhotoCraftSession(REPO_ROOT, REPO_ROOT)
     try:
         left_layers, right_layers = build_layers(pc)
-        render_to_file(pc, OUTPUT_PNG)
+        render_to_file(pc, OUTPUT_PNG, overlay_cache)
         print(f"Rendered static preview: {OUTPUT_PNG}")
 
         if args.preview_only:
@@ -333,7 +315,7 @@ def main() -> None:
                 pc.execute("layer.setProps", {"layer": left_layers[idx], "opacity": op})
                 pc.execute("layer.setProps", {"layer": right_layers[idx], "opacity": op})
             preview_tech = REPO_ROOT / "assets" / "_preview_tech.png"
-            render_to_file(pc, preview_tech)
+            render_to_file(pc, preview_tech, overlay_cache)
             print(f"Rendered technical preview: {preview_tech}")
             return
 
@@ -354,7 +336,7 @@ def main() -> None:
                 pc.execute("layer.setProps", {"layer": left_layers[i], "opacity": op})
                 pc.execute("layer.setProps", {"layer": right_layers[i], "opacity": op})
             hold_png = TEMP_FRAMES_DIR / f"frame_{frame_idx:04d}.png"
-            render_to_file(pc, hold_png)
+            render_to_file(pc, hold_png, overlay_cache)
             frame_idx += 1
             for _ in range(1, hold_frames):
                 shutil.copy2(hold_png, TEMP_FRAMES_DIR / f"frame_{frame_idx:04d}.png")
@@ -366,7 +348,7 @@ def main() -> None:
                 pc.execute("layer.setProps", {"layer": right_layers[cur], "opacity": 1.0 - t})
                 pc.execute("layer.setProps", {"layer": left_layers[nxt], "opacity": t})
                 pc.execute("layer.setProps", {"layer": right_layers[nxt], "opacity": t})
-                render_to_file(pc, TEMP_FRAMES_DIR / f"frame_{frame_idx:04d}.png")
+                render_to_file(pc, TEMP_FRAMES_DIR / f"frame_{frame_idx:04d}.png", overlay_cache)
                 frame_idx += 1
     finally:
         pc.close()
