@@ -16,6 +16,7 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 | Bautista (2004) | Analyzed systematic modal `would` and periphrastic verb patterns in Philippine English prose. | `TENSE001`–`TENSE005`, `TENSE007` |
 | Dayag (2004) | Investigated evidentiality and quotative attribution in Philippine English and Filipino newspaper editorials. | `TENSE003` |
 | Bautista, Lising, & Dayag (2004) | Provided the ICE-PHI empirical corpus of educated written and spoken Philippine English. | `AI003`, `DISC003`, `PRAG003`, `LEX003`–`LEX009`, `TENSE006`, `TENSE007`, `ACAD002`–`ACAD004` |
+| Hyland (2005) | Defined the interactive metadiscourse taxonomy (logical transitions, frame markers, endophorics, hedges) governing explicit cause-and-effect pacing. | `DISC003`, `DISC006`, `DISC008`, `AI007` |
 | Mojica (2005) | Investigated hedges and boosters displaying commitment and detachment in Philippine academic papers. | `ACAD001` |
 | Bautista & Bolton (2008) | Synthesized linguistic, historical, grammatical, and stylistic perspectives on Philippine English. | `PUR001`–`PUR003`, `LEX006`, `LEX008`, `LEX009` |
 | Borlongan (2011) | Detailed Philippine English verbal grammar, perfect-preterit alternation, and participle morphology. | `LEX007`, `TENSE006` |
@@ -29,11 +30,11 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 | Borlongan & Lim (2020) | Compiled the Philippine English morphosyntactic profile in the Electronic World Atlas of Varieties of English (eWAVE 3.0). | `LEX009` |
 | Gustilo et al. (2021) | Mapped metadiscourse markers across rhetorical moves in research article abstracts. | `AI001` (PhEng frame marker precedence) |
 | Borlongan (2022) | Updated structural, pragmatic, and grammatical profiles of Philippine English. | `PRAG005`, `LEX005`–`LEX007`, `TENSE001`–`TENSE008`, `ACAD003`–`ACAD005`, `profiles.py` |
-| Gamad et al. (2024) | Compared interactive transitions and hedges in Philippine English vs. American and Chinese research articles. | `AI001` (precedence), `DISC003`, `DISC005`, `DISC006`, `ACAD001` |
+| Gamad et al. (2024) | Compared interactive transitions and hedges in Philippine English vs. American and Chinese research articles, showing high density of explicit causal/consequence transitions in PhEng. | `AI001` (precedence), `AI007`, `DISC003`, `DISC005`, `DISC006`, `DISC008`, `ACAD001` |
+| Markey, Brown, Laudenbach, & Kohler (2024) | Biber-style multi-dimensional analysis (*Written Communication*, 41(4)) showing ChatGPT overproduces compressed participial/reduced trailing clauses and disconnected rhetorical scaffolding. | `AI002`, `AI004`, `AI005`, `AI007`, `DISC005`, `DISC007`, `DISC008` |
 | Model Context Protocol Specification (2024–2025) | Defined JSON-RPC 2.0 `stdio` transport and tool-calling schemas for agent integration. | `mcp_server.py`, `cli.py` |
-| Paech et al. (2026) | Quantified RLHF-induced repetitive lexical tics in LLM outputs (`ICLR 2026`). | `AI001` |
-| Shaib et al. (2026) | Established a formal taxonomy for AI slop including lists-as-responses and rigid scaffolding (`COLM 2026`). | `AI001`, `AI002`, `DISC004` |
-| Dense and Disconnected (2026) | Analyzed sedimented rhetorical contrast scaffolding and disconnected sentence patterns across parallel LLM and human corpora. | `AI002`, `DISC005` |
+| Paech et al. (2026) | Quantified RLHF-induced repetitive lexical tics in LLM outputs (`ICLR 2026`). | `AI001`, `AI005`, `AI006`, `AI007` |
+| Shaib et al. (2026) | Established a formal taxonomy for AI slop including lists-as-responses and rigid scaffolding (`COLM 2026`). | `AI001`, `AI002`, `AI004`–`AI007`, `DISC004`, `DISC008` |
 | Park, Jeong, & Kim (2026) | Demonstrated AI-detector bias against Outer Circle/non-native English editing (`EMNLP 2026`). | `PUR003`, `PhEng > AI-Slop` precedence |
 
 ## Annotated Bibliography
@@ -103,29 +104,32 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
 21. **Borlongan, A. M., & Lim, J. H. (2020).** *Philippine English profile*. In B. Kortmann, K. Lunkenheimer, & K. Ehret (Eds.), *The Electronic World Atlas of Varieties of English (eWAVE 3.0)*.
     Catalogs pervasive and intermediate morphosyntactic features of Philippine English including article and partitive variation, grounding `LEX009`.
 
+22. **Hyland, K. (2005).** *Metadiscourse: Exploring Interaction in Writing*. London & New York: Continuum.
+    Foundational metadiscourse framework classifying interactive transitions (*therefore*, *thus*, *consequently*, *however*) that pace cause-and-effect arguments across sentence boundaries, grounding `DISC003`, `DISC006`, `DISC008`, and `AI007`.
+
 ### Contrastive Tagalog Grammar and Statutory Standards
 
-22. **Schachter, P., & Otanes, F. T. (1972).** *Tagalog Reference Grammar*. Berkeley: University of California Press.
+23. **Schachter, P., & Otanes, F. T. (1972).** *Tagalog Reference Grammar*. Berkeley: University of California Press.
     Authoritative reference on Tagalog aspectual morphology, enclitic evidential/mirative particles, and topic-comment clause structure (`PUR001`, `DISC006`, `TENSE001`–`TENSE008`).
 
-23. **Batas Pambansa Blg. 8 (1978).** *An Act Defining the Metric System and Its Units, Providing for Its Implementation and for Other Purposes*. Republic of the Philippines.
+24. **Batas Pambansa Blg. 8 (1978).** *An Act Defining the Metric System and Its Units, Providing for Its Implementation and for Other Purposes*. Republic of the Philippines.
     Establishes metric units nationwide, grounding `LEX002`.
 
-24. **Republic Act No. 10535 (2013).** *The Philippine Standard Time (PST) Act of 2013*. Congress of the Philippines.
+25. **Republic Act No. 10535 (2013).** *The Philippine Standard Time (PST) Act of 2013*. Congress of the Philippines.
     Mandates Philippine Standard Time (`PHT`, `UTC+8`) across Philippine institutions, grounding `LEX002`.
 
 ### Empirical AI-Slop Detection (2025–2026) and Agent Tooling
 
-25. **Paech et al. (2026).** *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. International Conference on Learning Representations (ICLR 2026).
+26. **Paech et al. (2026).** *Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models*. International Conference on Learning Representations (ICLR 2026).
     Quantifies RLHF-driven lexical overrepresentation in LLM outputs relative to human baselines, grounding `AI001`.
 
-26. **Shaib et al. (2026).** *Measuring AI 'Slop' in Text*. Conference on Language Modeling (COLM 2026).
+27. **Shaib et al. (2026).** *Measuring AI 'Slop' in Text*. Conference on Language Modeling (COLM 2026).
     Establishes an empirical taxonomy for AI slop including excessive lists-as-responses (`DISC004`) and repetitive rhetorical scaffolding (`AI001`, `AI002`).
 
-27. **Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).**
-    Biber-style multi-dimensional comparison of GPT-4o and Llama 3 corpora against parallel human prose, documenting rigid rhetorical contrast scaffolding (`AI002`).
+28. **Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024).** "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale." *Written Communication*, 41(4).
+    Biber-style multi-dimensional corpus comparison (`pseudobibeR`) showing that ChatGPT overproduces compressed non-finite/`-ing` participial and reduced trailing clauses alongside repetitive rhetorical scaffolding, grounding `AI002`, `AI004`, `AI005`, `AI007`, `DISC005`, `DISC007`, and `DISC008`.
 
-28. **Park, Jeong, & Kim (2026).** Empirical study on English editing and AI detector false positives against non-native academic writing. *Empirical Methods in Natural Language Processing (EMNLP 2026)*.
+29. **Park, Jeong, & Kim (2026).** Empirical study on English editing and AI detector false positives against non-native academic writing. *Empirical Methods in Natural Language Processing (EMNLP 2026)*.
     Demonstrates why Outer Circle and non-native academic prose must never be judged by naive AI-detector heuristics, underpinning `PhEng > AI-Slop` precedence and `PUR003`.
 
-29. **Model Context Protocol (MCP) Specification (2024–2025).** JSON-RPC 2.0 `stdio` transport and structured tool-calling conventions implemented in `src/pheng_compiler/mcp_server.py`.
+30. **Model Context Protocol (MCP) Specification (2024–2025).** JSON-RPC 2.0 `stdio` transport and structured tool-calling conventions implemented in `src/pheng_compiler/mcp_server.py`.

@@ -386,7 +386,7 @@ class AI002RhetoricalContrastRule(Rule):
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
             "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
-            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
         ),
         examples_bad=("The missing piece is not another word list—it is inter-sentence cohesion.",),
         examples_good=("The missing piece is inter-sentence cohesion and clause subordination.",),
@@ -485,7 +485,7 @@ class AI004StructuralSlopCadenceRule(Rule):
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
             "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
-            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
         ),
         examples_bad=(
             "Our method builds, measures, and tests every layer while asking one question: can it win?",
@@ -585,13 +585,13 @@ class AI005DistributionalDriftRule(Rule):
         citations=(
             "Paech et al. (ICLR 2026). Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models.",
             "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
-            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
         ),
         examples_bad=(
             "Our robust, holistic framework leverages meticulous design to foster nuanced interplay across multifaceted realms.",
         ),
         examples_good=(
-            "The framework pairs deterministic parsing with explicit corpus citations so writers can verify each rule directly.",
+            "The framework pairs deterministic parsing with explicit corpus citations. Consequently, writers verify each rule directly against primary references.",
         ),
     )
 
@@ -737,7 +737,9 @@ class AI007CorpusVoiceDriftRule(Rule):
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
-            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
+            "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
+            "Hyland, K. (2005). Metadiscourse: Exploring Interaction in Writing. Continuum.",
             "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
             "Paech et al. (ICLR 2026). Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models.",
         ),

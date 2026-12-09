@@ -33,9 +33,9 @@ _CODE_TIPS: dict[str, str] = {
     "DISC003": "Link multi-paragraph sections with explicit PhEng transitions (`In addition`, `However`, `Consequently`).",
     "DISC004": "Synthesize long streaks of bold-lead bullets into tighter cohesive paragraphs.",
     "DISC005": "Combine clipped short sentences through explicit subordination or logical transitions.",
-    "DISC006": "Use explicit formal resultative signposts (`thus`, `therefore`, `consequently`) instead of casual `so`.",
+    "DISC006": "Break casual `, so` or bare clausal `so` tails into paced sentences linked by explicit consequence signposts (`Consequently,`, `Thus,`, `Therefore,`).",
     "DISC007": "Revise the second half of the draft so it matches the Standard PhEng discipline of your opening paragraphs.",
-    "DISC008": "Remove trailing AI benefit clauses (`while allowing...`, `, enabling...`, `so teams can...`) and land sentences on concrete nouns.",
+    "DISC008": "Break compressed trailing payoff clauses (`while allowing...`, `, enabling...`, `so teams can...`, `, which ensures...`) into paced consequence sentences (`Consequently,`, `Thus,`, `Therefore,`) or land on concrete nouns.",
     "PRAG001": "Soften abrupt directives with courteous PhEng framing (`please`, `kindly`, `it appears that`).",
     "PRAG003": "Expand informal contractions (`do not`, `cannot`, `it is`) in formal and academic registers.",
     "PRAG004": "Close multi-paragraph formal correspondence with a brief courteous line (`Please let us know...`).",
@@ -78,7 +78,7 @@ _PARAGRAPH_REWRITE_CODES: frozenset[str] = frozenset(
     {"AI004", "AI005", "AI007", "DISC003", "DISC004", "DISC005", "DISC007"}
 )
 _SENTENCE_REWRITE_CODES: frozenset[str] = frozenset(
-    {"AI001", "AI002", "AI006", "DISC008", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
+    {"AI001", "AI002", "AI006", "DISC006", "DISC008", "PUR003", "TENSE001", "TENSE004", "TENSE005", "ACAD001"}
 )
 
 
@@ -124,10 +124,12 @@ def _select_anti_shortcuts(diagnostics: Iterable[Diagnostic], rewrite_scope: str
             "Do not merely spray 'Kindly' or 'Please' onto blunt commands or invent decorative warm-up filler; "
             "add context only when it carries a real condition or reason."
         )
-    if "DISC008" in codes:
+    if codes & {"DISC006", "DISC008"}:
         rules.append(
-            "Do not reword a trailing benefit tail into another 'so X can Y' or 'while V-ing' appendage; "
-            "end the sentence on the concrete fact or a grounded noun phrase."
+            "Do not reword a trailing benefit or bare `so` tail into another compressed appendage "
+            "(`so X can Y`, `while V-ing`, `, which allows...`); split cause and effect into two paced "
+            "sentences linked by an explicit consequence signpost (`Consequently,`, `Thus,`, `Therefore,`) "
+            "or land on a concrete noun phrase."
         )
     if rewrite_scope != "local_edit":
         rules.append(
@@ -216,12 +218,13 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
         profile=ProfileName.GENERAL,
         information_order=(
             "Consequential Context (only when a real condition, constraint, or cause changes the claim; "
-            "skip decorative warm-up framing when shared context is obvious) -> Direct Claim -> Concrete Noun Landing. "
-            "Never invent unprompted strawman foils (`not Y`) or trailing benefit tails (`so teams can...`, `while allowing...`)."
+            "skip decorative warm-up framing when shared context is obvious) -> Direct Claim -> Concrete Noun Landing "
+            "-> Paced Consequence (`Consequently,`, `Thus,`, `Therefore,`) when stating a downstream effect. "
+            "Never invent unprompted strawman foils (`not Y`) or compressed trailing tails (`so teams can...`, `while allowing...`, `, which ensures...`)."
         ),
         voice_principles=(
             "Front conditional or causal context only when consequential to the claim; otherwise start directly with the point (Schachter & Otanes, 1972).",
-            "End key sentences on concrete noun phrases (nominal end-weight) rather than breathless AI benefit tails (`so teams can...`, `while allowing...`) (ICE-PHI, 2004; Dense and Disconnected, 2026).",
+            "Break compressed cause-and-effect tails (`while allowing...`, `, enabling...`, `so [NP] can [verb]`, `, which allows...`) into paced sentences with explicit consequence signposts (`Consequently,`, `Thus,`, `Therefore,`) and concrete noun endings (Markey et al., 2024; Hyland, 2005; Gamad et al., 2024).",
             "Distinguish completed (`has already`), ongoing (`is still`), and pending states naturally rather than chaining bare verbs (Bautista, 2004).",
             "Rewrite hype metaphors and phantom-foil contrasts (`not X, but Y`, `many people assume`) from scratch rather than synonym-swapping words (Paech et al., 2026; Shaib et al., 2026).",
         ),
@@ -324,11 +327,12 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
     ProfileName.ACADEMIC: RegisterBrief(
         profile=ProfileName.ACADEMIC,
         information_order=(
-            "Consequential Research Scope (omit generic throat-clearing) -> Calibrated Empirical Finding -> Methodological Implication. "
+            "Consequential Research Scope (omit generic throat-clearing) -> Calibrated Empirical Finding -> "
+            "Paced Methodological Consequence (`Consequently,`, `Thus,`, `Therefore,`). "
             "Keep claims hedged, contractions expanded, and Philippine thesis conventions consistent."
         ),
         voice_principles=(
-            "Calibrate scholarly claims with measured hedges (`suggests`, `indicates`, `appears to`) rather than absolute boosters (Mojica, 2005; Gamad et al., 2024).",
+            "Calibrate scholarly claims with measured hedges (`suggests`, `indicates`, `appears to`) and explicit paced consequence transitions (`Thus,`, `Therefore,`, `Consequently,`) rather than compressed trailing clauses or bare `so` (Mojica, 2005; Hyland, 2005; Gamad et al., 2024; Markey et al., 2024).",
             "Maintain formal academic register without informal quantifiers (`a lot of`, `huge`), sentence-initial coordinators (`So`, `But`), `etc.`, exclamation marks, or contractions (Gustilo et al., 2018/2019; Hyland & Jiang, 2017).",
             "Use the bare mandative subjunctive inside recommendation clauses (`recommended that the unit adopt`) (ICE-PHI, 2004; Borlongan, 2022).",
             "Local Philippine thesis conventions such as `wherein`, `majority of`, and third-person `the researcher` remain valid here when applied consistently (Bautista, 2000; Borlongan, 2017).",
@@ -357,7 +361,7 @@ REGISTER_BRIEFS: dict[ProfileName, RegisterBrief] = {
             "Write for international peer-reviewed copyediting standards without decorative warm-up framing, phantom foils, or localized false friends."
         ),
         voice_principles=(
-            "Interactive transitions (`thus`, `however`, `accordingly`) and calibrated hedges (`suggests`, `is consistent with`) keep international research claims grounded (Mojica, 2005; Gamad et al., 2024).",
+            "Interactive transitions (`thus`, `therefore`, `consequently`, `however`, `accordingly`) and calibrated hedges (`suggests`, `is consistent with`) keep international research claims paced and grounded rather than compressed into trailing clauses (Hyland, 2005; Mojica, 2005; Gamad et al., 2024; Markey et al., 2024).",
             "Replace localized Philippine thesis markers (`wherein`, `the researcher`, zero-article `majority of`, `masteral`) with international copyediting equivalents (`in which`, `this study`/`we`, `the majority of`, `master's`) (Bautista, 2000; Salazar, 2015; Borlongan, 2017).",
             "Enforce bare mandative subjunctive (`proposed that the framework require`), singular mass nouns (`research`, `equipment`), zero contractions, and zero informalities (ICE-PHI, 2004; Hyland & Jiang, 2017).",
             "Eliminate synthetic LLM contrast scaffolding, tricolon clusters, and rhetorical colon reveals (Shaib et al., 2026).",

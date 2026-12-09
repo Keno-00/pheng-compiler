@@ -19,6 +19,8 @@ _TRAILING_BENEFIT_RE = re.compile(
     r"augmenting|driving|delivering|bridging|paving)\b"
     r"|\bwhile\s+(?:allowing|enabling|ensuring|helping|providing|delivering|driving|creating|"
     r"maintaining|preserving|reducing|improving|building|keeping)\b"
+    r"|,\s+which\s+(?:allows?|enables?|ensures?|helps?|leads?\s+to|results?\s+in|creates?|"
+    r"drives?|boosts?|enhances?|streamlines?|empowers?|fosters?|protects?|preserves?)\b"
     r"|\bthereby\s+[a-z]{4,}ing\b"
     r"|\bso\s+(?:that\s+)?(?:[a-z]+\s+){1,3}(?:can|could|may)\s+[a-z]+\b)",
     re.IGNORECASE,
@@ -28,9 +30,9 @@ _CHAT_PRONOUN_RE = re.compile(
     re.IGNORECASE,
 )
 _FORMAL_PHENG_CONNECTOR_RE = re.compile(
-    r"\b(?:according\s+to|pursuant\s+to|however|consequently|in\s+addition|furthermore|"
-    r"moreover|accordingly|specifically|in\s+terms\s+of|as\s+well\s+as|already|currently|"
-    r"previously|respectively|particularly)\b",
+    r"\b(?:according\s+to|pursuant\s+to|however|consequently|therefore|thus|as\s+a\s+result|"
+    r"in\s+addition|furthermore|moreover|accordingly|specifically|in\s+terms\s+of|as\s+well\s+as|"
+    r"already|currently|previously|respectively|particularly)\b",
     re.IGNORECASE,
 )
 _WEAK_ENDING_ADVERBS: frozenset[str] = frozenset(

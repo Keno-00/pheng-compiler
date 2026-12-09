@@ -213,7 +213,7 @@ def fit_and_save() -> dict[str, object]:
 
     weights_map = {f: round(w[i], 6) for i, f in enumerate(FEATURE_NAMES)}
     payload: dict[str, object] = {
-        "model_version": "0.9.0",
+        "model_version": "0.11.0",
         "threshold": 0.72,
         "train_human_count": len(HUMAN_PHENG_TRAIN),
         "train_llm_count": len(RAW_LLM_TRAIN),

@@ -1,5 +1,5 @@
 {
-  "model_version": "0.9.0",
+  "model_version": "0.11.0",
   "threshold": 0.72,
   "train_human_count": 8,
   "train_llm_count": 8,

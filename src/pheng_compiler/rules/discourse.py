@@ -38,9 +38,26 @@ _COORD_RESULTATIVE_SO_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Structural LLM "Trailing Benefit Tail" patterns (Dense and Disconnected, 2026; Shaib et al., COLM 2026):
-# post-verbal participial appendages ("while allowing...", ", enabling...", "thereby ...")
-# and unasked-for benefit clauses ("...so [teams] can [verb] faster", "...before deadlines slip").
+# Token guards for AST-backed bare purpose/result 'so' (without 'that' or comma) in formal/academic prose.
+_BARE_SO_PREV_SKIP: frozenset[str] = frozenset(
+    {
+        "or", "and", "if", "even", "not", "just", "do", "doing", "done", "did", "does",
+        "am", "is", "are", "was", "were", "be", "been", "being", "become", "becomes",
+        "became", "remain", "remains", "remained", "seem", "seems", "seemed", "appear",
+        "appears", "appeared", "feel", "feels", "felt", "look", "looks", "looked",
+        "sound", "sounds", "more", "less", "very", "too", "quite", "rather", "almost",
+    }
+)
+_BARE_SO_NEXT_SKIP: frozenset[str] = frozenset(
+    {
+        "that", "as", "much", "many", "far", "few", "little", "long", "well", "often",
+        "called", "high", "low", "large", "small", "great", "strong", "weak", "fast",
+        "slow", "soon", "early", "late", "close", "clear", "important", "common",
+    }
+)
+
+# Structural LLM "Trailing Benefit Tail" & compressed consequence-packing patterns
+# (Markey, Brown, Laudenbach, & Kohler, 2024; Gamad et al., 2024; Shaib et al., 2026):
 _TRAILING_PARTICIPIAL_BENEFIT_RE = re.compile(
     r"(?:,\s+(?:allowing|enabling|ensuring|helping|empowering|fostering|boosting|maximizing|"
     r"minimizing|streamlining|eliminating|enhancing|strengthening|transforming|unlocking|"
@@ -60,6 +77,13 @@ _TRAILING_SO_BENEFIT_RE = re.compile(
     r"(?:teams?|users?|engineers?|developers?|readers?|writers?|students?|clients?|"
     r"organizations?|companies?|businesses?|leaders?|managers?|staff|people|everyone)\s+"
     r"(?:can|could|may)\s+[a-z]+(?:\s+[a-z]+){0,5})\s*[.!?]?",
+    re.IGNORECASE,
+)
+
+_TRAILING_WHICH_CONSEQUENCE_RE = re.compile(
+    r",\s+which\s+(?:allows?|enables?|ensures?|helps?|leads?\s+to|results?\s+in|makes?|"
+    r"creates?|drives?|boosts?|enhances?|streamlines?|empowers?|fosters?|protects?|preserves?)\b"
+    r"[^.!?\n]{3,95}[.!?]?",
     re.IGNORECASE,
 )
 
@@ -257,7 +281,7 @@ class DISC005ParatacticFlatnessRule(Rule):
         citations=(
             "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
-            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
         ),
         examples_bad=("The check ran cleanly. It updated the log. The report is ready.",),
         examples_good=("After the check ran cleanly and updated the log, the report is now ready.",),
@@ -324,36 +348,87 @@ class DISC006ColloquialResultativeSoRule(Rule):
     metadata = RuleMetadata(
         code="DISC006",
         family=RuleFamily.DISC,
-        title="Colloquial Resultative 'so' in Formal/Academic Prose",
+        title="Colloquial Resultative or Bare Purpose 'so' in Formal/Academic Prose",
         default_severity=Severity.WARNING,
         summary=(
-            "Flags spoken-register resultative ', so' or sentence-initial 'So,' in formal and academic "
-            "registers, guiding toward explicit PhEng signposts ('thus', 'therefore', 'consequently')."
+            "Flags spoken-register resultative ', so', sentence-initial 'So,', and bare clausal purpose "
+            "'so <clause>' (without 'that') in formal and academic registers, guiding toward paced "
+            "explicit consequence sentences ('Consequently,', 'Thus,', 'Therefore,')."
         ),
         rationale=(
-            "Tagalog separates resultative conjunction ('kaya'/'samakatuwid') from degree intensification "
-            "('sobra'/'napaka-'), whereas English 'so' overloads both roles. Corpus studies of Philippine "
-            "academic writing confirm that formal Standard PhEng favors explicit conjunctive signposts "
-            "('thus', 'therefore', 'consequently') over colloquial coordinating 'so'."
+            "Tagalog separates resultative ('kaya'/'samakatuwid') and purpose ('upang'/'para') markers "
+            "from degree intensification ('sobra'/'napaka-'), whereas English 'so' overloads all three. "
+            "Corpus studies of Philippine academic prose (Gamad et al., 2024; Gustilo et al., 2018/2019) "
+            "confirm that formal Standard PhEng favors explicit paced consequence transitions "
+            "('Consequently,', 'Thus,', 'Therefore,') or full 'so that' over bare colloquial 'so'."
         ),
         linguistic_basis=(
-            "Register-based connector stratification in Philippine academic writing and contrastive "
-            "Tagalog-English causal-resultative mapping."
+            "Register-based connector stratification in Philippine academic writing, Hyland (2005) "
+            "interactive transitions, and contrastive Tagalog-English causal-resultative mapping."
         ),
         agent_directive=(
-            "In formal and academic prose, kindly replace colloquial resultative `so` with an explicit "
-            "logical signpost such as `thus`, `therefore`, or `consequently`."
+            "In formal and academic prose, kindly replace colloquial or bare clausal `so` with a paced "
+            "consequence sentence (`Consequently,`, `Thus,`, `Therefore,`) or explicit `so that`."
         ),
         evidence_tier=EvidenceTier.CORPUS_NORM,
         citations=(
             "Gustilo, L., Capacete, M. P. A., Alonzo, A., et al. (2018/2019). An Analysis of Move-strategy Structure and Functions of Informality in Philippine English Undergraduate Theses: Implications for Teaching Academic Writing.",
+            "Hyland, K. (2005). Metadiscourse: Exploring Interaction in Writing. Continuum.",
             "Hyland, K., & Jiang, F. (2017). Is academic writing becoming more informal? English for Specific Purposes, 45, 40-51.",
             "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
             "Schachter, P., & Otanes, F. T. (1972). Tagalog Reference Grammar. University of California Press.",
         ),
-        examples_bad=("The data were incomplete, so the panel postponed the review.",),
-        examples_good=("The data were incomplete; thus, the panel postponed the review.",),
+        examples_bad=(
+            "The data were incomplete, so the panel postponed the review.",
+            "Findings override heuristics so formal markers remain protected.",
+        ),
+        examples_good=(
+            "The data were incomplete. Consequently, the panel postponed the review.",
+            "Findings override heuristics. Consequently, formal markers remain protected.",
+        ),
     )
+
+    def _find_bare_clausal_so_spans(self, sent) -> list[tuple[int, int]]:
+        """Use parsed sentence tokens to locate bare clausal 'so <NP> <verb>' without 'that' or comma."""
+        spans: list[tuple[int, int]] = []
+        toks = sent.tokens
+        n = len(toks)
+        for i, tok in enumerate(toks):
+            if tok.lower != "so" or i == 0 or i >= n - 2:
+                continue
+            prev_tok = toks[i - 1]
+            if prev_tok.text in {",", ";", ":", "(", "\"", "'", "“", "‘"}:
+                continue
+            if prev_tok.lower in _BARE_SO_PREV_SKIP:
+                continue
+            nxt_tok = toks[i + 1]
+            if not nxt_tok.text[0].isalpha() or nxt_tok.lower in _BARE_SO_NEXT_SKIP:
+                continue
+            look_near = [t.lower for t in toks[i + 1 : min(n, i + 5)]]
+            if "that" in look_near:
+                continue
+            paren_depth = 0
+            has_clause_verb = False
+            subject_tokens = 0
+            for t in toks[i + 1 :]:
+                if t.text == "(":
+                    paren_depth += 1
+                    continue
+                if t.text == ")":
+                    paren_depth = max(0, paren_depth - 1)
+                    continue
+                if paren_depth > 0:
+                    continue
+                if t.text in {".", "!", "?", ";"}:
+                    break
+                if t.pos_hint in {"MODAL", "AUX", "VBP", "VBD"} and subject_tokens >= 1:
+                    has_clause_verb = True
+                    break
+                if t.text[0].isalpha():
+                    subject_tokens += 1
+            if has_clause_verb:
+                spans.append((tok.start, tok.end))
+        return spans
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
         diagnostics: list[Diagnostic] = []
@@ -361,10 +436,12 @@ class DISC006ColloquialResultativeSoRule(Rule):
             if doc.blocks[sent.block_index].kind in {"heading", "table_row"}:
                 continue
             sent_masked = doc.masked_text[sent.start : sent.end]
+            seen_starts: set[int] = set()
             init_m = _SENT_INITIAL_SO_RE.match(sent_masked)
             if init_m:
                 abs_start = sent.start + init_m.start()
                 abs_end = abs_start + 2
+                seen_starts.add(abs_start)
                 diagnostics.append(
                     self.make_diagnostic(
                         doc=doc,
@@ -373,12 +450,13 @@ class DISC006ColloquialResultativeSoRule(Rule):
                         end=abs_end,
                         message="Sentence-initial colloquial 'So' weakens formal/academic register.",
                         matched_text=doc.raw_text[abs_start:abs_end],
-                        suggestions=("Thus,", "Therefore,", "Consequently,"),
+                        suggestions=("Consequently,", "Thus,", "Therefore,"),
                     )
                 )
             for m in _COORD_RESULTATIVE_SO_RE.finditer(sent_masked):
                 abs_start = sent.start + m.start(1)
                 abs_end = sent.start + m.end(1)
+                seen_starts.add(abs_start)
                 diagnostics.append(
                     self.make_diagnostic(
                         doc=doc,
@@ -387,10 +465,28 @@ class DISC006ColloquialResultativeSoRule(Rule):
                         end=abs_end,
                         message=(
                             "Colloquial resultative ', so' in formal/academic prose; "
-                            "prefer an explicit logical signpost."
+                            "break into a paced consequence sentence or explicit signpost."
                         ),
                         matched_text=doc.raw_text[abs_start:abs_end],
-                        suggestions=("; thus,", "; therefore,", "; consequently,"),
+                        suggestions=(". Consequently,", "; thus,", "; therefore,"),
+                    )
+                )
+            for abs_start, abs_end in self._find_bare_clausal_so_spans(sent):
+                if abs_start in seen_starts:
+                    continue
+                seen_starts.add(abs_start)
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=abs_start,
+                        end=abs_end,
+                        message=(
+                            "Bare clausal 'so' (without 'that') compresses cause and effect informally; "
+                            "split into a paced consequence sentence or use explicit 'so that'."
+                        ),
+                        matched_text=doc.raw_text[abs_start:abs_end],
+                        suggestions=(". Consequently,", ". Therefore,", "so that"),
                     )
                 )
         return diagnostics
@@ -418,7 +514,7 @@ class DISC007MomentumDecayRule(Rule):
         ),
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
-            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
             "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
         ),
         examples_bad=("Clean PhEng paragraphs 1-2 followed by AI clichés and calques in paragraphs 3-4.",),
@@ -502,31 +598,35 @@ class DISC008TrailingBenefitTailRule(Rule):
     metadata = RuleMetadata(
         code="DISC008",
         family=RuleFamily.DISC,
-        title="LLM Trailing Benefit Appendage & Weak Verb Ending",
+        title="Compressed LLM Trailing Payoff Clause (Unpaced Consequence)",
         default_severity=Severity.WARNING,
         summary=(
-            "Flags synthetic LLM right-branching benefit tails ('while allowing...', ', enabling...', "
-            "'...so teams can publish faster', '...before deadlines slip') and guides toward "
-            "concise Philippine English nominal end-weight."
+            "Flags compressed right-branching LLM payoff tails ('while allowing...', ', enabling...', "
+            "'...so teams can publish faster', 'before deadlines slip', and long ', which allows/enables...' "
+            "tack-ons), guiding toward paced consequence sentences ('Consequently,', 'Thus,', 'Therefore,') "
+            "or concrete Philippine English nominal end-weight."
         ),
         rationale=(
-            "Empirical analyses of instruction-tuned LLM prose (Dense and Disconnected, 2026; Shaib et al., 2026) "
-            "identify post-verbal participial appendages ('while allowing...', ', enabling...') and trailing "
-            "'so [teams] can [verb] faster' payoff clauses as primary syntactic markers of AI voice. "
-            "By contrast, educated Standard Philippine English prose favors concrete nominal end-weight "
-            "('for faster publication', 'ahead of project deadlines') rather than breathless verb-clause tails."
+            "Markey, Brown, Laudenbach, and Kohler (2024) demonstrate via Biber multidimensional analysis "
+            "that ChatGPT prose overproduces compressed non-finite '-ing' and trailing subordinate clauses "
+            "that read as dialogically closed and fluffy. Meanwhile, Gamad et al. (2024) and Hyland (2005) "
+            "document a strong Philippine English preference for explicit interactive transitions "
+            "('Consequently,', 'Therefore,', 'Thus,') that pace cause and effect cleanly across sentences."
         ),
         linguistic_basis=(
-            "Post-verbal participial appendage density in LLM corpora vs. nominal end-weight in "
-            "ICE-PHI and Philippine institutional prose."
+            "Biber MD participial-compression findings in LLM text vs. explicit interactive consequence "
+            "transitions and nominal end-weight in Philippine English prose."
         ),
         agent_directive=(
-            "Please remove the trailing AI benefit appendage (`while allowing...`, `, enabling...`, "
-            "`so teams can...`) and end the sentence cleanly on a concrete noun phrase or stop at the core fact."
+            "Please split the compressed trailing payoff clause (`while allowing...`, `, enabling...`, "
+            "`so teams can...`, `, which allows...`) into a separate paced consequence sentence introduced "
+            "by `Consequently,`, `Thus,`, or `Therefore,`, or land the sentence cleanly on a concrete noun phrase."
         ),
         evidence_tier=EvidenceTier.EMPIRICAL_AI_SLOP_2025_2026,
         citations=(
-            "Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale (2026).",
+            "Markey, B., Brown, D. W., Laudenbach, M., & Kohler, A. (2024). Dense and Disconnected: Analyzing the Sedimented Style of ChatGPT-Generated Text at Scale. Written Communication, 41(4).",
+            "Gamad, J. B., Gustilo, L. E., Dimaculangan, N. G., & Dumanig, F. P. (2024). Transitions and Hedges: the Preferred Metadiscourse Markers in Research Articles across English Varieties and Disciplines. BRU ELT Journal.",
+            "Hyland, K. (2005). Metadiscourse: Exploring Interaction in Writing. Continuum.",
             "Shaib et al. (COLM 2026). Measuring AI 'Slop' in Text.",
             "Bautista, M. L. S., Lising, J. L., & Dayag, D. T. (2004). The International Corpus of English - Philippines (ICE-PHI). De La Salle University.",
         ),
@@ -535,8 +635,8 @@ class DISC008TrailingBenefitTailRule(Rule):
             "Regular check-ins build trust across time zones while allowing engineers to surface blockers before deadlines slip.",
         ),
         examples_good=(
-            "Create+ drafts media pitches in one shared workspace for faster publication.",
-            "Regular check-ins build trust across time zones and give engineers a direct channel for early issue reports.",
+            "Create+ drafts media pitches in one shared workspace. Consequently, communications teams meet tighter publication schedules.",
+            "Regular check-ins build trust across time zones. As a result, engineers report technical blockers ahead of project deadlines.",
         ),
     )
 
@@ -547,23 +647,32 @@ class DISC008TrailingBenefitTailRule(Rule):
                 continue
             sent_masked = doc.masked_text[sent.start : sent.end]
             occupied: list[tuple[int, int]] = []
-            for pattern, msg, sugg in (
+            checks: list[tuple[re.Pattern[str], str, str]] = [
                 (
                     _TRAILING_PARTICIPIAL_BENEFIT_RE,
-                    "Synthetic LLM trailing participial benefit appendage detected.",
-                    "Stop at the concrete fact or rephrase with a concrete noun phrase ('for early issue reports').",
+                    "Compressed LLM trailing participial payoff clause detected.",
+                    "Split into a paced consequence sentence ('Consequently, ...' / 'As a result, ...') or land on a concrete noun phrase.",
                 ),
                 (
                     _TRAILING_SO_BENEFIT_RE,
-                    "Synthetic LLM trailing 'so [X] can [verb]' benefit clause detected.",
-                    "Drop the trailing benefit clause or condense it into a concise nominal phrase ('for faster publication').",
+                    "Compressed LLM trailing 'so [X] can [verb]' benefit clause detected.",
+                    "Split into a paced consequence sentence ('Consequently, ...' / 'Therefore, ...') or condense to a concrete noun phrase ('for faster publication').",
                 ),
                 (
                     _DRAMATIC_VERB_ENDING_RE,
                     "Corporate-blog verb-ending cadence ('before deadlines slip') detected.",
                     "Land the sentence on a concrete noun phrase ('ahead of project deadlines').",
                 ),
-            ):
+            ]
+            if sent.word_count >= 24:
+                checks.append(
+                    (
+                        _TRAILING_WHICH_CONSEQUENCE_RE,
+                        "Long sentence packs a trailing ', which <consequence verb>' clause onto the end.",
+                        "Split into two paced sentences using an explicit consequence transition ('Consequently,', 'Thus,', 'Therefore,').",
+                    )
+                )
+            for pattern, msg, sugg in checks:
                 for m in pattern.finditer(sent_masked):
                     s, e = sent.start + m.start(), sent.start + m.end()
                     if any(not (e <= os or s >= oe) for os, oe in occupied):

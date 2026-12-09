@@ -25,6 +25,7 @@ This log tracks progressive improvements across tagged versions using **frozen e
 | `0.8.0` | `v0.8.0` | 41 | 120 | Structural LLM trailing benefit-tail gate (`DISC008`: `while allowing...`, `, enabling...`, `so [teams] can [verb] faster`, `before deadlines slip`), spelled-out number & proper-noun syntax fixes, generalized `AI003` verb `analyses`. |
 | `0.9.0` | `v0.9.0` | 42 | 123 | Corpus-calibrated zero-dependency PhEng-vs-AI statistical voice model (`voice_model.py` + `data/voice_weights.json`, reproducible via `scripts/calibrate_voice_model.py`) and `AI007` gating with auditable structural signals; verified `0%` false positives on held-out Filipino human prose. |
 | `0.10.0` | `v0.10.0` | 42 | 128 | Voice Rejuicer nominal end-weight overhaul verified against both `strict=True` rules and the corpus `voice_model.py` (`p_ai < 0.35`, PhEng alignment `70–89/100` across all prose briefs); complete `v0.5.0`–`v0.10.0` documentation and external evolution audit. |
+| `0.11.0` | `v0.11.0` | 42 | 134 | **Paced Cause-and-Effect Architecture** (Markey et al., 2024; Hyland, 2005; Gamad et al., 2024): AST-backed bare clausal purpose `so` detection in `DISC006`, long-sentence `, which <consequence verb>` detection in `DISC008`, recalibrated `voice_model.py` rewarding paced `Consequently,`/`Thus,`/`Therefore,` splits, `TENSE005` fronted-signpost fix (`However, because...`), and verified bibliographic citations across all rules. |
 
 ---
 
@@ -61,9 +62,17 @@ This log tracks progressive improvements across tagged versions using **frozen e
 ### Register Brief Self-Hosting & Corpus Voice Alignment (`v0.10.0`)
 Every prose `RegisterBrief` (`general`, `formal`, `technical`, `academic`, `academic-intl`) now passes **100/100** under `strict=True` AND scores strongly **Human PhEng** (`p_ai < 0.35`) on `voice_model.py`, ensuring the Voice Rejuicer itself models concrete nominal end-weight rather than disguised AI cadence.
 
+### Benchmark C: Academic Pseudo-Paper Bare Purpose `so` & Unpaced Consequence Tails (`v0.11.0`)
+- **Before (`v0.10.0` gap caught during live academic drafting):**
+  > Under this architecture, peer-reviewed Philippine linguistic norms override automated AI-slop heuristics so legitimate formal frame markers remain protected from false positives.
+- **`v0.10.0` behavior:** Passed `100/100` in `academic-intl` because `DISC006` only checked `, so` / `So,` and missed bare clausal purpose `so <NP> <verb>`; meanwhile `TENSE005` falsely flagged `"However, because..."` because `"However,"` split off as a verbless leading clause.
+- **`v0.11.0` behavior:** `DISC006` catches bare clausal purpose `so` via AST verb-chain verification, `DISC008` catches long-sentence `, which allows/enables/ensures...` consequence tack-ons, `TENSE005` honors fronted discourse signposts before `because`, and `voice_model.py` + `rejuicer.py` reward paced explicit consequence sentences:
+  > Under this architecture, peer-reviewed Philippine linguistic norms override automated AI-slop heuristics. Consequently, legitimate formal frame markers remain protected from false positives. *(100/100 PASS; lower `p_ai`)*
+
 ### Safe Rollback Points
 - **`v0.5.0`** (`8c9c236`): Original baseline before overnight progression.
 - **`v0.6.0`** (`a0e8506`): 37 ICE-PHI/academic rules + rewrite-scope rejuicer (prior to statistical/session layers).
 - **`v0.8.0`** (`e036806`): Structural trailing benefit-tail gate (`DISC008`) + syntax/AI003 fixes.
 - **`v0.9.0`** (`c1f90b3`): Corpus-calibrated PhEng-vs-AI statistical voice model (`AI007`).
-- **`v0.10.0`**: Rejuicer nominal end-weight alignment + full documentation & verified test suite.
+- **`v0.10.0`** (`7c61980`): Rejuicer nominal end-weight alignment + full documentation & verified test suite.
+- **`v0.11.0`**: Research-backed Paced Cause-and-Effect (`DISC006` bare clausal `so`, `DISC008` `, which` consequence tails, `TENSE005` fronted-signpost fix, verified Markey et al., 2024 + Hyland, 2005 citations).

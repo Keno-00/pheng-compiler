@@ -457,7 +457,14 @@ class TENSE005BuriedContextAnchorRule(Rule):
             if sent.word_count < profile.min_sentence_len_for_anchor or len(sent.clauses) < 2:
                 continue
             clauses = sent.clauses
-            if clauses[0].text.rstrip().endswith(":") and not clauses[0].verb_chains:
+            while (
+                len(clauses) >= 2
+                and not clauses[0].verb_chains
+                and (
+                    clauses[0].text.rstrip().endswith(":")
+                    or len(clauses[0].text.split()) <= 3
+                )
+            ):
                 clauses = clauses[1:]
             if len(clauses) < 2:
                 continue

@@ -77,7 +77,7 @@ Grounded in the monolingual acrolectal boundary (Llamzon, 1969; Bautista & Bolto
 
 ## `DISC` Family: Discourse Framing and Structural Cadence
 
-These rules enforce cohesive paragraph transitions, explicit formal signposts, and prose synthesis (Gonzalez, 1983; Hyland & Jiang, 2017; Gustilo et al., 2018/2019; Gamad et al., 2024; Shaib et al., 2026).
+These rules enforce cohesive paragraph transitions, explicit formal signposts, paced cause-and-effect clauses, and prose synthesis (Gonzalez, 1983; Hyland, 2005; Hyland & Jiang, 2017; Gustilo et al., 2018/2019; Gamad et al., 2024; Markey et al., 2024; Shaib et al., 2026).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
@@ -85,9 +85,9 @@ These rules enforce cohesive paragraph transitions, explicit formal signposts, a
 | `DISC003` | Missing Discourse Signposting in Multi-Paragraph Prose | Three or more substantive paragraphs lacking logical connectors (`However`, `In addition`, `Consequently`). | Insert explicit paragraph transitions to show sequence, contrast, or causality. |
 | `DISC004` | Over-Fragmented AI Bullet Bloat | Streaks of bold-lead single-line bullets (`max_bullet_streak`) without prose synthesis. | Synthesize related points into cohesive paragraphs or tighter grouped items. |
 | `DISC005` | Clipped Paratactic Sentence Flatness | Runs of 3+ short, single-clause sentences lacking subordination or opening signposts (`disabled` in `technical` and `terse`). | Combine clipped sentences with subordination or link them with explicit transitions. |
-| `DISC006` | Colloquial Resultative `so` in Formal/Academic Prose | Spoken-register resultative `, so` or sentence-initial `So,` in `formal`, `academic`, and `academic-intl` registers. | Replace colloquial resultative `so` with explicit signposts (`thus`, `therefore`, `consequently`). |
+| `DISC006` | Colloquial Resultative or Bare Purpose `so` in Formal/Academic Prose | Spoken-register resultative `, so`, sentence-initial `So,`, and AST-verified bare clausal purpose `so <NP> <verb>` (without `that` or comma) in `formal`, `academic`, and `academic-intl` registers. | Break casual `, so` or bare purpose `so` clauses into paced sentences linked by explicit consequence signposts (`Consequently,`, `Thus,`, `Therefore,`). |
 | `DISC007` | Register Momentum Decay Across Long Prose | Compares opening-half versus tail-half diagnostic density across 4+ substantive paragraphs (`disabled` in `terse`) to catch long-context drift back into RLHF defaults. | Revise the second half of the draft to maintain the Standard PhEng discipline of the opening paragraphs. |
-| `DISC008` | LLM Trailing Benefit Appendage & Weak Verb Ending | Flags synthetic right-branching benefit tails (`while allowing...`, `, enabling...`, `...so teams can publish faster`, `before deadlines slip`) (`disabled` in `terse`). | Remove trailing benefit appendages and end sentences cleanly on concrete noun phrases or stop at the core fact. |
+| `DISC008` | Compressed LLM Trailing Payoff Clause / Unpaced Consequence | Flags compressed right-branching payoff tails (`while allowing...`, `, enabling...`, `...so teams can publish faster`, `before deadlines slip`, and long-sentence `, which allows/enables/ensures...` consequence tack-ons) (`disabled` in `terse`). | Break compressed trailing clauses into paced consequence sentences (`Consequently,`, `Thus,`, `Therefore,`) or end on a concrete noun phrase. |
 
 ## `PRAG` Family: Pragmatics and Polite Register
 
