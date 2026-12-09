@@ -264,10 +264,29 @@ _PARTICIPIAL_MODIFIERS: frozenset[str] = frozenset(
         "adapted",
         "derived",
         "framed",
+        "prepared",
+        "developed",
+        "created",
+        "proposed",
+        "conducted",
+        "submitted",
+        "approved",
+        "reviewed",
+        "trained",
+        "tested",
+        "selected",
+        "collected",
+        "gathered",
+        "issued",
+        "adopted",
+        "used",
+        "named",
+        "paired",
+        "combined",
     }
 )
 _MODIFIER_PREPOSITIONS: frozenset[str] = frozenset(
-    {"in", "on", "from", "for", "by", "around", "across", "to", "with", "at", "of"}
+    {"in", "on", "from", "for", "by", "around", "across", "to", "with", "at", "of", "during", "under", "through"}
 )
 
 _SINGULAR_DET_OR_POSS: frozenset[str] = frozenset(
@@ -408,7 +427,13 @@ _TRANSITION_ROLE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
-_COORDINATOR_WORDS: frozenset[str] = frozenset({"and", "but", "or", "so", "yet", "nor", "for"})
+_INTRO_PREPOSITIONS: frozenset[str] = frozenset(
+    {
+        "in", "on", "at", "by", "for", "with", "without", "within", "from", "of", "into",
+        "onto", "upon", "under", "over", "through", "between", "among", "about", "across",
+        "against", "around", "beyond", "despite", "toward", "via", "as", "to",
+    }
+)
 _COMMA_SPLICE_PRONOUN_RE = re.compile(
     r",\s+(he|she|it|they|we|i|you|this|that|these|those|there)\s+"
     r"(is|are|was|were|has|have|had|will|would|can|could|may|might|must|should|"
@@ -699,7 +724,7 @@ class RuleBasedSyntaxAnalyzer:
         sentence_class = self._classify_sentence_structure(sentence_text, clauses, all_chains)
         sv_distance = self._compute_sv_distance(sentence_text, base_offset, tokens, clauses)
         opening_role = classify_opening_transition_role(sentence_text)
-        comma_splice = self._detect_comma_splice(sentence_text, base_offset, all_chains)
+        comma_splice = self._detect_comma_splice(sentence_text, base_offset, all_chains, clauses)
 
         return SentenceAnalysis(
             tokens=tuple(tokens),
@@ -789,22 +814,28 @@ class RuleBasedSyntaxAnalyzer:
         sentence_text: str,
         base_offset: int,
         all_chains: tuple[VerbChain, ...],
+        clauses: tuple[Clause, ...] = (),
     ) -> bool:
         if len(all_chains) < 2 or "," not in sentence_text:
             return False
         for m in _COMMA_SPLICE_PRONOUN_RE.finditer(sentence_text):
             comma_abs = base_offset + m.start()
-            # Ensure not inside parentheses.
             prefix = sentence_text[: m.start()]
             if prefix.count("(") > prefix.count(")"):
                 continue
-            # Ensure there is a finite verb chain BEFORE this comma (not an introductory phrase).
             has_prior_verb = any(vc.end <= comma_abs for vc in all_chains)
             if not has_prior_verb:
                 continue
-            # Ensure this isn't a relative clause or subordinator context ("X, which ...", "However, it ...").
             before_clause = prefix.strip().lower()
-            if len(before_clause.split()) <= 3:
+            words_before = before_clause.split()
+            if len(words_before) <= 3:
+                continue
+            # Never flag fronted subordinate or prepositional intro clauses ("Because ..., we ...", "In ..., I ...").
+            if words_before[0] in _INTRO_PREPOSITIONS or any(
+                before_clause.startswith(sub + " ") for sub in SUBORDINATORS
+            ):
+                continue
+            if any(c.start <= comma_abs <= c.end and c.subordinator is not None for c in clauses):
                 continue
             return True
         return False
@@ -975,12 +1006,17 @@ class RuleBasedSyntaxAnalyzer:
                 if i > 0 and tokens[i - 1].lower in DETERMINERS_AND_PREPS:
                     i += 1
                     continue
-                # Skip participial modifier phrases such as "Grounded in ..." or "based on ...".
+                # Skip participial modifier phrases such as "Grounded in ...", "prepared by ...",
+                # or "named <ProperNoun>". Guard against active past verbs after subject pronouns.
                 if (
                     tok.pos_hint == "VBD"
                     and tok.lower in _PARTICIPIAL_MODIFIERS
+                    and (i == 0 or tokens[i - 1].lower not in SUBJECT_PRONOUNS)
                     and i + 1 < n
-                    and tokens[i + 1].lower in _MODIFIER_PREPOSITIONS
+                    and (
+                        tokens[i + 1].lower in _MODIFIER_PREPOSITIONS
+                        or (tok.lower == "named" and tokens[i + 1].text[0].isupper())
+                    )
                 ):
                     i += 1
                     continue

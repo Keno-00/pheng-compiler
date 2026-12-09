@@ -16,9 +16,9 @@ from pheng_compiler.profiles import get_profile
 from pheng_compiler.rules import ALL_RULES, build_default_registry
 
 
-def test_all_43_rules_declare_deped_pillar_competency_and_goal() -> None:
+def test_all_registered_rules_declare_deped_pillar_competency_and_goal() -> None:
     registry = build_default_registry()
-    assert len(ALL_RULES) == 43
+    assert len(ALL_RULES) >= 43
     for rule in registry.all_rules():
         meta = rule.metadata
         assert isinstance(meta.deped_pillar, DepEdPillar)

@@ -511,7 +511,18 @@ class AI004StructuralSlopCadenceRule(Rule):
         stylometry = doc.stylometry if doc.stylometry is not None else analyze_stylometry(doc)
         diagnostics: list[Diagnostic] = []
 
-        if len(stylometry.tricolon_matches) >= 4 and stylometry.tricolon_per_100_words >= 0.65:
+        # Protect clean DepEd parallel 3-item enumerations when no AI rhetorical scaffolding
+        # (antitheses, dramatic colons, or RLHF buzzwords) surrounds them.
+        has_scaffolding = bool(
+            stylometry.antithesis_matches
+            or stylometry.dramatic_colon_matches
+            or stylometry.ai_buzzword_matches
+        )
+        tricolon_overloaded = (
+            len(stylometry.tricolon_matches) >= 5
+            or (len(stylometry.tricolon_matches) >= 4 and has_scaffolding)
+        )
+        if tricolon_overloaded and stylometry.tricolon_per_100_words >= 0.65:
             anchor = stylometry.tricolon_matches[3]
             diagnostics.append(
                 self.make_diagnostic(
