@@ -6,7 +6,7 @@ import re
 from abc import ABC, abstractmethod
 from typing import Iterable
 
-from pheng_compiler.models import Diagnostic, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import DepEdPillar, Diagnostic, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 
@@ -49,6 +49,7 @@ class Rule(ABC):
             matched_text=span.excerpt if matched_text is None else matched_text,
             suggestions=suggestions,
             rule_title=self.metadata.title,
+            deped_pillar=self.metadata.deped_pillar,
         )
 
     def scan_phrase_table(
@@ -106,6 +107,10 @@ class RuleRegistry:
         code = rule.metadata.code
         if not rule.metadata.citations:
             raise ValueError(f"Rule {code} must declare at least one verified citation.")
+        if not rule.metadata.deped_competency or not rule.metadata.deped_goal:
+            raise ValueError(
+                f"Rule {code} must declare non-empty deped_competency and deped_goal."
+            )
         if code in self._rules:
             raise ValueError(f"Duplicate rule code registered: {code}")
         self._rules[code] = rule
@@ -118,3 +123,6 @@ class RuleRegistry:
 
     def by_family(self, family: RuleFamily) -> tuple[Rule, ...]:
         return tuple(r for r in self._rules.values() if r.metadata.family == family)
+
+    def by_pillar(self, pillar: DepEdPillar) -> tuple[Rule, ...]:
+        return tuple(r for r in self._rules.values() if r.metadata.deped_pillar == pillar)

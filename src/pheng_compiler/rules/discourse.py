@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.discourse_ast import analyze_discourse
+from pheng_compiler.models import DepEdPillar, Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule
@@ -152,6 +153,9 @@ class DISC001ImperativeWallRule(Rule):
         ),
         examples_bad=("Check the log. Restart the service. Verify the port.",),
         examples_good=("To isolate the issue, you may start with three quick checks. First, review the log.",),
+        deped_pillar=DepEdPillar.ORGANIZATION,
+        deped_competency="KS2-G4-G6 & SHS Oral Comm: Contextual Lead-In & Transactional Framing",
+        deped_goal="Provide brief contextual framing before issuing consecutive imperative instructions.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -203,32 +207,54 @@ class DISC003SignpostingRule(Rule):
         ),
         examples_bad=("Para 1... Para 2... Para 3... (zero connective signposts)",),
         examples_good=("Para 1... In addition, Para 2... Consequently, Para 3...",),
+        deped_pillar=DepEdPillar.COHERENCE_COHESION,
+        deped_competency="KS3-G8-Q1: Signals of Coherence & Job-Tagged Transition Discipline",
+        deped_goal="Connect multi-paragraph prose with varied, job-accurate transitions while avoiding duplicate back-to-back markers.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
+        diagnostics: list[Diagnostic] = []
         paragraphs = [b for b in doc.blocks if b.kind == "paragraph" and len(b.text.split()) >= 12]
-        if len(paragraphs) < 3:
-            return []
-        has_signpost = any(_SIGNPOST_RE.search(p.text) for p in paragraphs)
-        if not has_signpost:
-            target = paragraphs[1]
-            return [
+        if len(paragraphs) >= 3:
+            has_signpost = any(_SIGNPOST_RE.search(p.text) for p in paragraphs)
+            if not has_signpost:
+                target = paragraphs[1]
+                diagnostics.append(
+                    self.make_diagnostic(
+                        doc=doc,
+                        severity=severity,
+                        start=target.start,
+                        end=min(target.end, target.start + 60),
+                        message=(
+                            f"Multi-paragraph explanation ({len(paragraphs)} paragraphs) lacks explicit "
+                            "discourse signposting."
+                        ),
+                        matched_text=target.text[:60],
+                        suggestions=(
+                            "Introduce transitions such as 'In addition,', 'However,', 'Meanwhile,', or 'Consequently,'.",
+                        ),
+                    )
+                )
+
+        discourse = doc.discourse if doc.discourse is not None else analyze_discourse(doc)
+        for dup_start, dup_end, marker in discourse.duplicate_adjacent_transitions:
+            matched = doc.raw_text[dup_start:dup_end]
+            diagnostics.append(
                 self.make_diagnostic(
                     doc=doc,
                     severity=severity,
-                    start=target.start,
-                    end=min(target.end, target.start + 60),
+                    start=dup_start,
+                    end=dup_end,
                     message=(
-                        f"Multi-paragraph explanation ({len(paragraphs)} paragraphs) lacks explicit "
-                        "discourse signposting."
+                        f"Duplicate back-to-back transition '{marker}' weakens DepEd transition-role variety."
                     ),
-                    matched_text=target.text[:60],
+                    matched_text=matched,
                     suggestions=(
-                        "Introduce transitions such as 'In addition,', 'However,', 'Meanwhile,', or 'Consequently,'.",
+                        "Replace the repeated transition with a distinct marker ('Furthermore,', 'Moreover,') or start a new sub-topic bare.",
                     ),
                 )
-            ]
-        return []
+            )
+        return diagnostics
 
 
 class DISC004BulletBloatRule(Rule):
@@ -252,6 +278,9 @@ class DISC004BulletBloatRule(Rule):
         ),
         examples_bad=("- **Clarity**: ...\\n- **Speed**: ...\\n- **Trust**: ...\\n- **Scale**: ...\\n- **Cost**: ...",),
         examples_good=("Group the core trade-offs into a short synthesizing paragraph followed by at most 3 concise items.",),
+        deped_pillar=DepEdPillar.ORGANIZATION,
+        deped_competency="SHS RWS Q1: Organization & Connected Discourse Synthesis",
+        deped_goal="Synthesize related points into cohesive paragraphs rather than over-fragmented bold-lead bullet streaks.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -321,6 +350,9 @@ class DISC005ParatacticFlatnessRule(Rule):
         ),
         examples_bad=("The check ran cleanly. It updated the log. The report is ready.",),
         examples_good=("After the check ran cleanly and updated the log, the report is now ready.",),
+        deped_pillar=DepEdPillar.COHERENCE_COHESION,
+        deped_competency="KS2-G4-G6: Sentence Combining, Subordination & Logical Cohesion",
+        deped_goal="Combine clipped single-clause sentences through subordination or explicit transitions.",
     )
 
     def _is_clipped_sentence(self, sent, max_words: int = 12) -> bool:
@@ -422,6 +454,9 @@ class DISC006ColloquialResultativeSoRule(Rule):
             "The data were incomplete. Consequently, the panel postponed the review.",
             "Findings override heuristics. Consequently, formal markers remain protected.",
         ),
+        deped_pillar=DepEdPillar.COHERENCE_COHESION,
+        deped_competency="KS3-G7-G8 & SHS EAPP: Paced Cause-and-Effect Cohesion",
+        deped_goal="Separate causes and consequences cleanly using paced signposts ('Consequently,', 'Thus,') or explicit 'so that'.",
     )
 
     def _find_bare_clausal_so_spans(self, sent) -> list[tuple[int, int]]:
@@ -555,6 +590,9 @@ class DISC007MomentumDecayRule(Rule):
         ),
         examples_bad=("Clean PhEng paragraphs 1-2 followed by AI clichés and calques in paragraphs 3-4.",),
         examples_good=("Consistent Standard PhEng register, transitions, and clarity from opening through conclusion.",),
+        deped_pillar=DepEdPillar.ORGANIZATION,
+        deped_competency="SHS RWS: Multi-Paragraph Structural Discipline & Register Stability",
+        deped_goal="Sustain consistent Standard Philippine English organization and clarity from opening through conclusion.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -674,6 +712,9 @@ class DISC008TrailingBenefitTailRule(Rule):
             "Create+ drafts media pitches in one shared workspace. Consequently, communications teams meet tighter publication schedules.",
             "Regular check-ins build trust across time zones. As a result, engineers report technical blockers ahead of project deadlines.",
         ),
+        deped_pillar=DepEdPillar.COHERENCE_COHESION,
+        deped_competency="KS3-G7-G8 & SHS RWS: Paced Consequence & Concrete Nominal End-Weight",
+        deped_goal="Present consequences in paced standalone sentences or concrete noun phrases rather than trailing participial/payoff tails.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -783,6 +824,9 @@ class DISC009UnpackedClarityRule(Rule):
             "This study introduces a deterministic prose compiler that runs with zero external dependencies and scores style against a calibrated corpus.",
             "The seven families are AI, PUR, DISC, PRAG, LEX, TENSE, and ACAD. Every rule in the registry must declare a published source.",
         ),
+        deped_pillar=DepEdPillar.ORGANIZATION,
+        deped_competency="KS2-G4 & SHS RWS: Sentence Unity (S-TV-DO/S-LV-C), Unpacked Clarity & Lexical Reiteration",
+        deped_goal="Keep one communicative job per sentence, unpack dense pre-modifiers post-nominally, and carry nouns forward via lexical reiteration.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:

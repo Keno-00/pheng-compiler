@@ -34,7 +34,7 @@ def test_chatgpt_remote_work_catches_en_dash_bold_bullets() -> None:
     assert "DISC004" in codes
 
 
-def test_chatgpt_thesis_discussion_catches_ai001_filler_and_tense() -> None:
+def test_chatgpt_thesis_discussion_catches_ai001_filler_and_preserves_parallel_present() -> None:
     sample = (
         "The findings suggest that AI tools play an important role in helping college students "
         "improve their essay-writing skills. These tools allow students to express ideas clearly "
@@ -45,7 +45,8 @@ def test_chatgpt_thesis_discussion_catches_ai001_filler_and_tense() -> None:
     codes = {d.code for d in res.diagnostics}
     assert res.passed is False
     assert "AI001" in codes
-    assert "TENSE001" in codes
+    # Timeless present-tense DepEd parallel exposition must not require artificial 'has already' padding.
+    assert "TENSE001" not in codes
 
 
 def test_chatgpt_journal_flood_catches_highlights_the_importance_of() -> None:

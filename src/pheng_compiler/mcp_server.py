@@ -7,12 +7,12 @@ import sys
 from typing import Any, TextIO
 
 from pheng_compiler.compiler import PhengCompiler
-from pheng_compiler.models import ProfileName, RuleFamily
+from pheng_compiler.models import DepEdPillar, ProfileName, RuleFamily
 from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brief
 from pheng_compiler.session import CompileSession
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "pheng-compiler", "version": "0.12.0"}
+SERVER_INFO = {"name": "pheng-compiler", "version": "0.13.0"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -84,6 +84,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": [f.value for f in RuleFamily],
                     "description": "Optional rule family filter (AI, PUR, DISC, PRAG, LEX, TENSE, ACAD).",
+                },
+                "pillar": {
+                    "type": "string",
+                    "enum": [p.value for p in DepEdPillar],
+                    "description": "Optional DepEd Well-Written Text pillar filter (organization, coherence_cohesion, language_use, mechanics).",
                 },
                 "profile": {
                     "type": "string",
@@ -213,6 +218,7 @@ class PhengMcpServer:
         if tool_name == "list_rules":
             rows = self.compiler.list_rules(
                 family=arguments.get("family"),
+                pillar=arguments.get("pillar"),
                 profile=arguments.get("profile", ProfileName.GENERAL.value),
             )
             payload = {"rules": rows}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from pheng_compiler.models import ProfileName, Severity
+from pheng_compiler.models import JoosSpeechStyle, ProfileName, Severity
 
 _NON_ACADEMIC_OVERRIDES: dict[str, Severity | None] = {
     "ACAD001": None,
@@ -25,6 +25,8 @@ class ProfileConfig:
     max_imperative_ratio: float = 0.45
     min_sentence_len_for_anchor: int = 26
     max_bullet_streak: int = 5
+    joos_style: JoosSpeechStyle = JoosSpeechStyle.CONSULTATIVE
+    matatag_text_type: str = "Informational / Transactional"
 
     def resolve_severity(self, rule_code: str, default: Severity) -> Severity | None:
         """Return effective severity for rule_code, or None if disabled in this profile."""
@@ -48,6 +50,8 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         max_imperative_ratio=0.45,
         min_sentence_len_for_anchor=26,
         max_bullet_streak=5,
+        joos_style=JoosSpeechStyle.CONSULTATIVE,
+        matatag_text_type="Informational & Conversational Advisory",
     ),
     ProfileName.FORMAL: ProfileConfig(
         name=ProfileName.FORMAL,
@@ -68,6 +72,8 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         max_imperative_ratio=0.30,
         min_sentence_len_for_anchor=24,
         max_bullet_streak=4,
+        joos_style=JoosSpeechStyle.FORMAL,
+        matatag_text_type="Transactional (Official Correspondence & Advisories)",
     ),
     ProfileName.TECHNICAL: ProfileConfig(
         name=ProfileName.TECHNICAL,
@@ -88,6 +94,8 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         max_imperative_ratio=0.75,
         min_sentence_len_for_anchor=32,
         max_bullet_streak=7,
+        joos_style=JoosSpeechStyle.CONSULTATIVE,
+        matatag_text_type="Transactional / Procedural & Technical",
     ),
     ProfileName.ACADEMIC: ProfileConfig(
         name=ProfileName.ACADEMIC,
@@ -111,6 +119,8 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         max_imperative_ratio=0.20,
         min_sentence_len_for_anchor=24,
         max_bullet_streak=3,
+        joos_style=JoosSpeechStyle.FORMAL,
+        matatag_text_type="Informational (Academic / SHS & University Thesis)",
     ),
     ProfileName.ACADEMIC_INTL: ProfileConfig(
         name=ProfileName.ACADEMIC_INTL,
@@ -141,6 +151,8 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         max_imperative_ratio=0.20,
         min_sentence_len_for_anchor=24,
         max_bullet_streak=3,
+        joos_style=JoosSpeechStyle.FORMAL,
+        matatag_text_type="Informational (International Peer-Reviewed Academic)",
     ),
     ProfileName.TERSE: ProfileConfig(
         name=ProfileName.TERSE,
@@ -172,6 +184,8 @@ PROFILES: dict[ProfileName, ProfileConfig] = {
         max_imperative_ratio=1.0,
         min_sentence_len_for_anchor=40,
         max_bullet_streak=20,
+        joos_style=JoosSpeechStyle.FROZEN,
+        matatag_text_type="Transactional (UI Microcopy, Notices & Slides)",
     ),
 }
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import DepEdPillar, Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -78,6 +78,9 @@ class PRAG001BrusqueDirectiveRule(Rule):
         ),
         examples_bad=("Obviously, you failed to check the logs. Simply run the reset.",),
         examples_good=("It appears the logs were not checked yet. Please run the reset to verify.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS Oral Comm (Joos Consultative Style): Constructive Politeness & Communicative Strategies",
+        deped_goal="Give instructions and feedback with courteous, constructive Standard Philippine English framing.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -109,6 +112,9 @@ class PRAG003CasualContractionRule(Rule):
         ),
         examples_bad=("We don't recommend this approach because it won't scale.",),
         examples_good=("We do not recommend this approach because it will not scale.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS Oral Comm (Joos Formal Style) & EAPP: Formal Written Diction",
+        deped_goal="Expand informal contractions to full standard forms in formal and academic registers.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -151,6 +157,9 @@ class PRAG004AbruptClosingRule(Rule):
         ),
         examples_bad=("...That completes the memorandum. (ends abruptly)",),
         examples_good=("...Please let me know if you have any questions regarding this memorandum.",),
+        deped_pillar=DepEdPillar.ORGANIZATION,
+        deped_competency="SHS RWS Q2: Professional Correspondence Structure & Courteous Closure",
+        deped_goal="Close multi-paragraph formal correspondence and advisories with a concise, courteous closing line.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -205,6 +214,9 @@ class PRAG005PolitenessPleonasmAndArchaismRule(Rule):
         ),
         examples_bad=("Kindly please review the aforementioned memo herewith as per our email.",),
         examples_good=("Please review the attached memo mentioned earlier according to our email.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS RWS & Oral Comm: Concise Modern Formal Register",
+        deped_goal="Use one crisp courtesy marker and modern Standard Philippine English phrasing instead of stacked archaisms.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:

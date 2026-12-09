@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import DepEdPillar, Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -356,6 +356,9 @@ class AI001ClicheDetoxRule(Rule):
         ),
         examples_bad=("Let's delve into the rich tapestry of this policy.",),
         examples_good=("Let us examine how this policy works in practice.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="KS3-G7-G10 & SHS RWS: Language Use (Directness, Precision & Concrete Expression)",
+        deped_goal="State mechanisms and claims directly with concrete vocabulary rather than Western stock hype or filler.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -390,6 +393,9 @@ class AI002RhetoricalContrastRule(Rule):
         ),
         examples_bad=("The missing piece is not another word list—it is inter-sentence cohesion.",),
         examples_good=("The missing piece is inter-sentence cohesion and clause subordination.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS RWS Q2 & EAPP: Critical Reading, Assertions & Counterclaims",
+        deped_goal="Present direct, evidence-grounded claims without staged negative parallelisms or unprompted phantom foils.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -436,6 +442,9 @@ class AI003BritishSpellingRule(Rule):
         ),
         examples_bad=("Please organise the colour palette for the programme.",),
         examples_good=("Please organize the color palette for the program.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-SHS RWS: Mechanics (Standard Philippine English Orthography)",
+        deped_goal="Apply American-aligned Standard Philippine English spelling consistently.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -493,6 +502,9 @@ class AI004StructuralSlopCadenceRule(Rule):
         examples_good=(
             "Our method evaluates each layer systematically to determine whether the overhead is justified.",
         ),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="KS3-G9-G10 & SHS RWS: Sentence Variety & Authentic Parallelism",
+        deped_goal="Vary clause rhythm naturally instead of clustering symmetrical tricolons, binary antitheses, or dramatic colons.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -593,6 +605,9 @@ class AI005DistributionalDriftRule(Rule):
         examples_good=(
             "The framework pairs deterministic parsing with explicit corpus citations. Consequently, writers verify each rule directly against primary references.",
         ),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="KS2-G5-G6 & SHS RWS: Sentence Fluency & Concrete Vocabulary",
+        deped_goal="Maintain varied sentence lengths, distinct openers, and concrete Standard Philippine English diction.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -703,6 +718,9 @@ class AI006ShallowPatchRule(Rule):
         ),
         examples_bad=("Can a quantum volume representation actually carry its own weight? (after failing 'earn its keep')",),
         examples_good=("This study evaluates the circuit overhead and scalability of a 3D quantum volume representation.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS EAPP Q1: Summarizing, Paraphrasing & Structural Revision Integrity",
+        deped_goal="Revise flagged sentences structurally from first principles rather than swapping surface synonyms.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -749,6 +767,9 @@ class AI007CorpusVoiceDriftRule(Rule):
         examples_good=(
             "Under current deployment constraints, deterministic validation reduces release defects across regional teams.",
         ),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS RWS & CHED Purposive Communication: Holistic Philippine English Voice Alignment",
+        deped_goal="Write in authentic Philippine English cadence with concrete noun endings, explicit transitions, and zero AI padding.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:

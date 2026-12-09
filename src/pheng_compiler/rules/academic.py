@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import DepEdPillar, Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -202,6 +202,9 @@ class ACAD001OverBoosterRule(Rule):
         ),
         examples_bad=("The survey undeniably proves that the intervention 100% confirms our claim.",),
         examples_good=("The survey findings strongly suggest that the intervention supports our hypothesis.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS EAPP & Practical Research: Balanced Academic Stance & Hedging",
+        deped_goal="Calibrate empirical claims with measured scholarly hedges rather than dogmatic boosters.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -243,6 +246,9 @@ class ACAD002InformalityLeakageRule(Rule):
         ),
         examples_bad=("Basically, a lot of respondents had huge gains! And you can see why, etc.",),
         examples_good=("Primarily, numerous respondents exhibited substantial gains across the measured criteria.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS EAPP & RWS: Formal Academic Register & Objective Tone",
+        deped_goal="Maintain formal academic register free of colloquial fillers, conversational pronouns, exclamation marks, or unattended demonstratives.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -380,6 +386,9 @@ class ACAD003LocalizedThesisLexicogrammarRule(Rule):
         ),
         examples_bad=("Majority of respondents rated the framework wherein the researcher tested items.",),
         examples_good=("The majority of respondents rated the framework in which this study tested items.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS Practical Research vs. CHED Purposive Communication: Local Thesis vs. International Venue Lexicogrammar",
+        deped_goal="Honor Philippine thesis style locally while adapting 'wherein', 'the researcher', and 'majority of' for international journals.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -440,6 +449,9 @@ class ACAD004MandativeSubjunctiveRule(Rule):
         ),
         examples_bad=("It is essential that the office should revise or submits the rubric.",),
         examples_good=("It is essential that the office revise and submit the rubric.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS3-G8-G9 & SHS EAPP: Mood, Modality & Bare Mandative Subjunctive",
+        deped_goal="Use the bare mandative subjunctive inside recommendation and requirement 'that'-clauses.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -578,6 +590,9 @@ class ACAD005LocalizedFalseFriendsIntlRule(Rule):
         ),
         examples_bad=("Participants taking up masteral degrees filled up a survey based from local norms.",),
         examples_good=("Participants pursuing master's degrees completed a survey based on local norms.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="CHED Purposive Communication (World Englishes): International Lexical Intelligibility",
+        deped_goal="Adapt localized Philippine lexical items cleanly when addressing international peer-reviewed readerships.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:

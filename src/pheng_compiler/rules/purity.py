@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import DepEdPillar, Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -128,6 +128,9 @@ class PUR001TagalogParticleRule(Rule):
         citations=_PUR_LINGUISTIC_CITATIONS,
         examples_bad=("Kindly wait muna while I check your request po.",),
         examples_good=("Please wait for the meantime while I review your request.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS Oral Comm (Joos Formal/Consultative) & CHED Purposive Communication: Monolingual Standard Register",
+        deped_goal="Express Filipino pragmatic nuances through crisp Standard English periphrasis rather than Tagalog enclitics.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -197,6 +200,9 @@ class PUR002CodeSwitchingLexemeRule(Rule):
         citations=_PUR_LINGUISTIC_CITATIONS,
         examples_bad=("Salamat for sharing the update, pero we still need the revised file.",),
         examples_good=("Thank you for sharing the update; however, we still need the revised file.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="DepEd K-12/MATATAG & SHS Oral Comm: Register Consistency in Standard English",
+        deped_goal="Maintain monolingual Standard Philippine English vocabulary without code-switching.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -228,6 +234,9 @@ class PUR003StereotypicalOpenerRule(Rule):
         ),
         examples_bad=("Mabuhay! As a Filipino, you know how hard traffic is.",),
         examples_good=("Good day. Commuting delays can make scheduling difficult, so here is a practical approach.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="DepEd MATATAG Big Idea 3 & CHED Purposive Communication: Culturally Grounded, Non-Stereotypical Framing",
+        deped_goal="Address Filipino readers with natural, respectful professionalism without patronizing cultural tropes.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:

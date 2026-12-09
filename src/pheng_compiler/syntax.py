@@ -52,6 +52,10 @@ class SentenceAnalysis:
     clauses: tuple[Clause, ...]
     verb_chains: tuple[VerbChain, ...]
     is_imperative_opening: bool
+    sentence_class: str = "simple"
+    subject_verb_distance: int = 0
+    opening_transition_role: str = "bare"
+    has_comma_splice: bool = False
 
 
 class SyntaxAnalyzer(Protocol):
@@ -171,48 +175,48 @@ IRREGULAR_PARTICIPLE: frozenset[str] = frozenset(
 COMMON_BASE_VERBS: frozenset[str] = frozenset(
     {
         "accept", "add", "adjust", "adopt", "advise", "allow", "analyze", "anchor", "apply",
-        "approve", "arrange", "ask", "assign", "assist", "attach", "attempt", "attend",
+        "approve", "arrange", "ask", "assess", "assign", "assist", "attach", "attempt", "attend",
         "avail", "avoid", "balance", "begin", "bring", "build", "buy", "call", "cancel", "change",
-        "check", "choose", "clarify", "clean", "click", "close", "collect", "combine",
-        "come", "compare", "complete", "confirm", "connect", "consider", "construct",
-        "contact", "continue", "contribute", "convert", "coordinate", "copy", "correct",
+        "check", "choose", "cite", "clarify", "classify", "clean", "click", "close", "collect", "combine",
+        "come", "compare", "complete", "compose", "conclude", "confirm", "connect", "consider", "construct",
+        "contact", "continue", "contrast", "contribute", "convert", "coordinate", "copy", "correct",
         "create", "cut", "decide", "declare", "decrease", "define", "delete", "deliver",
-        "deploy", "describe", "design", "determine", "develop", "discuss", "display",
-        "distribute", "divide", "download", "draft", "draw", "drive", "drop", "edit",
-        "eliminate", "enable", "encourage", "end", "ensure", "enter", "establish",
-        "evaluate", "examine", "exchange", "execute", "expand", "expect", "explain",
-        "explore", "export", "expose", "extend", "extract", "fail", "file", "fill", "finalize",
-        "find", "finish", "fix", "focus", "follow", "forget", "form", "format",
-        "forward", "frame", "front", "gather", "generate", "get", "give", "go", "grant", "grow",
-        "handle", "hear", "help", "hide", "highlight", "hold", "honor", "identify", "ignore",
-        "implement", "import", "improve", "include", "increase", "indicate", "inform",
-        "initiate", "input", "insert", "inspect", "install", "integrate", "interpret",
-        "introduce", "investigate", "invite", "issue", "join", "keep", "know", "launch",
-        "lead", "learn", "leave", "let", "limit", "link", "list", "load", "locate",
-        "log", "look", "lose", "maintain", "make", "manage", "map", "mark", "match",
-        "measure", "meet", "mention", "merge", "migrate", "minimize", "modify",
-        "monitor", "move", "name", "navigate", "need", "note", "notify", "obtain",
-        "offer", "open", "operate", "optimize", "order", "organize", "outline",
-        "output", "override", "pack", "pair", "parse", "pass", "pay", "perform", "permit",
-        "pick", "place", "plan", "play", "point", "post", "prepare", "present",
-        "prevent", "print", "proceed", "process", "produce", "provide", "publish",
-        "pull", "push", "put", "query", "raise", "reach", "read", "realize", "receive",
-        "recognize", "recommend", "record", "recover", "reduce", "refer", "reflect",
-        "refresh", "register", "reject", "release", "rely", "remain", "remember",
-        "remove", "rename", "render", "repair", "repeat", "replace", "reply", "report",
+        "demonstrate", "deploy", "describe", "design", "determine", "develop", "differentiate",
+        "discuss", "display", "distinguish", "distribute", "divide", "download", "draft", "draw",
+        "drive", "drop", "edit", "eliminate", "embody", "emit", "emphasize", "enable", "encourage",
+        "end", "ensure", "enter", "establish", "evaluate", "examine", "exchange", "execute",
+        "expand", "expect", "explain", "explore", "export", "expose", "extend", "extract",
+        "fail", "file", "fill", "finalize", "find", "finish", "fix", "focus", "follow", "forget",
+        "form", "format", "forward", "frame", "front", "gather", "generate", "get", "give", "go",
+        "grant", "grow", "guide", "handle", "hear", "help", "hide", "highlight", "hold", "honor",
+        "identify", "ignore", "illustrate", "implement", "import", "improve", "include", "increase",
+        "indicate", "infer", "inform", "initiate", "input", "insert", "inspect", "install",
+        "integrate", "interpret", "introduce", "investigate", "invite", "issue", "join", "justify",
+        "keep", "know", "launch", "lead", "learn", "leave", "let", "limit", "link", "list", "load",
+        "locate", "log", "look", "lose", "maintain", "make", "manage", "map", "mark", "mask",
+        "match", "measure", "meet", "mention", "merge", "migrate", "minimize", "modify",
+        "monitor", "move", "name", "narrate", "navigate", "need", "note", "notify", "obtain",
+        "offer", "open", "operate", "optimize", "order", "organize", "outline", "output",
+        "override", "pack", "pair", "parse", "pass", "pay", "perform", "permit", "persuade",
+        "pick", "place", "plan", "play", "point", "post", "prepare", "present", "prevent", "print",
+        "proceed", "process", "produce", "promote", "prove", "provide", "publish", "pull", "push",
+        "put", "query", "quote", "raise", "rank", "reach", "read", "realize", "receive",
+        "recognize", "recommend", "record", "recover", "reduce", "refer", "reflect", "refresh",
+        "register", "reiterate", "reject", "release", "rely", "remain", "remember", "remove",
+        "rename", "render", "repair", "repeat", "replace", "reply", "report", "represent",
         "request", "require", "reserve", "reset", "resolve", "respond", "restart", "restore",
-        "restrict", "result", "resume", "retain", "return", "review", "revise",
-        "rewrite", "rise", "run", "save", "say", "scale", "scan", "schedule", "search",
-        "see", "seek", "select", "sell", "send", "separate", "serve", "set", "settle",
-        "share", "shift", "show", "shut", "sign", "simplify", "skip", "soften", "solve", "sort",
-        "speak", "specify", "spend", "split", "stand", "start", "state", "stay",
-        "step", "stop", "store", "strengthen", "submit", "succeed", "suggest",
-        "summarize", "supply", "support", "switch", "sync", "take", "talk", "target",
-        "teach", "tell", "test", "thank", "think", "throw", "track", "transfer",
-        "transform", "transition", "translate", "transmit", "treat", "trigger", "try",
-        "turn", "understand", "undo", "unify", "unlock", "unpack", "update", "upgrade",
-        "upload", "use", "validate", "vary", "verify", "view", "visit", "wait", "walk", "want",
-        "warn", "watch", "wear", "win", "withdraw", "work", "write",
+        "restrict", "result", "resume", "retain", "return", "review", "revise", "rewrite", "rise",
+        "run", "save", "say", "scale", "scan", "schedule", "search", "see", "seek", "select",
+        "sell", "send", "separate", "serve", "set", "settle", "shape", "share", "shift", "show",
+        "shut", "sign", "signal", "simplify", "skip", "soften", "solve", "sort", "speak",
+        "specify", "spend", "split", "stand", "start", "state", "stay", "step", "stop", "store",
+        "strengthen", "structure", "submit", "succeed", "suggest", "summarize", "supply", "support",
+        "switch", "sync", "synthesize", "take", "talk", "target", "teach", "tell", "test", "thank",
+        "think", "throw", "trace", "track", "transfer", "transform", "transition", "translate",
+        "transmit", "treat", "trigger", "try", "turn", "understand", "undo", "unify", "unlock",
+        "unpack", "update", "upgrade", "upload", "use", "validate", "vary", "verify", "view",
+        "visit", "wait", "walk", "want", "warn", "watch", "wear", "win", "withdraw", "work",
+        "write",
     }
 )
 
@@ -338,6 +342,89 @@ _ADJ_LIKE_SUFFIXES: tuple[str, ...] = (
 
 SUBJECT_PRONOUNS: frozenset[str] = frozenset({"i", "you", "he", "she", "it", "we", "they"})
 
+_TRANSITION_ROLE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "sequence",
+        re.compile(
+            r"^(?:to\s+begin\s+with|first(?:ly)?|second(?:ly)?|third(?:ly)?|next|then|"
+            r"finally|subsequently|meanwhile|in\s+the\s+meantime|earlier|afterwards?|"
+            r"eventually|initially|ultimately)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "additive",
+        re.compile(
+            r"^(?:additionally|in\s+addition|furthermore|moreover|besides|similarly|likewise|also)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "contrastive",
+        re.compile(
+            r"^(?:however|nevertheless|nonetheless|conversely|in\s+contrast|"
+            r"on\s+the\s+other\s+hand|on\s+the\s+contrary|instead|otherwise)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "resultative",
+        re.compile(
+            r"^(?:consequently|therefore|thus|accordingly|hence|as\s+a\s+result|"
+            r"for\s+this\s+reason)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "exemplifying",
+        re.compile(
+            r"^(?:for\s+example|for\s+instance|specifically|in\s+particular|notably|"
+            r"to\s+illustrate|namely)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "concessive",
+        re.compile(
+            r"^(?:admittedly|granted\s+that|although|even\s+though|though|even\s+if|"
+            r"despite|in\s+spite\s+of)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "emphatic",
+        re.compile(
+            r"^(?:indeed|certainly|crucially|importantly|"
+            r"it\s+is\s+(?:important|worth)\s+(?:to\s+note|noting)\s+that)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "summary",
+        re.compile(
+            r"^(?:in\s+conclusion|to\s+summarize|in\s+summary|overall|altogether)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+_COORDINATOR_WORDS: frozenset[str] = frozenset({"and", "but", "or", "so", "yet", "nor", "for"})
+_COMMA_SPLICE_PRONOUN_RE = re.compile(
+    r",\s+(he|she|it|they|we|i|you|this|that|these|those|there)\s+"
+    r"(is|are|was|were|has|have|had|will|would|can|could|may|might|must|should|"
+    r"do|does|did|[a-z]{3,}(?:s|ed))\b",
+    re.IGNORECASE,
+)
+
+
+def classify_opening_transition_role(sentence_text: str) -> str:
+    """Classify the DepEd Grade 8/SHS logical role of a sentence's opening connector."""
+    stripped = sentence_text.lstrip()
+    for role, pattern in _TRANSITION_ROLE_PATTERNS:
+        if pattern.match(stripped):
+            return role
+    return "bare"
+
 
 def _is_past_form(word: str) -> bool:
     if word in IRREGULAR_PAST:
@@ -362,10 +449,12 @@ def _is_ing_form(word: str) -> bool:
 
 
 def _is_present_verb_form(word: str, prev_lower: str | None) -> bool:
-    if word in ALL_AUX or word in DETERMINERS_AND_PREPS or word in NON_VERB_ED_ING:
+    if word in ALL_AUX or word in DETERMINERS_AND_PREPS:
         return False
     if word in COMMON_BASE_VERBS:
         return prev_lower not in {"the", "a", "an", "this", "that", "these", "those", "my", "your", "our", "their"}
+    if word in NON_VERB_ED_ING:
+        return False
     if word.endswith("s") and not word.endswith(("ss", "us", "is", "ous", "ics")):
         stem = word[:-1]
         if stem in COMMON_BASE_VERBS:
@@ -581,16 +670,144 @@ class RuleBasedSyntaxAnalyzer:
                     is_finite=False,
                 )
 
+        # Disambiguate gerunds and infinitives (non-finite verbals, DepEd G8-G9) before clause extraction.
+        for idx, tok in enumerate(tokens):
+            prev = tokens[idx - 1] if idx > 0 else None
+            if tok.pos_hint == "VBP" and prev is not None and prev.lower == "to":
+                tokens[idx] = Token(
+                    text=tok.text,
+                    lower=tok.lower,
+                    start=tok.start,
+                    end=tok.end,
+                    pos_hint=tok.pos_hint,
+                    is_finite=False,
+                )
+            elif tok.pos_hint == "VBG":
+                if prev is None or prev.lower in DETERMINERS_AND_PREPS or prev.lower in _SINGULAR_DET_OR_POSS:
+                    tokens[idx] = Token(
+                        text=tok.text,
+                        lower=tok.lower,
+                        start=tok.start,
+                        end=tok.end,
+                        pos_hint="VBG",
+                        is_finite=False,
+                    )
+
         clauses = self._extract_clauses(sentence_text, base_offset, tokens)
         all_chains = tuple(chain for clause in clauses for chain in clause.verb_chains)
         is_imperative = self._detect_imperative_opening(tokens)
+        sentence_class = self._classify_sentence_structure(sentence_text, clauses, all_chains)
+        sv_distance = self._compute_sv_distance(sentence_text, base_offset, tokens, clauses)
+        opening_role = classify_opening_transition_role(sentence_text)
+        comma_splice = self._detect_comma_splice(sentence_text, base_offset, all_chains)
 
         return SentenceAnalysis(
             tokens=tuple(tokens),
             clauses=clauses,
             verb_chains=all_chains,
             is_imperative_opening=is_imperative,
+            sentence_class=sentence_class,
+            subject_verb_distance=sv_distance,
+            opening_transition_role=opening_role,
+            has_comma_splice=comma_splice,
         )
+
+    def _classify_sentence_structure(
+        self,
+        sentence_text: str,
+        clauses: tuple[Clause, ...],
+        all_chains: tuple[VerbChain, ...],
+    ) -> str:
+        if not all_chains:
+            return "fragment"
+        if len(clauses) == 1:
+            if clauses[0].subordinator is not None:
+                return "fragment"
+            return "simple"
+        has_sub = any(c.subordinator is not None for c in clauses)
+        coord_clauses = [c for c in clauses if c.subordinator is None and c.verb_chains]
+        has_coord = len(coord_clauses) >= 2 or ";" in sentence_text
+        if has_sub and has_coord:
+            return "compound_complex"
+        if has_sub:
+            return "complex"
+        if has_coord:
+            return "compound"
+        return "simple"
+
+    def _compute_sv_distance(
+        self,
+        sentence_text: str,
+        base_offset: int,
+        tokens: list[Token],
+        clauses: tuple[Clause, ...],
+    ) -> int:
+        if not clauses:
+            return 0
+        main_clause = next((c for c in clauses if c.subordinator is None and c.verb_chains), None)
+        if main_clause is None:
+            main_clause = next((c for c in clauses if c.verb_chains), None)
+        if main_clause is None or not main_clause.verb_chains:
+            return 0
+        first_vc = main_clause.verb_chains[0]
+        # Skip leading comma-delimited introductory phrase / signpost that has no verb chain before comma.
+        scan_start = main_clause.start
+        c_rel_text = main_clause.text
+        comma_pos = c_rel_text.find(",")
+        if comma_pos != -1:
+            comma_abs = main_clause.start + comma_pos
+            if comma_abs < first_vc.start:
+                # Only skip introductory phrase if it precedes the main verb (e.g., "However, ...", "In this study, ...").
+                prefix_words = [
+                    t
+                    for t in tokens
+                    if main_clause.start <= t.start < comma_abs and t.text and t.text[0].isalpha()
+                ]
+                if 1 <= len(prefix_words) <= 8:
+                    scan_start = comma_abs + 1
+        paren_depth = 0
+        dist = 0
+        for tok in tokens:
+            if tok.start < scan_start:
+                continue
+            if tok.start >= first_vc.start:
+                break
+            if tok.text == "(":
+                paren_depth += 1
+                continue
+            if tok.text == ")":
+                paren_depth = max(0, paren_depth - 1)
+                continue
+            if paren_depth > 0:
+                continue
+            if tok.text and tok.text[0].isalnum():
+                dist += 1
+        return dist
+
+    def _detect_comma_splice(
+        self,
+        sentence_text: str,
+        base_offset: int,
+        all_chains: tuple[VerbChain, ...],
+    ) -> bool:
+        if len(all_chains) < 2 or "," not in sentence_text:
+            return False
+        for m in _COMMA_SPLICE_PRONOUN_RE.finditer(sentence_text):
+            comma_abs = base_offset + m.start()
+            # Ensure not inside parentheses.
+            prefix = sentence_text[: m.start()]
+            if prefix.count("(") > prefix.count(")"):
+                continue
+            # Ensure there is a finite verb chain BEFORE this comma (not an introductory phrase).
+            has_prior_verb = any(vc.end <= comma_abs for vc in all_chains)
+            if not has_prior_verb:
+                continue
+            # Ensure this isn't a relative clause or subordinator context ("X, which ...", "However, it ...").
+            before_clause = prefix.strip().lower()
+            if len(before_clause.split()) <= 3:
+                continue
+            return True
+        return False
 
     def _extract_clauses(
         self,
@@ -624,6 +841,29 @@ class RuleBasedSyntaxAnalyzer:
             c_tokens = [t for t in tokens if t.start >= c_start and t.end <= c_end]
             sub = self._detect_subordinator(stripped)
             chains = self._extract_verb_chains(stripped, c_tokens, tokens)
+
+            # Split fronted subordinate clause at the comma following its verb chain ("Because X, Y.")
+            if sub is not None and len(chains) >= 2 and "," in stripped:
+                first_vc_end_rel = chains[0].end - c_start
+                comma_rel = stripped.find(",", max(0, first_vc_end_rel))
+                if comma_rel != -1 and stripped[:comma_rel].count("(") == stripped[:comma_rel].count(")"):
+                    left_text = stripped[:comma_rel].strip(" \t\r\n,;")
+                    right_raw = stripped[comma_rel + 1 :]
+                    right_text = right_raw.strip(" \t\r\n,;")
+                    if left_text and right_text:
+                        l_end = c_start + len(left_text)
+                        r_lead = len(right_raw) - len(right_raw.lstrip(" \t\r\n,;"))
+                        r_start = c_start + comma_rel + 1 + r_lead
+                        r_end = r_start + len(right_text)
+                        l_toks = [t for t in c_tokens if t.start >= c_start and t.end <= l_end]
+                        r_toks = [t for t in c_tokens if t.start >= r_start and t.end <= r_end]
+                        l_chains = self._extract_verb_chains(left_text, l_toks, tokens)
+                        r_chains = self._extract_verb_chains(right_text, r_toks, tokens)
+                        if l_chains and r_chains:
+                            clauses.append(Clause(text=left_text, start=c_start, end=l_end, subordinator=sub, verb_chains=l_chains))
+                            clauses.append(Clause(text=right_text, start=r_start, end=r_end, subordinator=self._detect_subordinator(right_text), verb_chains=r_chains))
+                            continue
+
             clauses.append(
                 Clause(
                     text=stripped,
@@ -844,6 +1084,10 @@ class SpacySyntaxAnalyzer:
             clauses=fallback.clauses,
             verb_chains=fallback.verb_chains,
             is_imperative_opening=is_imp,
+            sentence_class=fallback.sentence_class,
+            subject_verb_distance=fallback.subject_verb_distance,
+            opening_transition_role=fallback.opening_transition_role,
+            has_comma_splice=fallback.has_comma_splice,
         )
 
 

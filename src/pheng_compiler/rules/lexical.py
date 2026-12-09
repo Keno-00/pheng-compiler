@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import DepEdPillar, Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -244,6 +244,9 @@ class LEX002UnitLocaleRule(Rule):
         ),
         examples_bad=("The session starts at 9:00 AM EST when temperatures reach 85 Fahrenheit.",),
         examples_good=("The session starts at 9:00 AM EST (10:00 PM PHT) when temperatures reach 29 °C.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="SHS RWS Mechanics & Philippine Statutory Standards (RA 10535 / BP Blg. 8)",
+        deped_goal="Contextualize foreign timezones and imperial units with Philippine Standard Time (PHT/UTC+8) and metric equivalents.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -304,6 +307,9 @@ class LEX003CorporateWordinessRule(Rule):
         citations=_LEX_CORPUS_CITATIONS,
         examples_bad=("At this point in time, you can utilize this form with regards to your claim.",),
         examples_good=("Currently, you can use this form regarding your claim.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="SHS RWS Q1: Language Use (Clarity, Conciseness & Plain Precision)",
+        deped_goal="Choose crisp, direct Standard Philippine English wording over bloated corporate padding.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -332,6 +338,9 @@ class LEX004GrammaticalNormRule(Rule):
         citations=_LEX_CORPUS_CITATIONS,
         examples_bad=("Irregardless of the delay, we could of managed to cope up with the load.",),
         examples_good=("Regardless of the delay, we could have managed to cope with the load.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-G6 & SHS RWS Mechanics: Standard Grammatical Usage",
+        deped_goal="Use educated acrolectal Standard Philippine English grammatical forms consistently.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -384,6 +393,9 @@ class LEX005MassNounPluralizationRule(Rule):
         ),
         examples_bad=("The laboratory purchased new equipments and collected feedbacks.",),
         examples_good=("The laboratory purchased new equipment and collected feedback.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS1-G3 & KS2-G4: Count vs. Uncountable Mass Noun Morphology",
+        deped_goal="Keep uncountable mass nouns singular in Standard Philippine English.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -423,6 +435,9 @@ class LEX006PrepositionalCollocationRule(Rule):
         ),
         examples_bad=("The delay will result to errors when we discuss about the budget.",),
         examples_good=("The delay will result in errors when we discuss the budget.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-G4-G6: Prepositional Phrases & Standard Verb-Preposition Collocations",
+        deped_goal="Use standard acrolectal verb-preposition pairings while honoring documented local collocations.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -479,6 +494,9 @@ class LEX007DoubleMarkedMorphologyRule(Rule):
         ),
         examples_bad=("All pending requests have already been taken cared of.",),
         examples_good=("All pending requests have already been taken care of.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-G5-G6: Verb Morphology, Participles & Auxiliary Inflection",
+        deped_goal="Apply single standard past and participial inflections without double-marking.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -532,6 +550,9 @@ class LEX008MissingTransitiveComplementRule(Rule):
         ),
         examples_bad=("We assure that clients may avail the discount.",),
         examples_good=("We assure you that clients may avail of the discount.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-G4: S-TV-DO Basic Sentence Pattern & Transitive Complements",
+        deped_goal="Supply obligatory direct or indirect objects after transitive verbs.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -584,6 +605,9 @@ class LEX009PartitiveAndArticleNormRule(Rule):
         ),
         examples_bad=("This is one of the main reason for the delay.",),
         examples_good=("This is one of the main reasons for the delay.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-G4 & KS3-G7: Subject-Verb & Partitive Number Concord",
+        deped_goal="Pluralize head nouns after 'one of the' and match venue norms for 'the majority of'.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:

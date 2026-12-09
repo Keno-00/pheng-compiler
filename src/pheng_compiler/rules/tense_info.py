@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pheng_compiler.models import Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
+from pheng_compiler.models import DepEdPillar, Diagnostic, EvidenceTier, RuleFamily, RuleMetadata, Severity
 from pheng_compiler.parser import ProseDocument
 from pheng_compiler.profiles import ProfileConfig
 from pheng_compiler.rules.base import Rule, compile_phrase_patterns
@@ -210,6 +210,9 @@ class TENSE001FlattenedAspectRule(Rule):
         citations=_TENSE_CITATIONS,
         examples_bad=("The team deployed the patch, updated the schema, and notified users.",),
         examples_good=("The team has already deployed the patch and updated the schema, and will notify users next.",),
+        deped_pillar=DepEdPillar.COHERENCE_COHESION,
+        deped_competency="KS2-G5-G6: Verb Tenses, Perfect Aspect & Temporal Sequencing",
+        deped_goal="Anchor multi-event narrative or state-change sequences with explicit aspectual or temporal cues.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -224,11 +227,14 @@ class TENSE001FlattenedAspectRule(Rule):
             simple_chains = [
                 vc for vc in sent.verb_chains if vc.tense_aspect in {"past_simple", "present_simple"}
             ]
+            # Clean timeless present-tense DepEd exposition does not need artificial "has already" padding;
+            # flag sequential chains only when past/state-change events are flattened without aspectual anchors.
+            has_past_event = any(vc.tense_aspect == "past_simple" for vc in simple_chains)
             has_aspect_marker = bool(_TEMPORAL_SEQUENCE_MARKERS.search(sent.text)) or any(
                 vc.has_aspectual_adverb for vc in sent.verb_chains
             )
             has_perfect = any("perfect" in vc.tense_aspect for vc in sent.verb_chains)
-            if len(simple_chains) >= 3 and not has_aspect_marker and not has_perfect:
+            if len(simple_chains) >= 3 and has_past_event and not has_aspect_marker and not has_perfect:
                 diagnostics.append(
                     self.make_diagnostic(
                         doc=doc,
@@ -269,6 +275,9 @@ class TENSE002TenseAspectJumpRule(Rule):
         citations=_TENSE_CITATIONS,
         examples_bad=("The server crashed at midnight, and the monitor restarts without warning.",),
         examples_good=("The server crashed at midnight, and the monitor restarted without warning.",),
+        deped_pillar=DepEdPillar.COHERENCE_COHESION,
+        deped_competency="KS2-G6 & KS3-G8: Tense Consistency Across Coordinate Discourse",
+        deped_goal="Keep verb tenses consistent across coordinate clauses unless an explicit temporal anchor marks a shift.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -336,6 +345,9 @@ class TENSE003EvidentialPeriphrasisRule(Rule):
         ),
         examples_bad=("It is said that maybe the deadline moved, as what they say.",),
         examples_good=("Reportedly, the deadline has moved; it appears the updated schedule starts Monday.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="KS3-G8-Q2 & G8-G9: Direct/Reported Attribution & Opinion-Marking Signals",
+        deped_goal="Attribute claims accountably using Standard Philippine English evidentials rather than stacked hedges or vague rumors.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -391,6 +403,9 @@ class TENSE004MalformedCalqueRule(Rule):
         citations=_TENSE_CITATIONS,
         examples_bad=("Please wait for a while only while I open the computer.",),
         examples_good=("Please wait for the meantime while I turn on the computer.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="DepEd K-12/MATATAG L1-to-L2 Transfer Awareness: Idiomatic English Syntax",
+        deped_goal="Express Tagalog semantic and clause relations in idiomatic Standard Philippine English rather than literal calques.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -447,6 +462,9 @@ class TENSE005BuriedContextAnchorRule(Rule):
             "Because the audit committee requires full verification first, please submit the signed endorsement "
             "form and updated budget sheet to the regional office before noon tomorrow.",
         ),
+        deped_pillar=DepEdPillar.ORGANIZATION,
+        deped_competency="KS2-G4-G6 & KS3-G9: Complex Sentences, Conditionals & Topic-Comment Fronting",
+        deped_goal="Front consequential causal or conditional context before the main claim in long sentences.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -523,6 +541,9 @@ class TENSE006PerfectPastAnchorRule(Rule):
         ),
         examples_bad=("The committee has submitted the report yesterday.",),
         examples_good=("The committee submitted the report yesterday.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-G5: Simple Past vs. Present Perfect & Past Perfect Reference Anchors",
+        deped_goal="Pair definite past times with simple past and anchor past perfect to a secondary past reference.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -619,6 +640,9 @@ class TENSE007UnconditionedModalWouldRule(Rule):
         ),
         examples_bad=("This study would examine how the algorithm would compute latency.",),
         examples_good=("This study examines how the algorithm computes latency.",),
+        deped_pillar=DepEdPillar.LANGUAGE_USE,
+        deped_competency="KS3-G8-G9: Accurate Modality in Factual vs. Hypothetical Discourse",
+        deped_goal="Use direct present or future verbs for factual descriptions and reserve 'would' for requests or conditionals.",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
@@ -679,6 +703,9 @@ class TENSE008EncliticAdverbTransferRule(Rule):
         ),
         examples_bad=("Even he was tired, he only had two hours only and finished also as well.",),
         examples_good=("Even though he was tired, he had only two hours and finished as well.",),
+        deped_pillar=DepEdPillar.MECHANICS,
+        deped_competency="KS2-G5 & KS3-G8: Adverbial Scope & Subordinating Conjunction Placement",
+        deped_goal="Place focusing adverbs cleanly once per scope and pair concessives explicitly ('even though', 'even if').",
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:

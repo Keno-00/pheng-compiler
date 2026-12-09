@@ -48,6 +48,38 @@ class EvidenceTier(str, Enum):
     EMPIRICAL_AI_SLOP_2025_2026 = "empirical_ai_slop_2025_2026"
 
 
+class DepEdPillar(str, Enum):
+    """DepEd SHS Reading and Writing Skills: Four Properties of a Well-Written Text."""
+
+    ORGANIZATION = "organization"
+    COHERENCE_COHESION = "coherence_cohesion"
+    LANGUAGE_USE = "language_use"
+    MECHANICS = "mechanics"
+
+
+class JoosSpeechStyle(str, Enum):
+    """DepEd SHS Oral Communication in Context: Martin Joos (1968) Speech Styles."""
+
+    FROZEN = "frozen"
+    FORMAL = "formal"
+    CONSULTATIVE = "consultative"
+    CASUAL = "casual"
+    INTIMATE = "intimate"
+
+
+class DevelopmentPattern(str, Enum):
+    """DepEd SHS Reading and Writing Skills: Eight Patterns of Development."""
+
+    NARRATION = "narration"
+    DESCRIPTION = "description"
+    DEFINITION = "definition"
+    EXEMPLIFICATION_CLASSIFICATION = "exemplification_classification"
+    COMPARISON_CONTRAST = "comparison_contrast"
+    CAUSE_EFFECT = "cause_effect"
+    PROBLEM_SOLUTION = "problem_solution"
+    PERSUASION = "persuasion"
+
+
 @dataclass(frozen=True, slots=True)
 class Span:
     """Exact 0-based character and 1-based line/column span in source text."""
@@ -80,6 +112,9 @@ class RuleMetadata:
     evidence_tier: EvidenceTier = EvidenceTier.PHENG_LINGUISTICS
     examples_bad: tuple[str, ...] = ()
     examples_good: tuple[str, ...] = ()
+    deped_pillar: DepEdPillar = DepEdPillar.LANGUAGE_USE
+    deped_competency: str = ""
+    deped_goal: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -92,6 +127,9 @@ class RuleMetadata:
             "linguistic_basis": self.linguistic_basis,
             "agent_directive": self.agent_directive,
             "evidence_tier": self.evidence_tier.value,
+            "deped_pillar": self.deped_pillar.value,
+            "deped_competency": self.deped_competency,
+            "deped_goal": self.deped_goal,
             "citations": list(self.citations),
             "examples_bad": list(self.examples_bad),
             "examples_good": list(self.examples_good),
@@ -111,11 +149,13 @@ class Diagnostic:
     matched_text: str
     suggestions: tuple[str, ...] = ()
     rule_title: str = ""
+    deped_pillar: DepEdPillar = DepEdPillar.LANGUAGE_USE
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "code": self.code,
             "family": self.family.value,
+            "deped_pillar": self.deped_pillar.value,
             "severity": self.severity.value,
             "rule_title": self.rule_title,
             "message": self.message,
@@ -127,23 +167,51 @@ class Diagnostic:
 
 
 @dataclass(frozen=True, slots=True)
+class DepEdRubricReport:
+    """Holistic 4-pillar DepEd Well-Written Text assessment combining gates and positive craft."""
+
+    organization: int
+    coherence_cohesion: int
+    language_use: int
+    mechanics: int
+    overall: int
+    positive_signals: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "organization": self.organization,
+            "coherence_cohesion": self.coherence_cohesion,
+            "language_use": self.language_use,
+            "mechanics": self.mechanics,
+            "overall": self.overall,
+            "positive_signals": list(self.positive_signals),
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class ScoreBreakdown:
-    """Deterministic alignment score (0-100) across all rule families."""
+    """Deterministic alignment score (0-100) across DepEd pillars and rule families."""
 
     overall: int
     by_family: dict[str, int]
     error_count: int
     warning_count: int
     info_count: int
+    by_deped_pillar: dict[str, int] = field(default_factory=dict)
+    holistic_rubric: DepEdRubricReport | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "overall": self.overall,
             "by_family": dict(self.by_family),
+            "by_deped_pillar": dict(self.by_deped_pillar),
             "error_count": self.error_count,
             "warning_count": self.warning_count,
             "info_count": self.info_count,
         }
+        if self.holistic_rubric is not None:
+            payload["holistic_rubric"] = self.holistic_rubric.to_dict()
+        return payload
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +249,16 @@ class CompileResult:
         ]
         family_scores = ", ".join(f"{k}:{v}" for k, v in self.score.by_family.items())
         lines.append(f"Family scores: {family_scores}")
+        if self.score.by_deped_pillar:
+            pillar_scores = ", ".join(f"{k}:{v}" for k, v in self.score.by_deped_pillar.items())
+            lines.append(f"DepEd pillars: {pillar_scores}")
+        if self.score.holistic_rubric is not None:
+            hr = self.score.holistic_rubric
+            lines.append(
+                f"DepEd Holistic Rubric: {hr.overall}/100 "
+                f"(org={hr.organization}, coh={hr.coherence_cohesion}, "
+                f"lang={hr.language_use}, mech={hr.mechanics})"
+            )
         if not self.diagnostics:
             lines.append("No diagnostics emitted.")
             return "\n".join(lines)

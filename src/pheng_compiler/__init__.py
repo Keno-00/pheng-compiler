@@ -1,10 +1,15 @@
 """pheng-compiler: Deterministic Standard Philippine English prose compiler."""
 
 from pheng_compiler.compiler import PhengCompiler, compile_text
+from pheng_compiler.discourse_ast import DiscourseProfile, analyze_discourse
 from pheng_compiler.models import (
     CompileResult,
+    DepEdPillar,
+    DepEdRubricReport,
+    DevelopmentPattern,
     Diagnostic,
     EvidenceTier,
+    JoosSpeechStyle,
     ProfileName,
     RuleFamily,
     RuleMetadata,
@@ -19,8 +24,13 @@ from pheng_compiler.voice_model import VoiceDriftReport, analyze_voice_drift
 __all__ = [
     "CompileResult",
     "CompileSession",
+    "DepEdPillar",
+    "DepEdRubricReport",
+    "DevelopmentPattern",
     "Diagnostic",
+    "DiscourseProfile",
     "EvidenceTier",
+    "JoosSpeechStyle",
     "PhengCompiler",
     "ProfileName",
     "RegisterBrief",
@@ -30,6 +40,7 @@ __all__ = [
     "Severity",
     "Span",
     "VoiceDriftReport",
+    "analyze_discourse",
     "analyze_voice_drift",
     "build_diagnostic_rejuicer",
     "compile_text",
@@ -38,4 +49,4 @@ __all__ = [
     "get_register_brief",
 ]
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"

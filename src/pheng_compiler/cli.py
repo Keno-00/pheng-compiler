@@ -10,7 +10,7 @@ from typing import Sequence
 
 from pheng_compiler.compiler import PhengCompiler
 from pheng_compiler.mcp_server import run_stdio_server
-from pheng_compiler.models import ProfileName, RuleFamily
+from pheng_compiler.models import DepEdPillar, ProfileName, RuleFamily
 from pheng_compiler.rejuicer import build_diagnostic_rejuicer, get_register_brief
 from pheng_compiler.session import CompileSession
 
@@ -82,6 +82,12 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=[f.value for f in RuleFamily],
         default=None,
         help="Filter rules by family.",
+    )
+    rules_p.add_argument(
+        "--pillar",
+        choices=[p.value for p in DepEdPillar],
+        default=None,
+        help="Filter rules by DepEd Well-Written Text pillar.",
     )
     rules_p.add_argument(
         "--profile",
@@ -218,7 +224,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(meta.to_dict(), indent=2, ensure_ascii=False))
         else:
             lines = [
-                f"{meta.code} [{meta.family.value}] - {meta.title} (default: {meta.default_severity.value})",
+                f"{meta.code} [{meta.family.value} | {meta.deped_pillar.value}] - {meta.title} (default: {meta.default_severity.value})",
+                f"DepEd Competency: {meta.deped_competency}",
+                f"DepEd Goal: {meta.deped_goal}",
                 f"Summary: {meta.summary}",
                 f"Rationale: {meta.rationale}",
                 f"Linguistic basis: {meta.linguistic_basis}",
@@ -237,14 +245,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "rules":
-        rows = compiler.list_rules(family=args.family, profile=args.profile)
+        rows = compiler.list_rules(family=args.family, pillar=args.pillar, profile=args.profile)
         if args.format == "json":
             print(json.dumps(rows, indent=2, ensure_ascii=False))
         else:
             print(f"PhEng Rules (profile={args.profile}, count={len(rows)}):")
             for row in rows:
                 print(
-                    f"  {row['code']:<8} [{row['family']:<5}] ({row['effective_severity']:<8}) "
+                    f"  {row['code']:<8} [{row['family']:<5}|{row['deped_pillar']:<18}] ({row['effective_severity']:<8}) "
                     f"{row['title']}: {row['summary']}"
                 )
         return 0

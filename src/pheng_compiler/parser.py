@@ -84,6 +84,10 @@ class Sentence:
     verb_chains: tuple[VerbChain, ...]
     is_question: bool
     is_imperative_opening: bool
+    sentence_class: str = "simple"
+    subject_verb_distance: int = 0
+    opening_transition_role: str = "bare"
+    has_comma_splice: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +114,7 @@ class ProseDocument:
     line_starts: tuple[int, ...]
     stylometry: Any = None
     voice_drift: Any = None
+    discourse: Any = None
 
     def span_from_offsets(self, start: int, end: int) -> Span:
         """Convert 0-based character offsets into 1-based line/column Span."""
@@ -342,6 +347,10 @@ def parse_document(text: str, analyzer: SyntaxAnalyzer | None = None) -> ProseDo
                 verb_chains=analysis.verb_chains,
                 is_question=s_text.rstrip().endswith("?"),
                 is_imperative_opening=analysis.is_imperative_opening,
+                sentence_class=analysis.sentence_class,
+                subject_verb_distance=analysis.subject_verb_distance,
+                opening_transition_role=analysis.opening_transition_role,
+                has_comma_splice=analysis.has_comma_splice,
             )
             block_sents.append(sent_obj)
             all_sentences.append(sent_obj)

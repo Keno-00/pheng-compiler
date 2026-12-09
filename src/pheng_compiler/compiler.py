@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Iterable
+from typing import Any, Iterable
 
+from pheng_compiler.discourse_ast import DiscourseProfile, analyze_discourse
 from pheng_compiler.models import (
     CompileResult,
+    DepEdPillar,
+    DepEdRubricReport,
     Diagnostic,
     ProfileName,
     RuleFamily,
@@ -37,6 +40,13 @@ _FAMILY_WEIGHTS: dict[RuleFamily, float] = {
     RuleFamily.ACAD: 0.14,
 }
 
+_PILLAR_WEIGHTS: dict[DepEdPillar, float] = {
+    DepEdPillar.ORGANIZATION: 0.25,
+    DepEdPillar.COHERENCE_COHESION: 0.25,
+    DepEdPillar.LANGUAGE_USE: 0.28,
+    DepEdPillar.MECHANICS: 0.22,
+}
+
 
 class PhengCompiler:
     """Deterministic Standard Philippine English prose compiler."""
@@ -65,6 +75,8 @@ class PhengCompiler:
         doc = parse_document(text, analyzer=self.analyzer)
         stylometry = analyze_stylometry(doc)
         doc = replace(doc, stylometry=stylometry)
+        discourse = analyze_discourse(doc)
+        doc = replace(doc, discourse=discourse)
         voice_drift = analyze_voice_drift(doc)
         doc = replace(doc, voice_drift=voice_drift)
         raw_diagnostics: list[Diagnostic] = []
@@ -106,7 +118,7 @@ class PhengCompiler:
             )
         )
 
-        score = self._compute_score(ordered)
+        score = self._compute_score(ordered, discourse=discourse, voice_drift=voice_drift, sentence_count=len(doc.sentences))
         passed = score.error_count == 0
         exit_code = 0 if passed else 1
 
@@ -118,6 +130,7 @@ class PhengCompiler:
             "list_items": sum(1 for b in doc.blocks if b.kind == "list_item"),
             "headings": sum(1 for b in doc.blocks if b.kind == "heading"),
             "stylometry": stylometry.to_dict(),
+            "discourse": discourse.to_dict(),
             "voice_drift": voice_drift.to_dict(),
             "momentum": momentum_summary,
         }
@@ -141,18 +154,25 @@ class PhengCompiler:
         self,
         *,
         family: str | RuleFamily | None = None,
+        pillar: str | DepEdPillar | None = None,
         profile: str | ProfileName | None = None,
     ) -> list[dict[str, object]]:
-        """List registered rules, optionally filtered by family and annotated with profile severity."""
+        """List registered rules, optionally filtered by family/DepEd pillar and annotated with profile severity."""
         fam_filter: RuleFamily | None = None
         if family is not None:
             fam_filter = family if isinstance(family, RuleFamily) else RuleFamily(family.strip().upper())
+
+        pillar_filter: DepEdPillar | None = None
+        if pillar is not None:
+            pillar_filter = pillar if isinstance(pillar, DepEdPillar) else DepEdPillar(pillar.strip().lower())
 
         profile_cfg = get_profile(profile) if profile is not None else None
         rows: list[dict[str, object]] = []
         for rule in self.registry.all_rules():
             meta = rule.metadata
             if fam_filter is not None and meta.family != fam_filter:
+                continue
+            if pillar_filter is not None and meta.deped_pillar != pillar_filter:
                 continue
             effective = (
                 profile_cfg.resolve_severity(meta.code, meta.default_severity)
@@ -164,8 +184,16 @@ class PhengCompiler:
             rows.append(row)
         return rows
 
-    def _compute_score(self, diagnostics: tuple[Diagnostic, ...]) -> ScoreBreakdown:
+    def _compute_score(
+        self,
+        diagnostics: tuple[Diagnostic, ...],
+        *,
+        discourse: DiscourseProfile | None = None,
+        voice_drift: Any = None,
+        sentence_count: int = 0,
+    ) -> ScoreBreakdown:
         by_family_penalties: dict[RuleFamily, int] = {fam: 0 for fam in RuleFamily}
+        by_pillar_penalties: dict[DepEdPillar, int] = {pil: 0 for pil in DepEdPillar}
         error_count = 0
         warning_count = 0
         info_count = 0
@@ -177,7 +205,9 @@ class PhengCompiler:
                 warning_count += 1
             else:
                 info_count += 1
-            by_family_penalties[diag.family] += _SEVERITY_PENALTIES[diag.severity]
+            penalty = _SEVERITY_PENALTIES[diag.severity]
+            by_family_penalties[diag.family] += penalty
+            by_pillar_penalties[diag.deped_pillar] += penalty
 
         by_family_scores: dict[str, int] = {}
         weighted_sum = 0.0
@@ -186,6 +216,58 @@ class PhengCompiler:
             by_family_scores[fam.value] = fam_score
             weighted_sum += fam_score * _FAMILY_WEIGHTS[fam]
 
+        by_pillar_scores: dict[str, int] = {}
+        for pil in DepEdPillar:
+            by_pillar_scores[pil.value] = max(0, 100 - by_pillar_penalties[pil])
+
+        holistic: DepEdRubricReport | None = None
+        if discourse is not None:
+            org_gate = by_pillar_scores[DepEdPillar.ORGANIZATION.value]
+            coh_gate = by_pillar_scores[DepEdPillar.COHERENCE_COHESION.value]
+            lang_gate = by_pillar_scores[DepEdPillar.LANGUAGE_USE.value]
+            mech_gate = by_pillar_scores[DepEdPillar.MECHANICS.value]
+
+            org_craft = round(0.75 * org_gate + 0.25 * (discourse.mean_paragraph_unity * 100.0))
+            if sentence_count >= 2:
+                coh_pos = (0.55 * discourse.lexical_reiteration_ratio + 0.45 * discourse.transition_role_diversity) * 100.0
+                coh_craft = round(0.75 * coh_gate + 0.25 * coh_pos)
+            else:
+                coh_craft = coh_gate
+            if voice_drift is not None and getattr(voice_drift, "body_word_count", 0) >= 45:
+                lang_craft = round(0.75 * lang_gate + 0.25 * voice_drift.pheng_alignment)
+            else:
+                lang_craft = lang_gate
+            mech_craft = mech_gate
+
+            signals: list[str] = []
+            if discourse.lexical_reiteration_ratio >= 0.45 and sentence_count >= 2:
+                signals.append("lexical_reiteration")
+            if discourse.mean_paragraph_unity >= 0.80 and discourse.paragraph_unity_scores:
+                signals.append("paragraph_unity")
+            if discourse.mean_sv_distance <= 8.0 and sentence_count >= 1:
+                signals.append("clear_sv_proximity")
+            if discourse.clause_structure_balance >= 0.50 and sentence_count >= 3:
+                signals.append("clause_structure_variety")
+            if discourse.transition_role_diversity >= 0.65 and any(r != "bare" for r in discourse.transition_roles):
+                signals.append("varied_transition_roles")
+            if voice_drift is not None and getattr(voice_drift, "pheng_alignment", 0) >= 70 and getattr(voice_drift, "body_word_count", 0) >= 45:
+                signals.append("authentic_pheng_voice")
+
+            holistic_overall = round(
+                org_craft * _PILLAR_WEIGHTS[DepEdPillar.ORGANIZATION]
+                + coh_craft * _PILLAR_WEIGHTS[DepEdPillar.COHERENCE_COHESION]
+                + lang_craft * _PILLAR_WEIGHTS[DepEdPillar.LANGUAGE_USE]
+                + mech_craft * _PILLAR_WEIGHTS[DepEdPillar.MECHANICS]
+            )
+            holistic = DepEdRubricReport(
+                organization=max(0, min(100, org_craft)),
+                coherence_cohesion=max(0, min(100, coh_craft)),
+                language_use=max(0, min(100, lang_craft)),
+                mechanics=max(0, min(100, mech_craft)),
+                overall=max(0, min(100, holistic_overall)),
+                positive_signals=tuple(signals),
+            )
+
         overall = max(0, min(100, round(weighted_sum)))
         return ScoreBreakdown(
             overall=overall,
@@ -193,6 +275,8 @@ class PhengCompiler:
             error_count=error_count,
             warning_count=warning_count,
             info_count=info_count,
+            by_deped_pillar=by_pillar_scores,
+            holistic_rubric=holistic,
         )
 
 
