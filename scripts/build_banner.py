@@ -196,16 +196,17 @@ def build_wordmark_overlay(size: tuple[int, int]) -> Image.Image:
     scale = 2
     cw, ch = w * scale, h * scale
 
-    f_top = ImageFont.truetype(str(ELECTRO_FONT), int(round(46 * scale)))
-    f_bot = ImageFont.truetype(str(ELECTRO_FONT), int(round(24 * scale)))
-    t_top = int(round(3 * scale))
-    t_bot = int(round(2.5 * scale))
-    sw_top = int(round(0.8 * scale))  # subtle weight boost without closing inner counters
-    sw_bot = int(round(0.5 * scale))
+    f_top = ImageFont.truetype(str(ELECTRO_FONT), int(round(56 * scale)))
+    f_bot = ImageFont.truetype(str(ELECTRO_FONT), int(round(30 * scale)))
+    t_top = int(round(2.5 * scale))
+    t_bot = int(round(2.0 * scale))
+    sw_top = int(round(0.95 * scale))
+    sw_bot = int(round(0.55 * scale))
 
-    # Centered horizontally midway between left card edge (x~0.362W) and right prose start (x~0.612W).
-    cx = int(round(cw * 0.490))
-    gap = int(round(10 * scale))
+    # Centered horizontally midway between left card edge (x~0.362W) and right prose start (x~0.608W).
+    cx = int(round(cw * 0.488))
+    # Tight vertical kerning so 'pheng' and 'compiler' lock together as a cohesive logomark.
+    gap = int(round(2 * scale))
 
     probe = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
     b_top = _measure_tracked(probe, "pheng", f_top, t_top)
@@ -222,7 +223,7 @@ def build_wordmark_overlay(size: tuple[int, int]) -> Image.Image:
     # Soft diffused neutral charcoal shadow for clean contrast across violet, gold, and cream.
     shadow = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
-    shadow_rgba = (12, 14, 20, 175)
+    shadow_rgba = (12, 14, 20, 180)
     _draw_tracked(sd, top_x, top_y + 3 * scale, "pheng", f_top, t_top, shadow_rgba, sw_top)
     _draw_tracked(sd, bot_x, bot_y + 3 * scale, "compiler", f_bot, t_bot, shadow_rgba, sw_bot)
     shadow = shadow.filter(ImageFilter.GaussianBlur(radius=7 * scale))
@@ -247,33 +248,35 @@ def build_layers(pc: PhotoCraftSession) -> tuple[list[int], list[int]]:
         l_res = pc.execute(
             "type.create",
             {
-                "x": 100,
-                "y": 170,
-                "box": [100, 164, 344, 216],
+                "x": 96,
+                "y": 156,
+                "box": [96, 150, 352, 226],
                 "text": before,
                 "font": "Segoe UI",
-                "size": 13.4,
-                "leading": 19.2,
+                "size": 15.0,
+                "leading": 22.4,
                 "color": "#ECE8FE",
-                "align": "left",
+                "align": "justify",
                 "name": f"left_{profile}",
             },
         )
+        pc.execute("type.setStyle", {"layer": l_res["layer"], "align": "justify"})
         r_res = pc.execute(
             "type.create",
             {
-                "x": 782,
-                "y": 168,
-                "box": [782, 162, 392, 218],
+                "x": 776,
+                "y": 140,
+                "box": [776, 134, 400, 250],
                 "text": after,
                 "font": "Georgia",
-                "size": 13.5,
-                "leading": 19.6,
+                "size": 15.0,
+                "leading": 22.6,
                 "color": "#1D2430",
-                "align": "left",
+                "align": "justify",
                 "name": f"right_{profile}",
             },
         )
+        pc.execute("type.setStyle", {"layer": r_res["layer"], "align": "justify"})
         init_op = 1.0 if idx == 0 else 0.0
         pc.execute("layer.setProps", {"layer": l_res["layer"], "opacity": init_op})
         pc.execute("layer.setProps", {"layer": r_res["layer"], "opacity": init_op})
@@ -323,11 +326,14 @@ def main() -> None:
             shutil.rmtree(TEMP_FRAMES_DIR)
         TEMP_FRAMES_DIR.mkdir(parents=True)
 
-        # 12 fps: hold 36 frames (3.0s) per domain + 8 frames (0.67s) smooth cross-fade = 176 frames (~14.7s)
-        hold_frames = 36
+        # Reader-paced variable timings: 14.0s hold per domain (~59w passage + reading allowance)
+        # followed by 8 smooth cross-fade steps of 0.08s (0.64s transition), ~58.6s total loop.
+        hold_seconds = 14.0
         fade_frames = 8
-        frame_idx = 0
+        fade_step_seconds = 0.08
         n = len(DOMAINS)
+        concat_entries: list[str] = []
+        last_frame_name = ""
 
         for cur in range(n):
             nxt = (cur + 1) % n
@@ -335,12 +341,9 @@ def main() -> None:
                 op = 1.0 if i == cur else 0.0
                 pc.execute("layer.setProps", {"layer": left_layers[i], "opacity": op})
                 pc.execute("layer.setProps", {"layer": right_layers[i], "opacity": op})
-            hold_png = TEMP_FRAMES_DIR / f"frame_{frame_idx:04d}.png"
-            render_to_file(pc, hold_png, overlay_cache)
-            frame_idx += 1
-            for _ in range(1, hold_frames):
-                shutil.copy2(hold_png, TEMP_FRAMES_DIR / f"frame_{frame_idx:04d}.png")
-                frame_idx += 1
+            hold_name = f"hold_{cur:02d}.png"
+            render_to_file(pc, TEMP_FRAMES_DIR / hold_name, overlay_cache)
+            concat_entries.append(f"file '{hold_name}'\nduration {hold_seconds:.2f}")
 
             for step in range(1, fade_frames + 1):
                 t = step / (fade_frames + 1)
@@ -348,8 +351,14 @@ def main() -> None:
                 pc.execute("layer.setProps", {"layer": right_layers[cur], "opacity": 1.0 - t})
                 pc.execute("layer.setProps", {"layer": left_layers[nxt], "opacity": t})
                 pc.execute("layer.setProps", {"layer": right_layers[nxt], "opacity": t})
-                render_to_file(pc, TEMP_FRAMES_DIR / f"frame_{frame_idx:04d}.png", overlay_cache)
-                frame_idx += 1
+                fade_name = f"fade_{cur:02d}_{step:02d}.png"
+                render_to_file(pc, TEMP_FRAMES_DIR / fade_name, overlay_cache)
+                concat_entries.append(f"file '{fade_name}'\nduration {fade_step_seconds:.2f}")
+                last_frame_name = fade_name
+
+        concat_entries.append(f"file '{last_frame_name}'")
+        concat_txt = TEMP_FRAMES_DIR / "concat.txt"
+        concat_txt.write_text("\n".join(concat_entries) + "\n", encoding="utf-8")
     finally:
         pc.close()
 
@@ -358,10 +367,12 @@ def main() -> None:
         [
             "ffmpeg",
             "-y",
-            "-framerate",
-            "12",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
             "-i",
-            str(TEMP_FRAMES_DIR / "frame_%04d.png"),
+            str(concat_txt),
             "-vf",
             "palettegen=max_colors=192:stats_mode=diff",
             str(palette_png),
@@ -372,12 +383,16 @@ def main() -> None:
         [
             "ffmpeg",
             "-y",
-            "-framerate",
-            "12",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
             "-i",
-            str(TEMP_FRAMES_DIR / "frame_%04d.png"),
+            str(concat_txt),
             "-i",
             str(palette_png),
+            "-fps_mode",
+            "vfr",
             "-lavfi",
             "paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle",
             str(OUTPUT_GIF),
