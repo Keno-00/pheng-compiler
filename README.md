@@ -2,7 +2,7 @@
 
 `pheng-compiler` (`v1.0.0`) is a deterministic, zero-dependency **DepEd–Philippine English (Standard/Educated PhEng)** prose compiler, holistic writing blueprint engine, and RLVR evaluation suite built for AI agents.
 
-Rather than treating Philippine English as a loose list of anti-slop patches, `pheng-compiler` places **Philippine English education**—the DepEd **K to 12 LAMC**, **MATATAG** (Grades 2–10), **Senior High School** (*Reading and Writing Skills*, *Oral Communication in Context*, *Practical Research 1 & 2*, and *EAPP*), and **CHED *Purposive Communication***—at the core of both deterministic compilation and upstream AI agent drafting. Every DepEd topic operates simultaneously as an empirical rule/primitive and as a positive model goal.
+`pheng-compiler` places **Philippine English education** at the center of both deterministic compilation and upstream AI agent drafting. Specifically, the compiler draws its norms from the DepEd **K to 12 LAMC**, **MATATAG** for Grades 2–10, and **CHED *Purposive Communication***. Its Senior High School foundation spans four core and applied subjects: *Reading and Writing Skills*, *Oral Communication in Context*, *Practical Research 1 & 2*, and *EAPP*. Consequently, every DepEd topic operates simultaneously as an empirical compiler rule and as a positive model goal.
 
 ## Core Design Principles
 
@@ -42,7 +42,7 @@ uv run pheng eval --format human
 
 ## DepEd Pillars, Rule Families, and Context Profiles
 
-`pheng-compiler` evaluates **51 strictly cited rules** indexed by DepEd's **Four Properties of a Well-Written Text** (`organization`, `coherence_cohesion`, `language_use`, `mechanics`) and legacy families (`AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, `ACAD`, `ORG`, `COH`, `LANG`, `MECH`), while six context profiles mapped to **Martin Joos's Speech Styles** (`general` Consultative, `formal` Formal, `technical` Consultative, `terse` Frozen, `academic` Formal SHS/University Thesis, and `academic-intl` Formal International Journal) tune severities without mutating source text.
+`pheng-compiler` evaluates **51 strictly cited rules** indexed by DepEd's **Four Properties of a Well-Written Text** (`organization`, `coherence_cohesion`, `language_use`, `mechanics`). The rule registry also preserves eleven legacy and curriculum groups: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, `ACAD`, `ORG`, `COH`, `LANG`, and `MECH`. Six context profiles tune rule severities without mutating the source text, anchored to **Martin Joos's Speech Styles**: `general` (Consultative), `formal` (Formal), `technical` (Consultative), `terse` (Frozen), `academic` (Formal SHS or University Thesis), and `academic-intl` (Formal International Journal).
 
 | DepEd Pillar / Family | Rules | Focus |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ In addition, each profile adapts strictness to the communicative setting. Curren
 
 ## Python API, MCP Server, and RLVR Evaluation
 
-You can run the built-in JSON-RPC 2.0 MCP server (Model Context Protocol Specification, 2024–2025) over `stdio` via `uv run pheng serve-mcp` or `uv run pheng-mcp`, exposing tools (`check_pheng`, `explain_rule`, `list_rules`, `get_register_brief`, `get_writing_blueprint`, `get_curriculum_map`) and prompts (`deped_pheng_drafting_protocol`, `deped_pheng_holistic_revision`). For SFT/DPO/GRPO pipelines, `evaluate_for_training()` returns a deterministic `RewardBreakdown` (`0.0–1.0`).
+You can run the built-in JSON-RPC 2.0 MCP server (Model Context Protocol Specification, 2024–2025) over `stdio` via `uv run pheng serve-mcp` or `uv run pheng-mcp`. This MCP server exposes six tools: `check_pheng`, `explain_rule`, `list_rules`, `get_register_brief`, `get_writing_blueprint`, and `get_curriculum_map`. It also registers two native prompts, namely `deped_pheng_drafting_protocol` and `deped_pheng_holistic_revision`. For SFT/DPO/GRPO pipelines, `evaluate_for_training()` returns a deterministic `RewardBreakdown` (`0.0–1.0`).
 
 ```python
 from pheng_compiler import compile_text, evaluate_for_training

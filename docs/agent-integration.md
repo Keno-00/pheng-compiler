@@ -4,7 +4,7 @@
 
 ## Deterministic Compile-Fix Loop
 
-In a typical workflow, an AI assistant prepares a candidate Markdown or plain-text response and passes it to `pheng check` (via CLI or MCP). Whenever `passed` is `false`, the agent reads each diagnostic's `code`, `span`, `directive`, and `suggestions`, revises the draft while keeping code blocks and URLs intact, and re-runs the compiler until `error_count` reaches `0`.
+In a typical workflow, an AI assistant prepares a candidate Markdown or plain-text response and passes it to `pheng check` (via CLI or MCP). Whenever `passed` is `false`, the agent reads each diagnostic's `code`, `span`, `directive`, and `suggestions` before revising the draft with code blocks and URLs left intact. Finally, the agent re-runs the compiler until `error_count` reaches `0`.
 
 ## Command-Line Interface (`pheng`)
 
@@ -149,7 +149,7 @@ In addition, `pheng-compiler` ships a zero-dependency JSON-RPC 2.0 server over `
 | `get_writing_blueprint` | `none` | `profile`, `pattern`, `genre` | Returns upstream DepEd blueprint (Joos speech style, MATATAG text type, Four Properties, 8 Patterns of Development, or 7 genres including `shs_bound_thesis`). |
 | `get_curriculum_map` | `none` | `pillar`, `key_stage` | Returns the DepEd K-12/MATATAG/SHS & CHED curriculum-to-rule knowledge graph. |
 
-In addition, the MCP server exposes native prompts via `prompts/list` and `prompts/get`: `deped_pheng_drafting_protocol` and `deped_pheng_holistic_revision`.
+Furthermore, the MCP server exposes native prompts via `prompts/list` and `prompts/get`: `deped_pheng_drafting_protocol` and `deped_pheng_holistic_revision`.
 
 ## Python Library API and Syntax Backends
 

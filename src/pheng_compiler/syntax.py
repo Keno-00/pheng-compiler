@@ -223,7 +223,7 @@ COMMON_BASE_VERBS: frozenset[str] = frozenset(
 # Non-verb words ending in -ed/-ing/-s that must not be misclassified as verbs.
 NON_VERB_ED_ING: frozenset[str] = frozenset(
     {
-        "red", "bed", "shed", "sled", "hundred", "naked", "wicked", "sacred",
+        "deped", "red", "bed", "shed", "sled", "hundred", "naked", "wicked", "sacred",
         "beloved", "ragged", "jagged", "aged", "learned", "blessed", "winged",
         "thing", "something", "anything", "everything", "nothing", "morning",
         "evening", "ring", "king", "wing", "spring", "string", "swing", "bring",
@@ -251,6 +251,7 @@ _PARTICIPIAL_MODIFIERS: frozenset[str] = frozenset(
         "grounded",
         "based",
         "rooted",
+        "educated",
         "built",
         "designed",
         "intended",
@@ -596,9 +597,11 @@ class RuleBasedSyntaxAnalyzer:
             txt = m.group(0)
             low = txt.lower()
             pos = _classify_pos_hint(low, prev_lower)
-            # Mid-sentence capitalized words (e.g., product/proper names like "Create+" or "Grant")
-            # are proper nouns rather than finite base verbs.
-            if tokens and txt[0].isupper() and pos == "VBP":
+            # Mixed-case acronyms (e.g., "DepEd") and mid-sentence capitalized base words
+            # (e.g., product/proper names like "Create+" or "Grant") are proper nouns, not finite verbs.
+            if len(txt) > 1 and any(ch.isupper() for ch in txt[1:]) and pos in {"VBD", "VBP", "VBN", "VBG"}:
+                pos = "OTHER"
+            elif tokens and txt[0].isupper() and pos == "VBP":
                 pos = "OTHER"
             tokens.append(
                 Token(
@@ -665,12 +668,17 @@ class RuleBasedSyntaxAnalyzer:
                             prev.pos_hint in {"VBP", "VBG", "ADJ"}
                             or prev.lower in {"and", "or", "versus", "vs"}
                             or prev.lower in SUBORDINATORS
-                            or prev.text in {",", "(", ":"}
+                            or prev.text in {",", "(", ":", "/", "-"}
                         )
                     )
                 )
             )
-            if strict_trigger or plural_trigger or attributive_trigger:
+            titlecase_modifier = (
+                idx > 0
+                and tok.text[0].isupper()
+                and (nxt.text[0].isupper() or (prev is not None and prev.text in {"(", "/", "-"}))
+            )
+            if strict_trigger or plural_trigger or attributive_trigger or titlecase_modifier:
                 tokens[idx] = Token(
                     text=tok.text,
                     lower=tok.lower,

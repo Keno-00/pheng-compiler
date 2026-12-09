@@ -1,6 +1,6 @@
 # `pheng-compiler` Version Evolution & External Writing Benchmark Log
 
-This log tracks progressive improvements across tagged versions using **frozen external benchmark texts** (never self-generated test sentences) so every release is judged against real Philippine human writing and real raw LLM outputs.
+This log tracks progressive compiler improvements across tagged versions using **frozen external benchmark texts**. Every release is evaluated against real Philippine human writing and archived raw LLM outputs, never self-generated test sentences.
 
 ## Frozen External Control & Redteam Suite
 
@@ -66,7 +66,7 @@ This log tracks progressive improvements across tagged versions using **frozen e
 - `EXT-06` (PRNewswire AI pitch raw vs. nominal end-weight PhEng): `p_ai` drops from **`0.752`** (`AI007` triggered) to **`<= 0.35`** (`100/100 PASS`).
 
 ### Register Brief Self-Hosting & Corpus Voice Alignment (`v0.10.0`)
-Every prose `RegisterBrief` (`general`, `formal`, `technical`, `academic`, `academic-intl`) now passes **100/100** under `strict=True` AND scores strongly **Human PhEng** (`p_ai < 0.35`) on `voice_model.py`, ensuring the Voice Rejuicer itself models concrete nominal end-weight rather than disguised AI cadence.
+Every prose `RegisterBrief` across `general`, `formal`, `technical`, `academic`, and `academic-intl` now passes **100/100** under `strict=True`. Each brief also scores strongly as **Human PhEng** (`p_ai < 0.35`) on `voice_model.py`. As a result, the Voice Rejuicer itself models concrete nominal end-weight across all five registers.
 
 ### Benchmark C: Academic Pseudo-Paper Bare Purpose `so` & Unpaced Consequence Tails (`v0.11.0`)
 - **Before (`v0.10.0` gap caught during live academic drafting):**

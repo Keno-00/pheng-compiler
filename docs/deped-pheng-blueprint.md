@@ -8,7 +8,7 @@
 
 ## 1. Executive Thesis: The Great Inversion
 
-In versions `v0.1.0` through `v0.12.0`, `pheng-compiler` evolved primarily as a **post-hoc Standard Philippine English linter and Western AI-slop detoxifier**. Corpus linguistics (ICE-PHI, Bautista, Llamzon, Borlongan) and empirical LLM-slop studies (Markey et al., 2024; Paech et al., 2026; Shaib et al., 2026) served as the core architecture, while DepEd curriculum principles entered in `v0.12.0` largely as an additive layer (`DISC009`, rejuicer notes, and one voice-model feature).
+In versions `v0.1.0` through `v0.12.0`, `pheng-compiler` evolved primarily as a **post-hoc Standard Philippine English linter and Western AI-slop detoxifier**. That earlier architecture rested on corpus linguistics from ICE-PHI, Bautista, Llamzon, and Borlongan alongside empirical LLM-slop studies (Markey et al., 2024; Paech et al., 2026; Shaib et al., 2026). Meanwhile, DepEd curriculum principles entered in `v0.12.0` largely as an additive layer (`DISC009`, rejuicer notes, and one voice-model feature).
 
 This blueprint executes a **foundational architectural inversion**:
 
@@ -56,7 +56,7 @@ Four official frameworks define how English is taught and internalized in the Ph
 
 ### 2.2 Complete DepEd Curriculum Topic Inventory → Deterministic Rules & Model Goals
 
-Every topic explicitly taught across DepEd Key Stages 1–4 is mapped below to: (a) what Filipino readers expect, (b) how Western LLMs routinely break it, (c) the empirical deterministic check in `pheng-compiler`, and (d) the holistic goal models must internalize.
+The curriculum matrix below indexes every topic taught across DepEd Key Stages 1–4. Each row pairs Filipino reader expectations and recurring LLM errors with the corresponding deterministic rule and holistic model goal.
 
 | Key Stage & Grade | Official DepEd Topic / Competency | Filipino Reader Expectation | Typical Western LLM Failure | Empirical Deterministic Rule / Primitive | Holistic Model Goal |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -82,7 +82,7 @@ Every topic explicitly taught across DepEd Key Stages 1–4 is mapped below to: 
 | **KS4 (SHS RWS)** | Four Properties of a Well-Written Text (*Organization*, *Coherence & Cohesion*, *Language Use*, *Mechanics*) | Holistic alignment across all four composition pillars | Passing surface grammar while failing organization, cohesion, or register | **Primary 4-Pillar Compiler Taxonomy & Dual Holistic Rubric** (`models.py`, `compiler.py`) | Balance all four DepEd properties simultaneously in every draft. |
 | **KS4 (SHS RWS)** | Eight Patterns of Development (*Narration, Description, Definition, Exemplification/Classification, Comparison-Contrast, Cause-Effect, Problem-Solution, Persuasion*) | Predictable, transparent logical architecture matching reader purpose | Flat generic LLM 5-bullet summaries regardless of prompt | `get_writing_blueprint(profile, pattern)` + pattern-aware discourse checks | Structure every response intentionally using the DepEd pattern that best serves the reader's question. |
 | **KS4 (SHS Oral Comm)** | Martin Joos's Five Speech Styles (*Frozen, Formal, Consultative, Casual, Intimate*) & Communicative Strategies | Exact register calibration for social distance and medium | Patronizing `Mabuhay!`, unsolicited Taglish (`po`, `muna`), or stiff clerical archaisms (`as per`, `herewith`) | 6 Register Profiles mapped explicitly to Joos styles; `PUR001–003`, `PRAG001–005` | Speak in the exact speech style the relationship demands—consultative warmth in chat, formal precision in institutions. |
-| **KS4 (SHS EAPP & Research)** | Thesis Statements, Summarizing/Paraphrasing Integrity, Critique, Concept Paper, Position Paper, Technical/Research Reports | Genuine synthesis in own structure; objective discipline-appropriate tone | Shallow Mad-Libs synonym patching (`AI006`), colloquial informality (`ACAD002`), uncalibrated boosting (`ACAD001`) | `AI006` *(expanded to cover `DISC006`/`DISC009`)*, `ACAD001–005`, EAPP Genre Blueprints | Synthesize and rewrite ideas structurally from first principles rather than patching surface words. |
+| **KS4 (SHS EAPP & Research)** | Thesis Statements, Summarizing/Paraphrasing Integrity, Critique, Concept Paper, Position Paper, Technical/Research Reports | Genuine synthesis in own structure; objective discipline-appropriate tone | Shallow Mad-Libs synonym patching (`AI006`), colloquial informality (`ACAD002`), uncalibrated boosting (`ACAD001`) | `AI006` *(expanded to cover `DISC006`/`DISC009`)*, `ACAD001–005`, EAPP Genre Blueprints | Synthesize and rewrite ideas structurally from foundational DepEd principles rather than patching surface words. |
 | **Tertiary (CHED CMO 20)** | *Purposive Communication* & World Englishes (ICE-PHI Acrolect vs. International Venue) | Respect for educated Philippine English locally; seamless global intelligibility abroad | Stigmatizing legitimate PhEng (`avail of`, `for your reference`) OR leaking local false friends into international journals | `LEX002–008` + ICE-PHI whitelist + `academic` vs. `academic-intl` separation (`ACAD003`, `ACAD005`) | Write proud, natural Standard Philippine English locally and switch seamlessly to international journal norms when needed. |
 
 ---
@@ -162,7 +162,7 @@ To ensure the DepEd–PhEng philosophy is both **empirically deterministic** and
 
 ### 5.1 Core Data Model & 4-Pillar DepEd Taxonomy (`models.py`, `compiler.py`)
 
-Introduce `DepEdPillar` and `DepEdKeyStage` as first-class types in `models.py` (while keeping `RuleFamily` intact for backward compatibility):
+Introduce `DepEdPillar` and `DepEdKeyStage` as first-class types in `models.py`, and keep `RuleFamily` intact for backward compatibility:
 
 ```python
 class DepEdPillar(str, Enum):

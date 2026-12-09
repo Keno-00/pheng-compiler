@@ -320,6 +320,16 @@ class MECH001SentenceBoundaryRule(Rule):
                 and sent.word_count >= 4
                 and not sent.is_question
             ):
+                comma_idx = sent.text.find(",")
+                has_main_after_comma = False
+                if comma_idx != -1:
+                    after_comma = sent.text[comma_idx + 1 :].lstrip().lower()
+                    if not after_comma.startswith(("and ", "or ", "but ")):
+                        has_main_after_comma = any(
+                            vc.start > sent.start + comma_idx for vc in sent.verb_chains
+                        )
+                if has_main_after_comma:
+                    continue
                 diagnostics.append(
                     self.make_diagnostic(
                         doc=doc,

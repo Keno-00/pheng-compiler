@@ -448,14 +448,29 @@ class AI003BritishSpellingRule(Rule):
     )
 
     def check(self, doc: ProseDocument, profile: ProfileConfig, severity: Severity) -> list[Diagnostic]:
-        diagnostics = self.scan_phrase_table(
-            doc=doc,
-            severity=severity,
-            entries=_BRITISH_PATTERNS,
-            message_template="Non-PhEng British/Commonwealth spelling '{matched}' detected.",
-        )
+        # Skip verbatim double-quoted titles/quotations (e.g., "Dissertation Acknowledgements in Philippine English.").
+        quoted_spans = [
+            (m.start(), m.end())
+            for m in re.finditer(r'(?:"[^"\n]{3,200}"|“[^”\n]{3,200}”)', doc.raw_text)
+        ]
+
+        def _in_quotes(start: int, end: int) -> bool:
+            return any(qs <= start and end <= qe for qs, qe in quoted_spans)
+
+        diagnostics = [
+            d
+            for d in self.scan_phrase_table(
+                doc=doc,
+                severity=severity,
+                entries=_BRITISH_PATTERNS,
+                message_template="Non-PhEng British/Commonwealth spelling '{matched}' detected.",
+            )
+            if not _in_quotes(d.span.start, d.span.end)
+        ]
         for match in _BRITISH_ANALYSES_VERB_RE.finditer(doc.masked_text):
             v_start, v_end = match.start(1), match.end(1)
+            if _in_quotes(v_start, v_end):
+                continue
             matched = doc.raw_text[v_start:v_end]
             diagnostics.append(
                 self.make_diagnostic(

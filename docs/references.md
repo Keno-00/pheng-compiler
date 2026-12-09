@@ -105,13 +105,13 @@ Every rule in `pheng-compiler` is required by `RuleRegistry.register()` to decla
     Documents the global lexicographical codification of Philippine English vocabulary and usage norms, grounding `LEX005`, `LEX007`, and `ACAD005`.
 
 20. **Hyland, K., & Jiang, F. (2017).** "Is academic writing becoming more informal?" *English for Specific Purposes*, 45, 40–51.
-    Adapts Chang & Swales' (1999) informality taxonomy (sentence-initial conjunctions, second-person pronouns, listing enders, contractions, questions), grounding `DISC006` and `ACAD002`.
+    Adapts Chang & Swales' (1999) informality taxonomy covering sentence-initial conjunctions, second-person pronouns, listing enders, contractions, and direct questions. This taxonomy directly grounds `DISC006` and `ACAD002`.
 
 21. **Borlongan, A. M., & Lim, J. H. (2020).** *Philippine English profile*. In B. Kortmann, K. Lunkenheimer, & K. Ehret (Eds.), *The Electronic World Atlas of Varieties of English (eWAVE 3.0)*.
     Catalogs pervasive and intermediate morphosyntactic features of Philippine English including article and partitive variation, grounding `LEX009`.
 
 22. **Hyland, K. (2005).** *Metadiscourse: Exploring Interaction in Writing*. London & New York: Continuum.
-    Foundational metadiscourse framework classifying interactive transitions (*therefore*, *thus*, *consequently*, *however*) that pace cause-and-effect arguments across sentence boundaries, grounding `DISC003`, `DISC006`, `DISC008`, and `AI007`.
+    Foundational metadiscourse framework classifying interactive transitions such as *therefore*, *thus*, *consequently*, and *however* that pace cause-and-effect arguments across sentence boundaries. That taxonomy grounds `DISC003`, `DISC006`, `DISC008`, and `AI007`.
 
 23. **Halliday, M. A. K., & Hasan, R. (1976).** *Cohesion in English*. London: Longman.
     Foundational taxonomy of grammatical and lexical cohesion (explicit noun reiteration, reference, and conjunctive ties) grounding unpacked Philippine English sentence clarity (`DISC009`, `rejuicer.py`).

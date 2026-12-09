@@ -1,6 +1,6 @@
 # Rule Reference
 
-`pheng-compiler` enforces **51 strictly cited rules** mapped primarily to DepEd's **Four Properties of a Well-Written Text** (`organization`, `coherence_cohesion`, `language_use`, `mechanics`) alongside seven rule families (`AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, `ACAD`). Every rule must declare verified scholarly, curriculum, or statutory citations alongside its `evidence_tier`, `deped_pillar`, `deped_competency`, and positive `deped_goal` at registration time, while six context profiles (`general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`) adjust effective severities without mutating the underlying prose.
+`pheng-compiler` enforces **51 strictly cited rules** mapped primarily to DepEd's **Four Properties of a Well-Written Text** (`organization`, `coherence_cohesion`, `language_use`, `mechanics`). The compiler also maintains compatibility across seven legacy rule families: `AI`, `PUR`, `DISC`, `PRAG`, `LEX`, `TENSE`, and `ACAD`. Every rule must declare verified scholarly, curriculum, or statutory citations alongside its `evidence_tier`, `deped_pillar`, `deped_competency`, and positive `deped_goal` at registration time. Six context profiles adjust effective rule severities without mutating the underlying prose: `general`, `formal`, `technical`, `terse`, `academic`, and `academic-intl`.
 
 ## Profile Severity Matrix
 
@@ -62,7 +62,7 @@ In addition, only `error` diagnostics trigger `exit_code = 1` in default mode; w
 
 ## `AI` Family: Anti-AI-Prose and Western Cadence Detox
 
-These rules remove empirically overrepresented LLM stock boilerplate and British spelling drift while preserving legitimate Philippine metadiscourse frame markers under `PhEng > AI-Slop` precedence (Bautista, 2000; Paech et al., 2026; Shaib et al., 2026).
+These rules remove empirically overrepresented LLM stock boilerplate and British spelling drift. At the same time, the rules protect legitimate Philippine metadiscourse frame markers under `PhEng > AI-Slop` precedence (Bautista, 2000; Paech et al., 2026; Shaib et al., 2026).
 
 | Code | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ Active exclusively in `academic` and `academic-intl`, codifying Philippine acade
 
 ## DepEd Curriculum Rules (`ORG001`, `COH001`, `LANG001`, `MECH001`–`MECH005`)
 
-Grounded directly in DepEd K–12 LAMC, MATATAG (Grades 2–10), and Senior High School *Reading and Writing Skills* (Organization, Coherence & Cohesion, Language Use, Mechanics).
+Grounded directly in DepEd K–12 LAMC, MATATAG (Grades 2–10), and Senior High School *Reading and Writing Skills* across all four composition pillars: Organization, Coherence and Cohesion, Language Use, and Mechanics.
 
 | Code | DepEd Pillar | Title | What It Checks | Agent Directive |
 | --- | --- | --- | --- | --- |

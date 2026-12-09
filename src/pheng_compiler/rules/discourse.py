@@ -126,7 +126,7 @@ _COMPRESSED_MODIFIER_SUFFIXES: tuple[str, ...] = (
 )
 # Enumeration ending in ", and <item>" immediately followed by a second independent clause ", and <clause>".
 _OVERLOADED_ENUM_TAIL_RE = re.compile(
-    r"(?:,\s+[^,.;:!?\n]{1,35}){2,},\s+and\s+[^,.;:!?\n]{1,35}(,\s+and\s+[^.!?\n]{12,})",
+    r"(?:,\s+[^\s,.;:!?\n][^,.;:!?\n]{0,34}){2,},\s+and\s+[^\s,.;:!?\n][^,.;:!?\n]{0,34}(,\s+and\s+[^.!?\n]{12,})",
     re.IGNORECASE,
 )
 

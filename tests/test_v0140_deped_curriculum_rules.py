@@ -152,3 +152,21 @@ def test_shs_practical_research_bound_thesis_prose_passes_academic_strict_zero_f
     assert res.passed is True, f"Unexpected diagnostics on SHS thesis prose: {res.diagnostics}"
     assert res.score.overall == 100
     assert res.score.by_deped_pillar[DepEdPillar.MECHANICS.value] == 100
+
+
+def test_dogfooding_fixes_acronyms_complex_because_and_quoted_titles() -> None:
+    """Verify mixed-case DepEd, fronted Because + main clause, and quoted titles never trigger false positives."""
+    prose = (
+        "The DepEd curriculum anchors **Standard/Educated PhEng** prose across Philippine schools. "
+        "Because automated AI detectors often mistake legitimate cohesive framing for machine anomalies, "
+        "contemporary NLP research confirms that those detectors disproportionately misclassify Outer Circle prose. "
+        'Borlongan (2017) analyzed this convention in "Dissertation Acknowledgements in Philippine English."'
+    )
+    res = compile_text(prose, profile="technical", strict=True)
+    assert not any(d.code in {"TENSE001", "TENSE002", "MECH001", "AI003"} for d in res.diagnostics), res.diagnostics
+
+    # Genuine violations still trigger outside protective contexts.
+    frag = compile_text("Because the server restarted.", profile="technical", strict=True)
+    assert any(d.code == "MECH001" for d in frag.diagnostics)
+    unquoted_uk = compile_text("Please review the Acknowledgements section carefully.", profile="technical", strict=True)
+    assert any(d.code == "AI003" for d in unquoted_uk.diagnostics)

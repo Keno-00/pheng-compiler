@@ -64,8 +64,12 @@ def export_agent_prompt(
 
     lines.extend(
         [
-            f"Primary Goal: Embody Standard Philippine English rooted in DepEd basic education (K to 12 LAMC, MATATAG Grades 2-10, SHS Reading & Writing Skills, Oral Communication, Practical Research, and EAPP) alongside CHED Purposive Communication ({len(all_rules)} active rules).",
-            f"Default Profile Anchor: `{cfg.name.value}` (Joos Style: `{cfg.joos_style.value}` | Text Type: {cfg.matatag_text_type}).",
+            (
+                f"This writing protocol guides agents in Standard Philippine English across {len(all_rules)} active rules. "
+                "Its curriculum scope spans DepEd K to 12 LAMC, MATATAG Grades 2 to 10, Senior High School subjects in "
+                "Reading and Writing Skills, Oral Communication, Practical Research, and EAPP, together with CHED Purposive Communication. "
+                f"In addition, the default setup pairs this guide with the `{cfg.name.value}` profile under the `{cfg.joos_style.value}` style for {cfg.matatag_text_type}."
+            ),
             "",
             "### 1. Plan Before Writing (Upstream Blueprint)",
             "1. Select the matching **Register Profile** (`general`, `formal`, `technical`, `terse`, `academic`, `academic-intl`).",

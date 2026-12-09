@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import time
+from pathlib import Path
+
 from pheng_compiler import analyze_voice_drift, compile_text
 from pheng_compiler.parser import parse_document
 from test_redteam_gemini import CLEAN_PHENG_CONCEPT_PAPER
@@ -75,3 +78,18 @@ def test_voice_model_distinguishes_trailing_verb_ai_voice_from_nominal_end_weigh
     assert rep_ai.ai_voice_probability >= 0.72
     assert rep_ph.ai_voice_probability <= 0.35
     assert rep_ph.pheng_alignment > rep_ai.pheng_alignment + 35
+
+
+def test_overloaded_enum_regex_completes_in_linear_time_on_masked_markdown() -> None:
+    """Space-masked code spans inside comma lists must never cause ReDoS backtracking."""
+    synthetic = "This pipeline supports checks" + (",          " * 25) + " and reporting for teams."
+    t0 = time.perf_counter()
+    res_syn = compile_text(synthetic, profile="technical", strict=True)
+    assert res_syn.score.overall >= 0
+    assert (time.perf_counter() - t0) < 1.0
+
+    readme = Path(__file__).resolve().parents[1] / "README.md"
+    t1 = time.perf_counter()
+    res_doc = compile_text(readme.read_text(encoding="utf-8"), profile="technical", strict=True)
+    assert res_doc.score.overall >= 0
+    assert (time.perf_counter() - t1) < 1.0

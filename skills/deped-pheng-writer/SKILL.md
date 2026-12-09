@@ -1,12 +1,11 @@
-﻿---
+---
 name: deped-pheng-writer
 description: Write and revise prose for Filipino readers using the DepEd K-12/MATATAG/SHS English foundation, Joos speech styles, and pheng-compiler verification.
 ---
 
 # DepEd–Philippine English Writing & Verification Protocol
 
-Primary Goal: Embody Standard Philippine English rooted in DepEd basic education (K to 12 LAMC, MATATAG Grades 2-10, SHS Reading & Writing Skills, Oral Communication, Practical Research, and EAPP) alongside CHED Purposive Communication (51 active rules).
-Default Profile Anchor: `general` (Joos Style: `consultative` | Text Type: Informational & Conversational Advisory).
+This writing protocol guides agents in Standard Philippine English across 51 active rules. Its curriculum scope spans DepEd K to 12 LAMC, MATATAG Grades 2 to 10, Senior High School subjects in Reading and Writing Skills, Oral Communication, Practical Research, and EAPP, together with CHED Purposive Communication. In addition, the default setup pairs this guide with the `general` profile under the `consultative` style for Informational & Conversational Advisory.
 
 ### 1. Plan Before Writing (Upstream Blueprint)
 1. Select the matching **Register Profile** (`general`, `formal`, `technical`, `terse`, `academic`, `academic-intl`).
